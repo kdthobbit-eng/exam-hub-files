@@ -32,16 +32,22 @@ add_action('rest_api_init', function () {
 });
 
 function eh_live_now() {
-    global $wpdb; $now = time(); $L = eh_live_table();
+    global $wpdb; $now = time(); $L = eh_live_table(); $T = eh_stm_table();
     $by = []; foreach ($wpdb->get_results($wpdb->prepare("SELECT kind, COUNT(*) c FROM $L WHERE t > %d GROUP BY kind", $now - 90), ARRAY_A) as $x) $by[$x['kind']] = (int) $x['c'];
-    $T = eh_stm_table(); $ex = ['supertet' => 0, 'tgt' => 0, 'pgt' => 0];
+    $ex = ['supertet' => 0, 'tgt' => 0, 'pgt' => 0];
     foreach ($wpdb->get_results($wpdb->prepare("SELECT round, COUNT(DISTINCT uid) c FROM $T WHERE started > 0 AND submitted = 0 AND last > %d GROUP BY round", $now - 120), ARRAY_A) as $x) {
         $k = strpos($x['round'], 'tg') === 0 ? 'tgt' : (strpos($x['round'], 'pg') === 0 ? 'pgt' : 'supertet'); $ex[$k] += (int) $x['c'];
     }
     $exam = array_sum($ex);
     $site = array_sum($by);
-    $vis = function ($d) use ($wpdb) { $r = $wpdb->get_row($wpdb->prepare("SELECT COUNT(*) v, SUM(uid > 0) u FROM {$wpdb->prefix}eh_visit WHERE d = %d", $d), ARRAY_A);
-        return ['v' => (int) ($r['v'] ?? 0), 'u' => (int) ($r['u'] ?? 0), 'pv' => (int) $wpdb->get_var($wpdb->prepare("SELECT pv FROM {$wpdb->prefix}eh_vday WHERE d = %d", $d))]; };
+    /* visitors of a day = browsers that pinged that day + exam takers active that day (from the mock table) who did not ping */
+    $vis = function ($d) use ($wpdb, $T) { $d = (string) $d;
+        $V = $wpdb->prefix . 'eh_visit';
+        $t0 = (new DateTime(substr($d, 0, 4) . '-' . substr($d, 4, 2) . '-' . substr($d, 6, 2) . ' 00:00', wp_timezone()))->getTimestamp(); $t1 = $t0 + 86400;
+        $r = $wpdb->get_row($wpdb->prepare("SELECT COUNT(*) v, COUNT(DISTINCT IF(uid > 0, uid, NULL)) u FROM $V WHERE d = %d", $d), ARRAY_A);
+        $ex = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(DISTINCT m.uid) FROM $T m WHERE m.uid > 0 AND ((m.last >= %d AND m.last < %d) OR (m.started >= %d AND m.started < %d)) AND m.uid NOT IN (SELECT uid FROM $V WHERE d = %d AND uid > 0)", $t0, $t1, $t0, $t1, $d));
+        $exu = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(DISTINCT uid) FROM $T WHERE uid > 0 AND ((last >= %d AND last < %d) OR (started >= %d AND started < %d))", $t0, $t1, $t0, $t1));
+        return ['v' => (int) ($r['v'] ?? 0) + $ex, 'u' => (int) ($r['u'] ?? 0) + $ex, 'exam' => $exu, 'pv' => (int) $wpdb->get_var($wpdb->prepare("SELECT pv FROM {$wpdb->prefix}eh_vday WHERE d = %d", $d))]; };
     $today = $vis((int) wp_date('Ymd', $now)); $yday = $vis((int) wp_date('Ymd', $now - 86400));
     $ty = $by['typing'] ?? 0; $br = $by['site'] ?? 0;
     return ['total' => $br + $ty + max($exam, $by['mock'] ?? 0), 'exam' => $exam, 'ex' => $ex, 'typing' => $ty, 'browse' => $br, 'today' => $today, 'yday' => $yday, 'at' => wp_date('h:i:s A', $now)];
@@ -50,13 +56,15 @@ function eh_live_now() {
 /* the page ping + the admin badge */
 add_action('wp_footer', function () {
     $v = get_query_var('eh_view');
-    $kind = $v === 'supertet' ? 'mock' : (in_array($v, ['typing', 'live', 'exam'], true) ? 'typing' : 'site');
-    ?>
+    eh_live_ping($v === 'supertet' ? 'mock' : (in_array($v, ['typing', 'live', 'exam'], true) ? 'typing' : 'site'));
+    if (current_user_can('manage_options')) eh_live_badge();
+}, 99);
+function eh_live_ping($kind) { ?>
 <script>(function(){try{var k=localStorage.getItem('eh_lk');if(!k){k=(Date.now().toString(36)+Math.random().toString(36).slice(2)).slice(0,24);localStorage.setItem('eh_lk',k)}}catch(e){var k='t'+Math.random().toString(36).slice(2)}
 var u=<?php echo wp_json_encode(rest_url('eh/v1/ping')); ?>,p=<?php echo wp_json_encode($kind); ?>;var nn=<?php echo wp_json_encode(is_user_logged_in() ? wp_create_nonce('wp_rest') : ''); ?>,f=1;function go(){if(document.visibilityState!=='visible')return;try{fetch(u,{method:'POST',credentials:'same-origin',headers:Object.assign({'Content-Type':'application/json'},nn?{'X-WP-Nonce':nn}:{}),body:JSON.stringify({k:k,p:p,f:f}),keepalive:true});f=0}catch(e){}}
 go();setInterval(go,60000);document.addEventListener('visibilitychange',go)})();</script>
-<?php if (current_user_can('manage_options')) eh_live_badge();
-}, 99);
+<?php
+}
 
 /* admin-only "🟢 N लाइव" button + popup (also printed on the exam page's admin view) */
 function eh_live_badge() { ?>
@@ -71,7 +79,7 @@ function eh_live_badge() { ?>
 <script>(function(){var B=document.getElementById('ehlv'),P=document.getElementById('ehlvp'),u=<?php echo wp_json_encode(rest_url('eh/v1/live')); ?>,n=<?php echo wp_json_encode(wp_create_nonce('wp_rest')); ?>;
 function r(l,v,s){return '<div class="lv-r'+(s?' lv-s':'')+'"><span>'+l+'</span><b>'+v+'</b></div>'}
 function load(){fetch(u,{credentials:'same-origin',headers:{'X-WP-Nonce':n}}).then(function(x){return x.json()}).then(function(d){if(d.total==null)return;B.querySelector('b').textContent=d.total;
-document.getElementById('ehlvb').innerHTML='<div class="lv-big"><b>'+d.total+'</b><span>कुल लोग अभी साइट पर</span></div>'+r('📝 पेपर दे रहे (कुल)',d.exam)+r('Super TET',d.ex.supertet,1)+r('TGT',d.ex.tgt,1)+r('PGT',d.ex.pgt,1)+r('⌨️ टाइपिंग कर रहे',d.typing)+r('🌐 बाकी पेज देख रहे',d.browse)+'<div class="lv-v"><div class="lv-vh">📈 आज की कुल विज़िट</div><div class="lv-vg"><div><b>'+d.today.v+'</b><span>विज़िटर</span></div><div><b>'+d.today.pv+'</b><span>पेज व्यू</span></div><div><b>'+d.today.u+'</b><span>लॉगिन यूज़र</span></div></div><small>कल: '+d.yday.v+' विज़िटर · '+d.yday.pv+' पेज व्यू</small></div>';
+document.getElementById('ehlvb').innerHTML='<div class="lv-big"><b>'+d.total+'</b><span>कुल लोग अभी साइट पर</span></div>'+r('📝 पेपर दे रहे (कुल)',d.exam)+r('Super TET',d.ex.supertet,1)+r('TGT',d.ex.tgt,1)+r('PGT',d.ex.pgt,1)+r('⌨️ टाइपिंग कर रहे',d.typing)+r('🌐 बाकी पेज देख रहे',d.browse)+'<div class="lv-v"><div class="lv-vh">📈 आज की कुल विज़िट</div><div class="lv-vg"><div><b>'+d.today.v+'</b><span>विज़िटर</span></div><div><b>'+d.today.pv+'</b><span>पेज व्यू</span></div><div><b>'+d.today.u+'</b><span>लॉगिन यूज़र</span></div></div><small>आज पेपर देने वाले: '+d.today.exam+' · कल: '+d.yday.v+' विज़िटर · '+d.yday.pv+' पेज व्यू</small></div>';
 document.getElementById('ehlvt').textContent='अपडेट: '+d.at+' · हर 30 सेकंड में ताज़ा'}).catch(function(){})}
 B.onclick=function(){P.hidden=!P.hidden};document.getElementById('ehlvx').onclick=function(){P.hidden=true};load();setInterval(load,30000)})();</script>
 <?php
