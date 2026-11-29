@@ -1,5 +1,5 @@
 <?php
-/* CA 2026 One-liner — अलग, छिपा हुआ पेज (/ca-oneliner-2026/). सिर्फ़ एडमिन; बोल्ड/हटाया हुआ user meta में सेव. */
+/* CA 2026 One-liner — अलग, छिपा हुआ पेज (/ca-oneliner-2026/). लॉगिन वाले हर यूज़र के लिए (हर किसी का अलग सेव); बोल्ड/हटाया हुआ user meta में सेव. */
 if (!defined('ABSPATH')) exit;
 
 add_action('init', function () {
@@ -9,7 +9,7 @@ add_action('init', function () {
 add_filter('query_vars', function ($v) { $v[] = 'eh_ca1l'; return $v; });
 add_filter('pre_handle_404', function ($pre) { return get_query_var('eh_ca1l') ? true : $pre; });
 
-function eh_ca1l_allowed() { return is_user_logged_in() && current_user_can('manage_options'); }
+function eh_ca1l_allowed() { return is_user_logged_in(); }
 
 add_action('rest_api_init', function () {
     register_rest_route('eh/v1', '/ca1l', [
