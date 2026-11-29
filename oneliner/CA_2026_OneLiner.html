@@ -23,16 +23,18 @@ li .n{color:#9a8f78;font-size:12px;min-width:30px;padding-top:3px}
 li .t{flex:1;cursor:pointer;user-select:none}
 li.b .t{font-weight:700;color:#0b3d91}
 li.b{background:#fff7dc}
-li .x{background:none;color:#c0392b;padding:0 4px;font-size:18px;line-height:1}
+li .x{background:#fdecea;color:#c0392b;padding:4px 9px;font-size:16px;line-height:1.2;flex:none}
+li .hb{background:#e8eefc;color:#0b3d91;font-weight:700;padding:4px 10px;font-size:15px;line-height:1.2;flex:none}
+li.b .hb{background:#f2b632;color:#1d1d1d}
 li input{margin-top:6px;transform:scale(1.3)}
 body:not(.sel) li input{display:none}
-body.sel li .x{display:none}
+body.sel li .x,body.sel li .hb{display:none}
 #dock{position:fixed;left:0;right:0;bottom:0;background:#1f2a44;padding:8px;display:none;gap:8px;justify-content:center}
 body.sel #dock{display:flex}
 #dock .del{background:#c0392b;color:#fff}
 #undo{position:fixed;right:12px;bottom:14px;background:#2d7d46;color:#fff;display:none;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 body.sel #undo{bottom:62px}
-@media print{header,#dock,#undo,li .x,li input{display:none!important}li{box-shadow:none;padding:3px 0;margin:0;border-bottom:1px solid #ddd;border-radius:0}body{background:#fff}}
+@media print{header,#dock,#undo,li .x,li .hb,li input{display:none!important}li{box-shadow:none;padding:3px 0;margin:0;border-bottom:1px solid #ddd;border-radius:0}body{background:#fff}}
 </style>
 </head>
 <body>
@@ -76,7 +78,7 @@ function render(){
     m.l.forEach((txt,i)=>{const id=m.k+'-'+i;if(S.d[id])return;total++;if(S.b[id])bold++;
       if(onlyB&&!S.b[id])return;if(q&&!txt.toLowerCase().includes(q))return;shown++;
       const li=document.createElement('li');li.dataset.id=id;if(S.b[id])li.className='b';
-      li.innerHTML='<input type="checkbox"><span class="n">'+(i+1)+'</span><span class="t"></span><button class="x" title="हटाएँ">✕</button>';
+      li.innerHTML='<input type="checkbox"><button class="x" title="हटाएँ">✕</button><button class="hb" title="बोल्ड">B</button><span class="n">'+(i+1)+'</span><span class="t"></span>';
       li.querySelector('.t').textContent=txt;f.appendChild(li)})});
   L.appendChild(f);
   $('info').textContent='दिख रही: '+shown+' | कुल: '+total+' | बोल्ड: '+bold;
@@ -85,7 +87,7 @@ $('list').addEventListener('click',e=>{
   const li=e.target.closest('li');if(!li)return;const id=li.dataset.id;
   if(document.body.classList.contains('sel')){if(e.target.tagName!=='INPUT'){const c=li.querySelector('input');c.checked=!c.checked}return}
   if(e.target.classList.contains('x')){S.d[id]=1;undoStack.push([id]);save();li.remove();showUndo();updInfo();return}
-  if(e.target.classList.contains('t')){if(S.b[id])delete S.b[id];else S.b[id]=1;save();li.classList.toggle('b');updInfo()}
+  if(e.target.classList.contains('t')||e.target.classList.contains('hb')){if(S.b[id])delete S.b[id];else S.b[id]=1;save();li.classList.toggle('b');updInfo()}
 });
 function updInfo(){render.call(null)}
 function showUndo(){$('undo').style.display=undoStack.length?'block':'none'}
