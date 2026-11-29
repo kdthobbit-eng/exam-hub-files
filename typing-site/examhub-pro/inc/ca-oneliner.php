@@ -25,6 +25,14 @@ add_action('rest_api_init', function () {
                     }
                 }
             }
+            if (!empty($in['p']) && is_array($in['p'])) {
+                $t = (string) ($in['p']['t'] ?? 'all');
+                $pid = (string) ($in['p']['id'] ?? '');
+                $clean['p'] = [
+                    't' => preg_match('/^(all|\d\d)$/', $t) ? $t : 'all',
+                    'id' => preg_match('/^\d\d-\d{1,4}$/', $pid) ? $pid : null,
+                ];
+            }
             update_user_meta(get_current_user_id(), 'eh_ca1l_state', wp_json_encode($clean));
             return ['ok' => true];
         },

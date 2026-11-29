@@ -6,7 +6,7 @@
 <title>करेंट अफेयर्स 2026 – वन लाइनर</title>
 <style>
 *{box-sizing:border-box}
-body{margin:0;font-family:"Noto Sans Devanagari","Mangal",system-ui,sans-serif;background:#f6f3ec;color:#1d1d1d}
+body{margin:0;-webkit-font-smoothing:antialiased;font-family:"Noto Sans Devanagari","Mangal",system-ui,sans-serif;background:#f6f3ec;color:#1d1d1d}
 header{position:sticky;top:0;z-index:5;background:#1f2a44;color:#fff;padding:10px 12px 8px}
 h1{font-size:17px;margin:0 0 8px}
 .tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
@@ -18,10 +18,11 @@ button{font:inherit;font-size:14px;border:0;border-radius:8px;padding:7px 11px;b
 .bar button.on{background:#f2b632;font-weight:700}
 #info{font-size:12px;opacity:.85;margin-top:6px}
 ol{list-style:none;margin:0;padding:8px 8px 90px}
-li{display:flex;align-items:flex-start;gap:8px;background:#fff;margin:5px 0;padding:9px 10px;border-radius:9px;font-size:16px;line-height:1.5;box-shadow:0 1px 2px rgba(0,0,0,.06)}
-li .n{color:#9a8f78;font-size:12px;min-width:30px;padding-top:3px}
+li{display:flex;align-items:flex-start;gap:8px;background:#fff;margin:6px 0;padding:10px 11px;border-radius:9px;font-size:19px;line-height:1.55;color:#111;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+li.cur{outline:3px solid #f2b632;outline-offset:-1px;background:#fffbea}
+li .n{color:#5c5240;font-size:13px;font-weight:700;min-width:32px;padding-top:4px}
 li .t{flex:1;cursor:pointer;user-select:none}
-li.b .t{font-weight:700;color:#0b3d91}
+li.b .t{font-weight:800;color:#0b3d91}
 li.b{background:#fff7dc}
 li .x{background:#fdecea;color:#c0392b;padding:4px 9px;font-size:16px;line-height:1.2;flex:none}
 li .hb{background:#e8eefc;color:#0b3d91;font-weight:700;padding:4px 10px;font-size:15px;line-height:1.2;flex:none}
@@ -64,14 +65,14 @@ let S=Object.assign({b:{},d:{}},CFG.state||{});if(Array.isArray(S.b))S.b={};if(A
 let tmr=null;
 function save(){clearTimeout(tmr);tmr=setTimeout(push,700)}
 function push(){fetch(CFG.api,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-WP-Nonce':CFG.nonce},body:JSON.stringify(S)}).then(r=>{if(!r.ok)throw 0;$('info').dataset.err='';}).catch(()=>{$('info').textContent='⚠ सेव नहीं हुआ, इंटरनेट जाँचें';setTimeout(push,4000)})}
-let cur='all',onlyB=false,undoStack=[];
+let cur=(S.p&&S.p.t)||'all',onlyB=false,undoStack=[],fid=(S.p&&S.p.id)||null,ptmr=null;
 const $=id=>document.getElementById(id);
 function tabs(){
   const t=$('tabs');t.innerHTML='';
   [{k:'all',n:'सभी'}].concat(DATA).forEach(m=>{
     const b=document.createElement('button');b.textContent=m.n;
     if(m.k===cur)b.className='on';
-    b.onclick=()=>{cur=m.k;tabs();render();scrollTo(0,0)};t.appendChild(b)});
+    b.onclick=()=>{cur=m.k;fid=null;tabs();render();scrollTo(0,0);savePos()};t.appendChild(b)});
 }
 function render(){
   const q=$('q').value.trim().toLowerCase(),L=$('list');L.innerHTML='';
@@ -80,13 +81,13 @@ function render(){
     m.l.forEach((txt,i)=>{const id=m.k+'-'+i;if(S.d[id])return;total++;if(S.b[id])bold++;
       if(onlyB&&!S.b[id])return;if(q&&!txt.toLowerCase().includes(q))return;shown++;
       const li=document.createElement('li');li.dataset.id=id;if(S.b[id])li.className='b';
-      li.innerHTML='<input type="checkbox"><button class="x" title="हटाएँ">✕</button><button class="hb" title="बोल्ड">B</button><span class="n">'+(i+1)+'</span><span class="t"></span>';
+      if(id===fid)li.classList.add('cur');li.innerHTML='<input type="checkbox"><button class="x" title="हटाएँ">✕</button><button class="hb" title="बोल्ड">B</button><span class="n">'+(i+1)+'</span><span class="t"></span>';
       li.querySelector('.t').textContent=txt;f.appendChild(li)})});
   L.appendChild(f);
   $('info').textContent='दिख रही: '+shown+' | कुल: '+total+' | बोल्ड: '+bold;
 }
 $('list').addEventListener('click',e=>{
-  const li=e.target.closest('li');if(!li)return;const id=li.dataset.id;
+  const li=e.target.closest('li');if(!li)return;const id=li.dataset.id;setCur(li,false);
   if(document.body.classList.contains('sel')){if(e.target.tagName!=='INPUT'){const c=li.querySelector('input');c.checked=!c.checked}return}
   if(e.target.classList.contains('x')){S.d[id]=1;undoStack.push([id]);save();li.remove();showUndo();updInfo();return}
   if(e.target.classList.contains('t')||e.target.classList.contains('hb')){if(S.b[id])delete S.b[id];else S.b[id]=1;save();li.classList.toggle('b');updInfo()}
@@ -105,7 +106,23 @@ $('more').onclick=()=>{const c=prompt('लिखें:\n1 = प्रिंट 
   if(c==='1')print();
   if(c==='2'&&confirm('सारी हटाई लाइनें वापस लाएँ?')){S.d={};save();render()}
   if(c==='3'&&confirm('सारा बोल्ड हटाएँ?')){S.b={};save();render()}};
+function setCur(li,scroll){document.querySelectorAll('#list li.cur').forEach(x=>x.classList.remove('cur'));if(!li)return;li.classList.add('cur');fid=li.dataset.id;if(scroll)li.scrollIntoView({block:'center'});savePos()}
+function savePos(){S.p={t:cur,id:fid};clearTimeout(ptmr);ptmr=setTimeout(push,1500)}
+function curLi(){return fid&&document.querySelector('#list li[data-id="'+fid+'"]')}
+document.addEventListener('keydown',e=>{
+  if(e.target.tagName==='INPUT'&&e.target.type!=='checkbox')return;
+  const lis=[...document.querySelectorAll('#list li')];if(!lis.length)return;
+  let c=curLi(),i=c?lis.indexOf(c):-1;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();
+    if(i<0){const top=lis.find(x=>x.getBoundingClientRect().bottom>90)||lis[0];setCur(top,true);return}
+    const n=lis[Math.min(lis.length-1,Math.max(0,i+(e.key==='ArrowDown'?1:-1)))];setCur(n,true);return}
+  if(!c)return;
+  if(e.key==='Enter'){e.preventDefault();const id=c.dataset.id;if(S.b[id])delete S.b[id];else S.b[id]=1;c.classList.toggle('b');save();return}
+  if(e.key==='Delete'||e.key==='Backspace'){e.preventDefault();const id=c.dataset.id,nx=lis[i+1]||lis[i-1];S.d[id]=1;undoStack.push([id]);c.remove();save();showUndo();setCur(nx||null,false);return}
+});
+let stmr=null;window.addEventListener('scroll',()=>{clearTimeout(stmr);stmr=setTimeout(()=>{if(curLi()&&curLi().getBoundingClientRect().bottom>90&&curLi().getBoundingClientRect().top<innerHeight)return;const top=[...document.querySelectorAll('#list li')].find(x=>x.getBoundingClientRect().bottom>110);if(top){fid=top.dataset.id;document.querySelectorAll('#list li.cur').forEach(x=>x.classList.remove('cur'));top.classList.add('cur');savePos()}},600)},{passive:true});
 tabs();render();
+(function(){const c=curLi();if(c)c.scrollIntoView({block:'center'})})();
 </script>
 </body>
 </html>
