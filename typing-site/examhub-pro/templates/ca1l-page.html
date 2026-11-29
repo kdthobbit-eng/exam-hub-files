@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>करेंट अफेयर्स 2026 – वन लाइनर</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Noto Sans Devanagari","Mangal",system-ui,sans-serif;background:#f6f3ec;color:#1d1d1d}
+header{position:sticky;top:0;z-index:5;background:#1f2a44;color:#fff;padding:10px 12px 8px}
+h1{font-size:17px;margin:0 0 8px}
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px}
+.tabs button{flex:none}
+button{font:inherit;font-size:14px;border:0;border-radius:8px;padding:7px 11px;background:#e9e4d8;color:#1d1d1d;cursor:pointer}
+.tabs button.on{background:#f2b632;font-weight:700}
+.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:4px}
+.bar input{flex:1 1 140px;min-width:0;font:inherit;font-size:14px;padding:7px 9px;border-radius:8px;border:0}
+.bar button.on{background:#f2b632;font-weight:700}
+#info{font-size:12px;opacity:.85;margin-top:6px}
+ol{list-style:none;margin:0;padding:8px 8px 90px}
+li{display:flex;align-items:flex-start;gap:8px;background:#fff;margin:5px 0;padding:9px 10px;border-radius:9px;font-size:16px;line-height:1.5;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+li .n{color:#9a8f78;font-size:12px;min-width:30px;padding-top:3px}
+li .t{flex:1;cursor:pointer;user-select:none}
+li.b .t{font-weight:700;color:#0b3d91}
+li.b{background:#fff7dc}
+li .x{background:#fdecea;color:#c0392b;padding:4px 9px;font-size:16px;line-height:1.2;flex:none}
+li .hb{background:#e8eefc;color:#0b3d91;font-weight:700;padding:4px 10px;font-size:15px;line-height:1.2;flex:none}
+li.b .hb{background:#f2b632;color:#1d1d1d}
+li input{margin-top:6px;transform:scale(1.3)}
+body:not(.sel) li input{display:none}
+body.sel li .x,body.sel li .hb{display:none}
+#dock{position:fixed;left:0;right:0;bottom:0;background:#1f2a44;padding:8px;display:none;gap:8px;justify-content:center}
+body.sel #dock{display:flex}
+#dock .del{background:#c0392b;color:#fff}
+#undo{position:fixed;right:12px;bottom:14px;background:#2d7d46;color:#fff;display:none;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+body.sel #undo{bottom:62px}
+@media print{header,#dock,#undo,li .x,li .hb,li input{display:none!important}li{box-shadow:none;padding:3px 0;margin:0;border-bottom:1px solid #ddd;border-radius:0}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <h1>करेंट अफेयर्स 2026 — वन लाइनर</h1>
+  <div class="tabs" id="tabs"></div>
+  <div class="bar">
+    <input id="q" placeholder="खोजें…" type="search">
+    <button id="onlyB">सिर्फ बोल्ड</button>
+    <button id="selBtn">चुनकर हटाएँ</button>
+    <button id="more">⋯</button>
+  </div>
+  <div id="info"></div>
+</header>
+<ol id="list"></ol>
+<div id="dock">
+  <button id="allSel">सब चुनें</button>
+  <button class="del" id="delSel">चुनी हुई हटाएँ</button>
+  <button id="cancel">रद्द</button>
+</div>
+<button id="undo">↶ वापस लाएँ</button>
+<script>
+const DATA=/*DATA*/[];
+const CFG=/*CFG*/{};
+const KEY='ca2026-oneliner';
+let S=Object.assign({b:{},d:{}},CFG.state||{});if(Array.isArray(S.b))S.b={};if(Array.isArray(S.d))S.d={};
+let tmr=null;
+function save(){clearTimeout(tmr);tmr=setTimeout(push,700)}
+function push(){fetch(CFG.api,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-WP-Nonce':CFG.nonce},body:JSON.stringify(S)}).then(r=>{if(!r.ok)throw 0;$('info').dataset.err='';}).catch(()=>{$('info').textContent='⚠ सेव नहीं हुआ, इंटरनेट जाँचें';setTimeout(push,4000)})}
+let cur='all',onlyB=false,undoStack=[];
+const $=id=>document.getElementById(id);
+function tabs(){
+  const t=$('tabs');t.innerHTML='';
+  [{k:'all',n:'सभी'}].concat(DATA).forEach(m=>{
+    const b=document.createElement('button');b.textContent=m.n;
+    if(m.k===cur)b.className='on';
+    b.onclick=()=>{cur=m.k;tabs();render();scrollTo(0,0)};t.appendChild(b)});
+}
+function render(){
+  const q=$('q').value.trim().toLowerCase(),L=$('list');L.innerHTML='';
+  let shown=0,total=0,bold=0;const f=document.createDocumentFragment();
+  DATA.forEach(m=>{if(cur!=='all'&&m.k!==cur)return;
+    m.l.forEach((txt,i)=>{const id=m.k+'-'+i;if(S.d[id])return;total++;if(S.b[id])bold++;
+      if(onlyB&&!S.b[id])return;if(q&&!txt.toLowerCase().includes(q))return;shown++;
+      const li=document.createElement('li');li.dataset.id=id;if(S.b[id])li.className='b';
+      li.innerHTML='<input type="checkbox"><button class="x" title="हटाएँ">✕</button><button class="hb" title="बोल्ड">B</button><span class="n">'+(i+1)+'</span><span class="t"></span>';
+      li.querySelector('.t').textContent=txt;f.appendChild(li)})});
+  L.appendChild(f);
+  $('info').textContent='दिख रही: '+shown+' | कुल: '+total+' | बोल्ड: '+bold;
+}
+$('list').addEventListener('click',e=>{
+  const li=e.target.closest('li');if(!li)return;const id=li.dataset.id;
+  if(document.body.classList.contains('sel')){if(e.target.tagName!=='INPUT'){const c=li.querySelector('input');c.checked=!c.checked}return}
+  if(e.target.classList.contains('x')){S.d[id]=1;undoStack.push([id]);save();li.remove();showUndo();updInfo();return}
+  if(e.target.classList.contains('t')||e.target.classList.contains('hb')){if(S.b[id])delete S.b[id];else S.b[id]=1;save();li.classList.toggle('b');updInfo()}
+});
+function updInfo(){render.call(null)}
+function showUndo(){$('undo').style.display=undoStack.length?'block':'none'}
+$('undo').onclick=()=>{const g=undoStack.pop();if(g)g.forEach(id=>delete S.d[id]);save();render();showUndo()};
+$('q').oninput=render;
+$('onlyB').onclick=()=>{onlyB=!onlyB;$('onlyB').classList.toggle('on',onlyB);render()};
+$('selBtn').onclick=()=>document.body.classList.add('sel');
+$('cancel').onclick=()=>document.body.classList.remove('sel');
+$('allSel').onclick=()=>document.querySelectorAll('#list input').forEach(c=>c.checked=true);
+$('delSel').onclick=()=>{const ids=[...document.querySelectorAll('#list input:checked')].map(c=>c.closest('li').dataset.id);
+  if(!ids.length)return;ids.forEach(id=>S.d[id]=1);undoStack.push(ids);save();document.body.classList.remove('sel');render();showUndo()};
+$('more').onclick=()=>{const c=prompt('लिखें:\n1 = प्रिंट / PDF\n2 = सारी हटाई लाइनें वापस\n3 = सारा बोल्ड हटाएँ');
+  if(c==='1')print();
+  if(c==='2'&&confirm('सारी हटाई लाइनें वापस लाएँ?')){S.d={};save();render()}
+  if(c==='3'&&confirm('सारा बोल्ड हटाएँ?')){S.b={};save();render()}};
+tabs();render();
+</script>
+</body>
+</html>
