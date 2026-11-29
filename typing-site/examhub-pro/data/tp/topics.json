@@ -146,8 +146,8 @@
 "हिन्दी गद्य की लघु विधाएँ एवं प्रमुख रचनाकार-रचनाएँ"
 ],
 [
-"काव्यशास्त्र (काव्य के भेद)",
-"काव्यशास्त्र (काव्य के भेद)"
+"काव्यशास्त्र (काव्य के भेद, रस, छन्द, अलंकार)",
+"काव्यशास्त्र (काव्य के भेद, रस, छन्द, अलंकार)"
 ],
 [
 "हिन्दी भाषा एवं देवनागरी लिपि",
@@ -234,16 +234,84 @@
 ],
 "sanskrit": [
 [
-"गद्य, पद्य एवं नाटक",
-"Prose, Poetry and Drama"
+"कादम्बरी — शुकनासोपदेश मात्र",
+"कादम्बरी — शुकनासोपदेश मात्र"
 ],
 [
-"व्याकरण",
-"Grammar"
+"शिवराजविजयम् — प्रथम निःश्वास",
+"शिवराजविजयम् — प्रथम निःश्वास"
 ],
 [
-"साहित्यिक ज्ञान",
-"Literary Knowledge"
+"हितोपदेश — सम्पूर्ण (2026 नया)",
+"हितोपदेश — सम्पूर्ण (2026 नया)"
+],
+[
+"किरातार्जुनीयम् — प्रथम सर्ग",
+"किरातार्जुनीयम् — प्रथम सर्ग"
+],
+[
+"रघुवंशम् — द्वितीय सर्ग (2026 नया)",
+"रघुवंशम् — द्वितीय सर्ग (2026 नया)"
+],
+[
+"अभिज्ञानशाकुन्तलम् — चतुर्थ अङ्क",
+"अभिज्ञानशाकुन्तलम् — चतुर्थ अङ्क"
+],
+[
+"उत्तररामचरितम् — तृतीय अङ्क (छायाङ्क)",
+"उत्तररामचरितम् — तृतीय अङ्क (छायाङ्क)"
+],
+[
+"मेघदूतम् एवं नीतिशतकम्",
+"मेघदूतम् एवं नीतिशतकम्"
+],
+[
+"साहित्यदर्पण — प्रथम परिच्छेद (2026 नया)",
+"साहित्यदर्पण — प्रथम परिच्छेद (2026 नया)"
+],
+[
+"संस्कृत छन्द एवं अलंकार",
+"संस्कृत छन्द एवं अलंकार"
+],
+[
+"माहेश्वर सूत्र, प्रत्याहार, प्रयत्न व संज्ञा",
+"माहेश्वर सूत्र, प्रत्याहार, प्रयत्न व संज्ञा"
+],
+[
+"सन्धि प्रकरण (अच्, हल्, विसर्ग)",
+"सन्धि प्रकरण (अच्, हल्, विसर्ग)"
+],
+[
+"समास प्रकरण (षड्विध समास)",
+"समास प्रकरण (षड्विध समास)"
+],
+[
+"कारक एवं उपपद विभक्ति प्रकरण",
+"कारक एवं उपपद विभक्ति प्रकरण"
+],
+[
+"शब्दरूप एवं सर्वनाम रूप",
+"शब्दरूप एवं सर्वनाम रूप"
+],
+[
+"धातुरूप एवं लकार प्रयोग",
+"धातुरूप एवं लकार प्रयोग"
+],
+[
+"प्रत्यय प्रकरण (कृदन्त, तद्धित, स्त्री)",
+"प्रत्यय प्रकरण (कृदन्त, तद्धित, स्त्री)"
+],
+[
+"संस्कृत संख्याएँ (1–100), अव्यय व उपसर्ग",
+"संस्कृत संख्याएँ (1–100), अव्यय व उपसर्ग"
+],
+[
+"सुभाषित-सूक्तियाँ, वाच्य, अनुवाद व अशुद्धि",
+"सुभाषित-सूक्तियाँ, वाच्य, अनुवाद व अशुद्धि"
+],
+[
+"संस्कृत शिक्षण-विधियाँ",
+"संस्कृत शिक्षण-विधियाँ"
 ]
 ],
 "social-science": [
@@ -310,6 +378,88 @@
 [
 "Indian Government & IR (भारतीय शासन एवं विदेश नीति)",
 "Indian Government & IR (भारतीय शासन एवं विदेश नीति)"
+]
+],
+"biology": [
+[
+"Non-Chordata Part 1: Protozoa, Porifera & Cnidaria",
+"Non-Chordata Part 1: Protozoa, Porifera & Cnidaria"
+],
+[
+"Non-Chordata Part 2: Platyhelminthes, Aschelminthes & Annelida",
+"Non-Chordata Part 2: Platyhelminthes, Aschelminthes & Annelida"
+],
+[
+"Non-Chordata Part 3: Arthropoda, Mollusca & Echinodermata",
+"Non-Chordata Part 3: Arthropoda, Mollusca & Echinodermata"
+],
+[
+"Protochordata & Chordata Part 1: Pisces & Amphibia",
+"Protochordata & Chordata Part 1: Pisces & Amphibia"
+],
+[
+"Chordata Part 2: Reptilia, Aves & Mammalia",
+"Chordata Part 2: Reptilia, Aves & Mammalia"
+],
+[
+"Cell Biology & Cytogenetics (Zoology)",
+"Cell Biology & Cytogenetics (Zoology)"
+],
+[
+"Genetics, Organic Evolution & Eugenics",
+"Genetics, Organic Evolution & Eugenics"
+],
+[
+"Animal Physiology & Biochemistry",
+"Animal Physiology & Biochemistry"
+],
+[
+"Animal Embryology & Zoogeography",
+"Animal Embryology & Zoogeography"
+],
+[
+"Ecology, Ecosystems & Environmental Pollution",
+"Ecology, Ecosystems & Environmental Pollution"
+],
+[
+"Viruses, Bacteria & Lichens",
+"Viruses, Bacteria & Lichens"
+],
+[
+"Algae (Phycology)",
+"Algae (Phycology)"
+],
+[
+"Fungi & Plant Pathology",
+"Fungi & Plant Pathology"
+],
+[
+"Bryophyta & Pteridophyta",
+"Bryophyta & Pteridophyta"
+],
+[
+"Gymnosperms & Palaeobotany",
+"Gymnosperms & Palaeobotany"
+],
+[
+"Angiosperm Taxonomy (Bentham & Hooker)",
+"Angiosperm Taxonomy (Bentham & Hooker)"
+],
+[
+"Morphology, Anatomy & Economic Botany",
+"Morphology, Anatomy & Economic Botany"
+],
+[
+"Plant Embryology & Reproductive Biology",
+"Plant Embryology & Reproductive Biology"
+],
+[
+"Plant Cell Biology, Molecular Genetics & Polyploidy",
+"Plant Cell Biology, Molecular Genetics & Polyploidy"
+],
+[
+"Plant Physiology & Soil Science",
+"Plant Physiology & Soil Science"
 ]
 ]
 },

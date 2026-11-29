@@ -72,7 +72,8 @@ function eh_tp_rounds_all() {
         $en = strtoupper($r['series']) . ' ' . eh_tp_en($r['slug'], $r['sub_en']);
         for ($n = 1; $n <= 30; $n++) { $f = 'tp/sec/' . $r['series'] . '-' . $r['slug'] . '-' . $n; if (!is_file(EH_DIR . '/data/' . $f . '.json')) break;
             $out[] = array_merge($r, ['id' => $r['id'] . 's' . $n, 'kind' => 'sec', 'sno' => $n, 'paper' => $f, 'gs' => '', 'secs' => 5400, 'nq' => 90, 'name' => $en . ' - SECTIONAL TEST ' . $n]); }
-        for ($n = 1; $n <= 30; $n++) { $f = 'tp/gsx/' . $r['series'] . '-' . $r['slug'] . '-' . $n; if (!is_file(EH_DIR . '/data/' . $f . '.json')) break;
+        $own = is_file(EH_DIR . '/data/tp/gsx/' . $r['series'] . '-' . $r['slug'] . '-1.json');
+        for ($n = 1; $n <= 30; $n++) { $f = $own ? 'tp/gsx/' . $r['series'] . '-' . $r['slug'] . '-' . $n : 'tp/gsx/common-' . $n; if (!is_file(EH_DIR . '/data/' . $f . '.json')) break;
             $out[] = array_merge($r, ['id' => $r['id'] . 'x' . $n, 'kind' => 'gs', 'xno' => $n, 'sub' => 'सामान्य अध्ययन', 'sub_en' => 'General Studies', 'paper' => $f, 'gs' => '', 'secs' => 1800, 'nq' => 30, 'name' => strtoupper($r['series']) . ' GS - SECTIONAL TEST ' . $n]); }
     }
     /* GS topic tests + GS sectional: same questions for every subject, but a separate round per subject (tg03g1…, tg03x),
