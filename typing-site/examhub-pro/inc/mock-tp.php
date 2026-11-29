@@ -11,7 +11,8 @@ define('EH_TP_END', '2026-12-31 23:59');
 function eh_tp_subjects() {
     static $o = null; if ($o !== null) return $o; $o = [];
     foreach (eh_tp_subjects_all() as $s => $l) foreach ($l as $k => $v)
-        if (is_file(EH_DIR . '/data/tp/fl/' . $s . '-' . $k . '-1.json') || glob(EH_DIR . '/data/tp/fl/' . $s . '-' . $k . '-??-1.json')) $o[$s][$k] = $v;
+        if (is_file(EH_DIR . '/data/tp/fl/' . $s . '-' . $k . '-1.json') || glob(EH_DIR . '/data/tp/fl/' . $s . '-' . $k . '-??-1.json')
+            || ($s === 'pgt' && is_file(EH_DIR . '/data/tp/pgt-' . $k . '.json'))) $o[$s][$k] = $v;   /* PGT: also subjects that have their own 90-Q paper */
     foreach (['tgt', 'pgt'] as $s) if (!isset($o[$s])) $o[$s] = [];
     return $o;
 }
