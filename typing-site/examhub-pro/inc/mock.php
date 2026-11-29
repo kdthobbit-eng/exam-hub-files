@@ -362,6 +362,8 @@ function eh_stm_secmap($rd = null) {
     $r = function ($a, $b) { return range($a - 1, $b - 1); };
     $rd = $rd ?: eh_stm_round();
     if (function_exists('eh_tp_is') && eh_tp_is($rd)) {
+        if (!empty($rd['csub'])) return ($rd['kind'] ?? '') === 'sec' ? [[$rd['csub'][0], $r(1, 45)], [$rd['csub'][1], $r(46, 90)]]
+            : [['सामान्य अध्ययन', $r(1, 30)], [$rd['csub'][0], $r(31, 75)], [$rd['csub'][1], $r(76, 120)]];
         if (($rd['kind'] ?? '') === 'sec') return [[$rd['sub'], $r(1, 90)]];
         if (($rd['kind'] ?? '') === 'topic') return [[$rd['topic'], $r(1, 50)]];
         if (($rd['kind'] ?? '') === 'gs') return [['सामान्य अध्ययन', $r(1, 30)]];

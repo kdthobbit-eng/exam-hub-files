@@ -70,8 +70,21 @@ $hub = home_url('/mock-test/');
   $R = eh_tp_find(($x === 'tgt' ? 'tg' : 'pg') . str_pad((string) (array_search($sub, array_keys(eh_tp_subjects()[$x])) + 1), 2, '0', STR_PAD_LEFT));
   $RS = eh_tp_find($R['id'] . 's'); $GS = eh_tp_find($R['id'] . 'x'); $my = eh_tp_my($uid); $nm = eh_tp_subjects()[$x][$sub];
   $lang = in_array($sub, ['hindi', 'english', 'sanskrit', 'urdu'], true) ? $nm[0] : 'हिंदी + English';
-  $FL = eh_tp_flts($R); $FULL = $FL ?: [$R];
-  $SS = eh_tp_sets($R, 'sno', 's') ?: [$RS]; $GX = eh_tp_sets($R, 'xno', 'x') ?: [$GS];
+  $CB = eh_tp_combos($R); $cmb = '';
+  if ($CB) {   /* two-subject combination: chosen once, remembered per user (and per subject) */
+      $mk = 'eh_cmb_' . $R['id']; $uid = get_current_user_id(); $g = sanitize_key($_GET['c'] ?? '');
+      if ($g && isset($CB[$g])) { $cmb = $g; if ($uid) update_user_meta($uid, $mk, $g); }
+      elseif ($uid) { $cmb = (string) get_user_meta($uid, $mk, true); if (!isset($CB[$cmb])) $cmb = ''; }
+  }
+  if ($CB) { $FULL = $cmb ? eh_tp_sets($R, 'fno', 'f', $cmb) : []; $SS = $cmb ? eh_tp_sets($R, 'sno', 's', $cmb) : []; }
+  else { $FL = eh_tp_flts($R); $FULL = $FL ?: [$R]; $SS = eh_tp_sets($R, 'sno', 's') ?: [$RS]; }
+  $CBH = '';
+  if ($CB) {
+      $CBH = '<div class="cmb"><div class="cmb-h"><b>🎯 अपना विषय संयोजन चुनें</b><span>' . ($cmb ? 'फुल मॉक और सेक्शनल इन्हीं 2 विषयों के प्रश्नों से बनेंगे · बदल भी सकते हैं' : 'परीक्षा में 4 में से 2 विषय · पहले संयोजन चुनें, फिर टेस्ट शुरू करें') . '</span></div><div class="cmb-l">';
+      foreach ($CB as $c => $cn) $CBH .= '<a class="cmb-c' . ($c === $cmb ? ' on' : '') . '" href="' . esc_url(add_query_arg(['x' => $x, 's' => $sub, 'c' => $c], $hub)) . '">' . ($c === $cmb ? '✓ ' : '') . esc_html($cn[0] . ' + ' . $cn[1]) . '</a>';
+      $CBH .= '</div></div>';
+  }
+  $NOC = '<div class="mz-empty"><b>👆 पहले विषय संयोजन चुनें</b><p>ऊपर से अपने 2 विषय चुनें — उसी के प्रश्नों वाले फुल मॉक और सेक्शनल यहाँ दिखेंगे।</p></div>'; $GX = eh_tp_sets($R, 'xno', 'x') ?: [$GS];
   $TL = eh_tp_topics()[$x][$sub] ?? []; $GT = eh_tp_gs_topics();
   $ids = array_merge(array_column($FULL, 'id'), array_column($SS, 'id'), array_column($GX, 'id'));
   foreach ($TL as $i => $tn) if (eh_tp_find($R['id'] . 't' . ($i + 1))) $ids[] = $R['id'] . 't' . ($i + 1);
@@ -90,10 +103,10 @@ $hub = home_url('/mock-test/');
  </div></section>
  <section class="mx-body"><div class="mx-wrap">
   <div class="mz-p on" data-p="full"><div class="tl-h"><b>फुल मॉक टेस्ट</b><span>असली परीक्षा जैसा पूरा प्रश्न-पत्र — 30 सामान्य अध्ययन + 90 <?php echo esc_html($nm[0]); ?></span></div>
-   <div class="tl"><?php foreach ($FULL as $i => $F) echo eh_tp_test_row($F, $my, $i + 1, $F['name'], $lang === 'हिंदी + English' ? $lang : $lang . ' (GS: हिंदी + English)'); ?></div></div>
+   <?php echo $CBH; if ($CB && !$cmb) echo $NOC; ?><div class="tl"><?php foreach ($FULL as $i => $F) echo eh_tp_test_row($F, $my, $i + 1, $F['name'], $lang === 'हिंदी + English' ? $lang : $lang . ' (GS: हिंदी + English)'); ?></div></div>
   <div class="mz-p" data-p="sec"><div class="tl-h"><b>सेक्शनल मॉक टेस्ट</b><span>एक भाग का अलग अभ्यास, कम समय में</span></div>
    <div class="tsw" role="tablist"><button class="on" data-s="sub" type="button"><span>📘 <?php echo esc_html($nm[0]); ?></span><em><?php echo count($SS); ?></em></button><button data-s="gs" type="button"><span>🌐 सामान्य अध्ययन</span><em><?php echo count($GX); ?></em></button></div>
-   <div class="tsp on" data-s="sub"><div class="tl"><?php foreach ($SS as $i => $T1) echo eh_tp_test_row($T1, $my, $i + 1, $T1['name'], $lang); ?></div></div>
+   <div class="tsp on" data-s="sub"><?php echo $CBH; if ($CB && !$cmb) echo $NOC; ?><div class="tl"><?php foreach ($SS as $i => $T1) echo eh_tp_test_row($T1, $my, $i + 1, $T1['name'], $lang); ?></div></div>
    <div class="tsp" data-s="gs"><div class="tl"><?php foreach ($GX as $i => $T1) echo eh_tp_test_row($T1, $my, $i + 1, $T1['name'], 'हिंदी + English'); ?></div></div></div>
   <div class="mz-p" data-p="topic"><div class="tl-h"><b>टॉपिक-वाइज टेस्ट</b><span>आधिकारिक पाठ्यक्रम के हर टॉपिक पर 50 प्रश्नों का सेट, विस्तृत हल के साथ</span></div>
    <div class="tsw" role="tablist"><button<?php echo $TL ? ' class="on"' : ''; ?> data-s="sub" type="button"><span>📘 <?php echo esc_html($nm[0]); ?></span><em><?php echo count($TL) ?: '—'; ?></em></button><button<?php echo $TL ? '' : ' class="on"'; ?> data-s="gs" type="button"><span>🌐 सामान्य अध्ययन</span><em><?php echo count($GT); ?></em></button></div>
