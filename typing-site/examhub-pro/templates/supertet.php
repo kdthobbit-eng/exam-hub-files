@@ -286,7 +286,7 @@ table.mt th{background:#eef3f9;font-weight:600}
 .sol .bad{background:linear-gradient(90deg,#fee2e2,#fff5f5);border-color:#fca5a5;color:#8a1c0c;font-weight:600}
 .sol .ex{margin-top:10px;border-radius:12px;overflow:hidden;border:1px solid #fde68a;font-size:14.5px}
 .sol .ex-a{background:#ecfdf5;color:#065f46;padding:8px 12px;border-bottom:1px solid #d1fae5}
-.sol .ex-t{background:linear-gradient(180deg,#fffbeb,#fff);padding:10px 12px;color:#3b2a00;line-height:1.75}.sol .ex-t span{display:block;font-weight:800;color:#b45309;font-size:13px;letter-spacing:.03em;margin-bottom:2px}
+.sol .ex-t{background:linear-gradient(180deg,#fffbeb,#fff);padding:10px 12px;color:#3b2a00;line-height:1.75;white-space:pre-line;overflow-wrap:anywhere}.sol .ex-t>span:first-child{display:block;font-weight:800;color:#b45309;font-size:13px;letter-spacing:.03em;margin-bottom:2px}
 .tg{font-size:12px;font-weight:700;padding:2px 10px;border-radius:20px;white-space:nowrap}
 .tg.c{background:#dcfce7;color:#166534}.tg.w{background:#fee2e2;color:#991b1b}.tg.s{background:#eef2f7;color:#475569}
 
