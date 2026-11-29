@@ -68,6 +68,8 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
       <a class="uh-btn uh-btn-o" href="<?php echo esc_url(home_url('/live-typing/')); ?>"><?php echo eh_t('Live Typing', 'लाइव टाइपिंग'); ?><?php echo $arrow; ?></a>
     </div>
     <ul class="uh-stats">
+      <li><b data-count="100000" data-suffix="+">1,00,000+</b><span><?php echo eh_t('people took our typing test', 'लोगों ने टाइपिंग टेस्ट दिया'); ?></span></li>
+      <li><b data-count="10000" data-suffix="+">10,000+</b><span><?php echo eh_t('people took our mock test', 'लोगों ने मॉक टेस्ट दिया'); ?></span></li>
       <li><b data-count="60000" data-suffix="+">60,000+</b><span><?php echo eh_t('students with us', 'विद्यार्थी हमारे साथ'); ?></span></li>
       <li><b data-count="6000" data-suffix="+">6,000+</b><span><?php echo eh_t('students joined our batches', 'विद्यार्थी हमारे बैच से जुड़े'); ?></span></li>
       <li><b data-count="<?php echo count($exams); ?>"><?php echo count($exams); ?></b><span><?php echo eh_t('exam typing tests', 'एग्जाम टाइपिंग टेस्ट'); ?></span></li>
