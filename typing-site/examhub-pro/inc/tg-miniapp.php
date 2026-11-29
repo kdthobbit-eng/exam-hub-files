@@ -34,6 +34,7 @@ function eh_tgapp_send_doc($chat, $name, $bytes, $caption = '') {
 
 add_action('rest_api_init', function () {
     $ok = function () { return (bool) eh_tgapp_user(); };
+    register_rest_route('eh/v1', '/tgapp/live', ['methods' => 'GET', 'permission_callback' => $ok, 'callback' => function () { return function_exists('eh_live_now') ? eh_live_now() : []; }]);
     register_rest_route('eh/v1', '/tgapp/report', ['methods' => 'GET', 'permission_callback' => $ok, 'callback' => function (WP_REST_Request $q) {
         $d = eh_stm_report_data(sanitize_key($q['round'] ?? ''));
         $d['rounds'] = array_values(array_filter($d['rounds'], function ($x) { return $x['id'][0] === 'm' || ($x['kind'] ?? '') === 'practice' || in_array($x['series'] ?? '', ['tgt', 'pgt'], true); }));
@@ -141,9 +142,15 @@ input[type=search]{width:100%;border:1.5px solid #d6deea;border-radius:12px;padd
 .mx{position:absolute;right:12px;top:12px;width:36px;height:36px;border-radius:50%;border:0;background:#dfe6f2;font-size:16px}.dh{display:flex;gap:12px;align-items:center;padding-right:44px}.dh b{font-size:18px}.dh small{display:block;font-size:12.5px;color:#5a6b8c}
 .rk.big{width:52px;height:52px;font-size:18px;background:#f5b53f;color:#2a1e00}.card.flat{box-shadow:none}.sm{font-size:11.5px;color:#5a6b8c}
 .tb button{font-size:13px;padding:9px 2px}
+.lvw{margin:10px 0 4px}.lvb{width:100%;display:flex;align-items:center;gap:10px;border:0;border-radius:14px;padding:12px 14px;background:linear-gradient(135deg,#052e16,#14532d);color:#fff;font:inherit;font-size:15px;text-align:left;cursor:pointer;box-shadow:0 10px 22px -14px rgba(0,0,0,.7)}
+.lvb i{flex:none;width:11px;height:11px;border-radius:50%;background:#4ade80;animation:lvp 1.6s infinite}.lvb span{flex:1}.lvb b{font-size:22px;margin-right:4px}.lvb em{font-style:normal;opacity:.8}
+@keyframes lvp{0%{box-shadow:0 0 0 0 rgba(74,222,128,.7)}70%{box-shadow:0 0 0 10px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
+.lvd{background:#fff;border-radius:14px;margin-top:8px;padding:10px;box-shadow:0 8px 20px -14px rgba(0,0,0,.5)}.lvg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
+.lvc{background:#f8fafc;border-radius:12px;padding:10px 6px;text-align:center;color:#0f172a}.lvc span{display:block;font-size:18px}.lvc b{display:block;font-size:22px;line-height:1.2}.lvc small{display:block;font-size:12px;color:#64748b}
+.lvc.hl{background:#dcfce7}.lvc.hl b{color:#15803d}.lvt{margin:2px 0 0;font-size:12px;color:#94a3b8;text-align:center}
 </style></head><body>
 <div class="hd"><div class="t"><div class="lg"><img src="<?php echo esc_url(EH_URI . '/assets/upsssc-alert-logo.svg'); ?>" alt=""></div><div><b>UPSSSC <em>ALERT</em> · Admin</b><small id="who">Super TET Mock — Admin Panel</small></div></div>
-<div class="rs" id="rs"></div><div class="st" id="st" hidden><i></i><span id="stt"></span></div></div>
+<div class="lvw" id="lvw"><button class="lvb" id="lvb" type="button"><i></i><span><b id="lvn">–</b> लोग अभी वेबसाइट पर लाइव</span><em id="lva">▾</em></button><div class="lvd" id="lvd" hidden></div></div><div class="rs" id="rs"></div><div class="st" id="st" hidden><i></i><span id="stt"></span></div></div>
 <div class="wrap" id="app"><div class="msg">लोड हो रहा है…</div></div>
 <script>
 (function(){var T=window.Telegram&&Telegram.WebApp;if(T){T.ready();T.expand();try{T.setHeaderColor('#071534')}catch(e){}}
@@ -197,6 +204,10 @@ var t1=$('top10');if(t1)t1.onclick=function(){t1.disabled=true;$('tn').textConte
 [].forEach.call(document.querySelectorAll('[data-m]'),function(b){b.onclick=function(){b.disabled=true;$('sn').textContent='भेज रहे हैं…';api('send',{round:RID,masked:b.dataset.m==='1',top:+$('top').value}).then(function(j){$('sn').textContent=j.ok?'✅ भेज दी — बॉट चैट देखें।':'❌ नहीं भेज पाए, दोबारा कोशिश करें।';if(j.ok&&T&&T.HapticFeedback)T.HapticFeedback.notificationOccurred('success')}).catch(function(){$('sn').textContent='❌ नहीं भेज पाए।'}).then(function(){b.disabled=false})}});
 [].forEach.call(document.querySelectorAll('[data-undo]'),function(b){b.onclick=function(){b.disabled=true;api('remove',{round:RID,uid:+b.dataset.undo,undo:1}).then(function(){load()})}});
 var w2=$('web');if(w2)w2.onclick=function(){if(T)T.openLink(SITE);else location.href=SITE}}
+function liv(){api('live').then(function(d){if(d.total==null)return;$('lvn').textContent=d.total;
+var c=function(ic,l,v,cl){return '<div class="lvc'+(cl?' '+cl:'')+'"><span>'+ic+'</span><b>'+v+'</b><small>'+l+'</small></div>'};
+$('lvd').innerHTML='<div class="lvg">'+c('📝','पेपर दे रहे',d.exam,'hl')+c('⌨️','टाइपिंग',d.typing)+c('🌐','बाकी पेज',d.browse)+'</div><div class="lvg">'+c('📘','Super TET',d.ex.supertet)+c('🎓','TGT',d.ex.tgt)+c('🏫','PGT',d.ex.pgt)+'</div><p class="lvt">अपडेट '+d.at+' · हर 20 सेकंड में ताज़ा</p>'}).catch(function(){})}
+$('lvb').onclick=function(){var h=$('lvd').hidden;$('lvd').hidden=!h;$('lva').textContent=h?'▴':'▾'};liv();setInterval(function(){if(!document.hidden)liv()},20000);
 load();setInterval(function(){if(TAB!=='rep'&&OPEN<0&&!document.hidden&&!(document.activeElement&&document.activeElement.id==='q'))load()},20000);
 })();
 </script></body></html><?php
