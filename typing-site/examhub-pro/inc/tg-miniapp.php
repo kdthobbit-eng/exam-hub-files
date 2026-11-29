@@ -147,7 +147,7 @@ input[type=search]{width:100%;border:1.5px solid #d6deea;border-radius:12px;padd
 @keyframes lvp{0%{box-shadow:0 0 0 0 rgba(74,222,128,.7)}70%{box-shadow:0 0 0 10px rgba(74,222,128,0)}100%{box-shadow:0 0 0 0 rgba(74,222,128,0)}}
 .lvd{background:#fff;border-radius:14px;margin-top:8px;padding:10px;box-shadow:0 8px 20px -14px rgba(0,0,0,.5)}.lvg{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:8px}
 .lvc{background:#f8fafc;border-radius:12px;padding:10px 6px;text-align:center;color:#0f172a}.lvc span{display:block;font-size:18px}.lvc b{display:block;font-size:22px;line-height:1.2}.lvc small{display:block;font-size:12px;color:#64748b}
-.lvc.hl{background:#dcfce7}.lvc.hl b{color:#15803d}.lvt{margin:2px 0 0;font-size:12px;color:#94a3b8;text-align:center}
+.lvv{background:#eff6ff;border-radius:12px;padding:10px 8px 4px;margin-bottom:6px}.lvvh{font-weight:800;color:#1e3a8a;margin:0 2px 8px;font-size:14.5px}.lvc.bl{background:#fff}.lvc.bl b{color:#1d4ed8}.lvc.hl{background:#dcfce7}.lvc.hl b{color:#15803d}.lvt{margin:2px 0 0;font-size:12px;color:#94a3b8;text-align:center}
 </style></head><body>
 <div class="hd"><div class="t"><div class="lg"><img src="<?php echo esc_url(EH_URI . '/assets/upsssc-alert-logo.svg'); ?>" alt=""></div><div><b>UPSSSC <em>ALERT</em> · Admin</b><small id="who">Super TET Mock — Admin Panel</small></div></div>
 <div class="lvw" id="lvw"><button class="lvb" id="lvb" type="button"><i></i><span><b id="lvn">–</b> लोग अभी वेबसाइट पर लाइव</span><em id="lva">▾</em></button><div class="lvd" id="lvd" hidden></div></div><div class="rs" id="rs"></div><div class="st" id="st" hidden><i></i><span id="stt"></span></div></div>
@@ -206,7 +206,7 @@ var t1=$('top10');if(t1)t1.onclick=function(){t1.disabled=true;$('tn').textConte
 var w2=$('web');if(w2)w2.onclick=function(){if(T)T.openLink(SITE);else location.href=SITE}}
 function liv(){api('live').then(function(d){if(d.total==null)return;$('lvn').textContent=d.total;
 var c=function(ic,l,v,cl){return '<div class="lvc'+(cl?' '+cl:'')+'"><span>'+ic+'</span><b>'+v+'</b><small>'+l+'</small></div>'};
-$('lvd').innerHTML='<div class="lvg">'+c('📝','पेपर दे रहे',d.exam,'hl')+c('⌨️','टाइपिंग',d.typing)+c('🌐','बाकी पेज',d.browse)+'</div><div class="lvg">'+c('📘','Super TET',d.ex.supertet)+c('🎓','TGT',d.ex.tgt)+c('🏫','PGT',d.ex.pgt)+'</div><p class="lvt">अपडेट '+d.at+' · हर 20 सेकंड में ताज़ा</p>'}).catch(function(){})}
+$('lvd').innerHTML='<div class="lvg">'+c('📝','पेपर दे रहे',d.exam,'hl')+c('⌨️','टाइपिंग',d.typing)+c('🌐','बाकी पेज',d.browse)+'</div><div class="lvg">'+c('📘','Super TET',d.ex.supertet)+c('🎓','TGT',d.ex.tgt)+c('🏫','PGT',d.ex.pgt)+'</div><div class="lvv"><div class="lvvh">📈 आज की कुल विज़िट</div><div class="lvg">'+c('👥','विज़िटर',d.today.v,'bl')+c('📄','पेज व्यू',d.today.pv,'bl')+c('🔐','लॉगिन यूज़र',d.today.u,'bl')+'</div><p class="lvt">कल: '+d.yday.v+' विज़िटर · '+d.yday.pv+' पेज व्यू</p></div><p class="lvt">अपडेट '+d.at+' · हर 20 सेकंड में ताज़ा</p>'}).catch(function(){})}
 $('lvb').onclick=function(){var h=$('lvd').hidden;$('lvd').hidden=!h;$('lva').textContent=h?'▴':'▾'};liv();setInterval(function(){if(!document.hidden)liv()},20000);
 load();setInterval(function(){if(TAB!=='rep'&&OPEN<0&&!document.hidden&&!(document.activeElement&&document.activeElement.id==='q'))load()},20000);
 })();

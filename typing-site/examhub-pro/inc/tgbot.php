@@ -174,6 +174,7 @@ function eh_tgb_menu_kb($role) {
         [['text' => '📊 Today', 'callback_data' => 'r:today'], ['text' => '⏱ Last 1 hour', 'callback_data' => 'r:hour']],
         [['text' => '📅 Yesterday', 'callback_data' => 'r:yday'], ['text' => '🗓 Last 7 days', 'callback_data' => 'r:7d']],
         [['text' => '📆 This month', 'callback_data' => 'r:month'], ['text' => '🌐 Full (All time)', 'callback_data' => 'r:all']],
+        [['text' => '🟢 अभी लाइव + आज की विज़िट', 'callback_data' => 'sitelive']],
         [['text' => '⚡ Live Typing', 'callback_data' => 'live'], ['text' => '🏆 Top exams', 'callback_data' => 'top']],
         [['text' => '🔴 3284 Pattern Passage', 'callback_data' => 'p3284']],
         [['text' => '👤 Sign-ups', 'callback_data' => 'users'], ['text' => '👥 Admins', 'callback_data' => 'admins']],
@@ -257,6 +258,9 @@ function eh_tgb_hook(WP_REST_Request $req) {
         $text = ''; $kb = null; $note = '';
         if ($data === 'menu') { $text = eh_tgb_menu_text(); $kb = eh_tgb_menu_kb($role); }
         elseif (strpos($data, 'r:') === 0) { $text = eh_tgb_stats(substr($data, 2)); $kb = eh_tgb_back_kb($data); }
+        elseif ($data === 'sitelive' && function_exists('eh_live_now')) { $d = eh_live_now();
+            $text = "🟢 <b>अभी वेबसाइट पर लाइव: {$d['total']}</b>\n\n📝 पेपर दे रहे: <b>{$d['exam']}</b>\n   • Super TET: {$d['ex']['supertet']}\n   • TGT: {$d['ex']['tgt']}\n   • PGT: {$d['ex']['pgt']}\n⌨️ टाइपिंग: <b>{$d['typing']}</b>\n🌐 बाकी पेज: <b>{$d['browse']}</b>\n\n📈 <b>आज की कुल विज़िट</b>\n👥 विज़िटर: <b>{$d['today']['v']}</b>\n📄 पेज व्यू: <b>{$d['today']['pv']}</b>\n🔐 लॉगिन यूज़र: <b>{$d['today']['u']}</b>\n\nकल: {$d['yday']['v']} विज़िटर · {$d['yday']['pv']} पेज व्यू\n🕒 {$d['at']}";
+            $kb = eh_tgb_back_kb('sitelive'); }
         elseif ($data === 'live') { $text = eh_tgb_live(); $kb = eh_tgb_back_kb('live'); }
         elseif ($data === 'top') { $text = eh_tgb_top(); $kb = eh_tgb_back_kb('top'); }
         elseif ($data === 'p3284') { $text = eh_tgb_3284(); $kb = eh_tgb_back_kb('p3284'); }

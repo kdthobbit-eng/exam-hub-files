@@ -6,10 +6,12 @@ if (!defined('ABSPATH')) exit;
 function eh_live_table() { global $wpdb; return $wpdb->prefix . 'eh_live'; }
 
 add_action('init', function () {
-    if (get_option('eh_live_db') === '1') return;
+    if (get_option('eh_live_db') === '2') return;
     global $wpdb; require_once ABSPATH . 'wp-admin/includes/upgrade.php';
     dbDelta('CREATE TABLE ' . eh_live_table() . " (k varchar(40) NOT NULL, t int unsigned NOT NULL DEFAULT 0, kind varchar(12) NOT NULL DEFAULT '', uid bigint unsigned NOT NULL DEFAULT 0, PRIMARY KEY  (k), KEY t (t)) " . $wpdb->get_charset_collate() . ';');
-    update_option('eh_live_db', '1', false);
+    dbDelta('CREATE TABLE ' . $wpdb->prefix . "eh_visit (d int unsigned NOT NULL, k varchar(40) NOT NULL, uid bigint unsigned NOT NULL DEFAULT 0, PRIMARY KEY  (d,k)) " . $wpdb->get_charset_collate() . ';');
+    dbDelta('CREATE TABLE ' . $wpdb->prefix . "eh_vday (d int unsigned NOT NULL, pv int unsigned NOT NULL DEFAULT 0, PRIMARY KEY  (d)) " . $wpdb->get_charset_collate() . ';');
+    update_option('eh_live_db', '2', false);
 });
 
 add_action('rest_api_init', function () {
@@ -20,6 +22,9 @@ add_action('rest_api_init', function () {
         if (strlen($k) < 8) return ['ok' => 0];
         $now = time();
         $wpdb->query($wpdb->prepare('REPLACE INTO ' . eh_live_table() . ' (k, t, kind, uid) VALUES (%s, %d, %s, %d)', $k, $now, $kind, get_current_user_id()));
+        $d = (int) wp_date('Ymd', $now); $u = get_current_user_id();
+        $wpdb->query($wpdb->prepare("INSERT INTO {$wpdb->prefix}eh_visit (d, k, uid) VALUES (%d, %s, %d) ON DUPLICATE KEY UPDATE uid = GREATEST(uid, VALUES(uid))", $d, $k, $u));
+        if (!empty($q['f'])) $wpdb->query($wpdb->prepare("INSERT INTO {$wpdb->prefix}eh_vday (d, pv) VALUES (%d, 1) ON DUPLICATE KEY UPDATE pv = pv + 1", $d));
         if (mt_rand(1, 50) === 1) $wpdb->query($wpdb->prepare('DELETE FROM ' . eh_live_table() . ' WHERE t < %d', $now - 3600));
         return ['ok' => 1];
     }]);
@@ -35,8 +40,11 @@ function eh_live_now() {
     }
     $exam = array_sum($ex);
     $site = array_sum($by);
+    $vis = function ($d) use ($wpdb) { $r = $wpdb->get_row($wpdb->prepare("SELECT COUNT(*) v, SUM(uid > 0) u FROM {$wpdb->prefix}eh_visit WHERE d = %d", $d), ARRAY_A);
+        return ['v' => (int) ($r['v'] ?? 0), 'u' => (int) ($r['u'] ?? 0), 'pv' => (int) $wpdb->get_var($wpdb->prepare("SELECT pv FROM {$wpdb->prefix}eh_vday WHERE d = %d", $d))]; };
+    $today = $vis((int) wp_date('Ymd', $now)); $yday = $vis((int) wp_date('Ymd', $now - 86400));
     $ty = $by['typing'] ?? 0; $br = $by['site'] ?? 0;
-    return ['total' => $br + $ty + max($exam, $by['mock'] ?? 0), 'exam' => $exam, 'ex' => $ex, 'typing' => $ty, 'browse' => $br, 'at' => wp_date('h:i:s A', $now)];
+    return ['total' => $br + $ty + max($exam, $by['mock'] ?? 0), 'exam' => $exam, 'ex' => $ex, 'typing' => $ty, 'browse' => $br, 'today' => $today, 'yday' => $yday, 'at' => wp_date('h:i:s A', $now)];
 }
 
 /* the page ping + the admin badge */
@@ -45,9 +53,13 @@ add_action('wp_footer', function () {
     $kind = $v === 'supertet' ? 'mock' : (in_array($v, ['typing', 'live', 'exam'], true) ? 'typing' : 'site');
     ?>
 <script>(function(){try{var k=localStorage.getItem('eh_lk');if(!k){k=(Date.now().toString(36)+Math.random().toString(36).slice(2)).slice(0,24);localStorage.setItem('eh_lk',k)}}catch(e){var k='t'+Math.random().toString(36).slice(2)}
-var u=<?php echo wp_json_encode(rest_url('eh/v1/ping')); ?>,p=<?php echo wp_json_encode($kind); ?>;function go(){if(document.visibilityState!=='visible')return;try{fetch(u,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:k,p:p}),keepalive:true})}catch(e){}}
+var u=<?php echo wp_json_encode(rest_url('eh/v1/ping')); ?>,p=<?php echo wp_json_encode($kind); ?>;var nn=<?php echo wp_json_encode(is_user_logged_in() ? wp_create_nonce('wp_rest') : ''); ?>,f=1;function go(){if(document.visibilityState!=='visible')return;try{fetch(u,{method:'POST',credentials:'same-origin',headers:Object.assign({'Content-Type':'application/json'},nn?{'X-WP-Nonce':nn}:{}),body:JSON.stringify({k:k,p:p,f:f}),keepalive:true});f=0}catch(e){}}
 go();setInterval(go,60000);document.addEventListener('visibilitychange',go)})();</script>
-<?php if (!current_user_can('manage_options')) return; ?>
+<?php if (current_user_can('manage_options')) eh_live_badge();
+}, 99);
+
+/* admin-only "🟢 N लाइव" button + popup (also printed on the exam page's admin view) */
+function eh_live_badge() { ?>
 <button id="ehlv" type="button" title="अभी वेबसाइट पर लाइव"><i></i><b>–</b><span>लाइव</span></button>
 <div id="ehlvp" hidden><div class="lv-h"><b>🟢 अभी वेबसाइट पर लाइव</b><button type="button" id="ehlvx">✕</button></div><div id="ehlvb">लोड हो रहा है…</div><small id="ehlvt"></small></div>
 <style>#ehlv{position:fixed;left:14px;bottom:14px;z-index:99998;display:flex;align-items:center;gap:7px;border:0;border-radius:30px;padding:9px 14px 9px 12px;background:#0f172a;color:#fff;font:700 14px/1 inherit;box-shadow:0 10px 24px -10px rgba(0,0,0,.6);cursor:pointer}
@@ -55,12 +67,12 @@ go();setInterval(go,60000);document.addEventListener('visibilitychange',go)})();
 @keyframes ehlvp{70%{box-shadow:0 0 0 9px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
 #ehlvp{position:fixed;left:14px;bottom:66px;z-index:99999;width:min(320px,calc(100vw - 28px));background:#fff;border-radius:18px;box-shadow:0 20px 50px -15px rgba(0,0,0,.45);padding:14px 16px;font-size:14.5px;color:#1f2937}
 #ehlvp .lv-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#ehlvp .lv-h button{border:0;background:#f1f5f9;border-radius:50%;width:30px;height:30px;cursor:pointer}
-#ehlvp .lv-r{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #eef2f7}#ehlvp .lv-r b{font-size:16px}#ehlvp .lv-s{padding-left:14px;color:#64748b;font-size:13.5px}#ehlvp .lv-big{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}#ehlvp .lv-big b{font-size:34px;color:#16a34a;line-height:1}#ehlvp small{display:block;margin-top:8px;color:#94a3b8}</style>
+#ehlvp .lv-r{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #eef2f7}#ehlvp .lv-r b{font-size:16px}#ehlvp .lv-s{padding-left:14px;color:#64748b;font-size:13.5px}#ehlvp .lv-big{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}#ehlvp .lv-big b{font-size:34px;color:#16a34a;line-height:1}#ehlvp small{display:block;margin-top:8px;color:#94a3b8}#ehlvp .lv-v{margin-top:10px;background:#eff6ff;border-radius:14px;padding:10px 12px}#ehlvp .lv-vh{font-weight:800;color:#1e3a8a;margin-bottom:8px}#ehlvp .lv-vg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}#ehlvp .lv-vg b{display:block;font-size:20px;color:#1d4ed8}#ehlvp .lv-vg span{font-size:12px;color:#64748b}#ehlvp .lv-v small{margin-top:6px}</style>
 <script>(function(){var B=document.getElementById('ehlv'),P=document.getElementById('ehlvp'),u=<?php echo wp_json_encode(rest_url('eh/v1/live')); ?>,n=<?php echo wp_json_encode(wp_create_nonce('wp_rest')); ?>;
 function r(l,v,s){return '<div class="lv-r'+(s?' lv-s':'')+'"><span>'+l+'</span><b>'+v+'</b></div>'}
 function load(){fetch(u,{credentials:'same-origin',headers:{'X-WP-Nonce':n}}).then(function(x){return x.json()}).then(function(d){if(d.total==null)return;B.querySelector('b').textContent=d.total;
-document.getElementById('ehlvb').innerHTML='<div class="lv-big"><b>'+d.total+'</b><span>कुल लोग अभी साइट पर</span></div>'+r('📝 पेपर दे रहे (कुल)',d.exam)+r('Super TET',d.ex.supertet,1)+r('TGT',d.ex.tgt,1)+r('PGT',d.ex.pgt,1)+r('⌨️ टाइपिंग कर रहे',d.typing)+r('🌐 बाकी पेज देख रहे',d.browse);
+document.getElementById('ehlvb').innerHTML='<div class="lv-big"><b>'+d.total+'</b><span>कुल लोग अभी साइट पर</span></div>'+r('📝 पेपर दे रहे (कुल)',d.exam)+r('Super TET',d.ex.supertet,1)+r('TGT',d.ex.tgt,1)+r('PGT',d.ex.pgt,1)+r('⌨️ टाइपिंग कर रहे',d.typing)+r('🌐 बाकी पेज देख रहे',d.browse)+'<div class="lv-v"><div class="lv-vh">📈 आज की कुल विज़िट</div><div class="lv-vg"><div><b>'+d.today.v+'</b><span>विज़िटर</span></div><div><b>'+d.today.pv+'</b><span>पेज व्यू</span></div><div><b>'+d.today.u+'</b><span>लॉगिन यूज़र</span></div></div><small>कल: '+d.yday.v+' विज़िटर · '+d.yday.pv+' पेज व्यू</small></div>';
 document.getElementById('ehlvt').textContent='अपडेट: '+d.at+' · हर 30 सेकंड में ताज़ा'}).catch(function(){})}
 B.onclick=function(){P.hidden=!P.hidden};document.getElementById('ehlvx').onclick=function(){P.hidden=true};load();setInterval(load,30000)})();</script>
 <?php
-}, 99);
+}
