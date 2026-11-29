@@ -2,60 +2,60 @@
 "tgt": {
 "maths": [
 [
-"वाणिज्य गणित",
-"Commercial Mathematics"
+"COMMERCIAL MATHEMATICS (वाणिज्य गणित)",
+"COMMERCIAL MATHEMATICS (वाणिज्य गणित)"
 ],
 [
-"सांख्यिकी",
-"Statistics"
+"STATISTICS (सांख्यिकी)",
+"STATISTICS (सांख्यिकी)"
 ],
 [
-"बीजगणित",
-"Algebra"
+"ALGEBRA (बीजगणित)",
+"ALGEBRA (बीजगणित)"
 ],
 [
-"प्रायिकता",
-"Probability"
+"PROBABILITY (प्रायिकता)",
+"PROBABILITY (प्रायिकता)"
 ],
 [
-"समुच्चय सिद्धान्त",
-"Set Theory"
+"SET THEORY & GROUP THEORY (समुच्चय एवं समूह सिद्धान्त)",
+"SET THEORY & GROUP THEORY (समुच्चय एवं समूह सिद्धान्त)"
 ],
 [
-"वास्तविक विश्लेषण",
-"Real Analysis"
+"REAL ANALYSIS (वास्तविक विश्लेषण)",
+"REAL ANALYSIS (वास्तविक विश्लेषण)"
 ],
 [
-"त्रिकोणमिति",
-"Trigonometry"
+"TRIGONOMETRY (त्रिकोणमिति)",
+"TRIGONOMETRY (त्रिकोणमिति)"
 ],
 [
-"सम्मिश्र संख्याएँ",
-"Complex Numbers"
+"COMPLEX NUMBERS (सम्मिश्र संख्याएँ)",
+"COMPLEX NUMBERS (सम्मिश्र संख्याएँ)"
 ],
 [
-"ज्यामिति",
-"Geometry"
+"GEOMETRY (ज्यामिति)",
+"GEOMETRY (ज्यामिति)"
 ],
 [
-"निर्देशांक ज्यामिति",
-"Coordinate Geometry"
+"COORDINATE GEOMETRY & 3D (निर्देशांक ज्यामिति एवं त्रिविम)",
+"COORDINATE GEOMETRY & 3D (निर्देशांक ज्यामिति एवं त्रिविम)"
 ],
 [
-"कलन (अवकलन, समाकलन एवं अवकल समीकरण)",
-"Calculus"
+"CALCULUS & DIFF. EQUATIONS (कलन एवं अवकल समीकरण)",
+"CALCULUS & DIFF. EQUATIONS (कलन एवं अवकल समीकरण)"
 ],
 [
-"सदिश विश्लेषण",
-"Vector Analysis"
+"VECTOR ANALYSIS (सदिश विश्लेषण)",
+"VECTOR ANALYSIS (सदिश विश्लेषण)"
 ],
 [
-"स्थैतिकी (स्थिति विज्ञान)",
-"Statics"
+"STATICS (स्थैतिकी (स्थिति विज्ञान))",
+"STATICS (स्थैतिकी (स्थिति विज्ञान))"
 ],
 [
-"गतिकी (गति विज्ञान)",
-"Dynamics"
+"DYNAMICS (गतिकी (गति विज्ञान))",
+"DYNAMICS (गतिकी (गति विज्ञान))"
 ]
 ],
 "english": [
