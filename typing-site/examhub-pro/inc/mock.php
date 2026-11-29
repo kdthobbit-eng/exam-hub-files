@@ -343,7 +343,7 @@ function eh_stm_bot_view($confirm = false) {
         foreach (['tgt' => 'tg', 'pgt' => 'pg'] as $sr => $px) {
             $lv = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $tt WHERE round LIKE %s AND started > 0 AND submitted = 0 AND last > %d", $px . '%', $now2 - 120));
             $dn = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $tt WHERE round LIKE %s AND submitted > 0 AND counted = 1", $px . '%'));
-            $rdy = count(array_filter(eh_tp_rounds(), function ($x) use ($sr) { return $x['series'] === $sr && eh_tp_ready($x); }));
+            $rdy = count(array_filter(eh_tp_rounds(), function ($x) use ($sr) { return $x['series'] === $sr && eh_tp_shown($x) && eh_tp_ready($x); }));
             $t .= "\n\n📚 <b>UP " . strtoupper($sr) . "</b> (" . $rdy . " विषय लाइव)\n🟢 अभी दे रहे " . $lv . " · ✅ सबमिट " . $dn; } }
     if ($confirm) {
         $t .= "\n\n⚠️ <b>मॉक अभी बंद करना है?</b>\nजो पेपर दे रहे हैं उनका पेपर अपने आप सबमिट हो जाएगा और कोई नया शुरू नहीं कर पाएगा।";

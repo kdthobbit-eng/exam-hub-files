@@ -5,13 +5,13 @@ if (!defined('ABSPATH')) exit;
 nocache_headers();
 $x = sanitize_key($_GET['x'] ?? '');
 $stet = $x === 'stet';
-if (!in_array($x, ['tgt', 'pgt'], true)) $x = '';
+if (!in_array($x, ['tgt', 'pgt'], true)) $x = ''; elseif (empty(eh_tp_subjects()[$x])) $x = '';
 $sub = $x ? sanitize_key($_GET['s'] ?? '') : '';
 if ($sub && !isset(eh_tp_subjects()[$x][$sub])) $sub = '';
 $uid = get_current_user_id();
 if ($x && !$sub && empty($_GET['all']) && ($p = eh_tp_pref($uid, $x))) { wp_safe_redirect(add_query_arg(['x' => $x, 's' => $p], home_url('/mock-test/'))); exit; }
 $info = $x ? eh_tp_info($x) : null;
-$rounds = $x ? array_values(array_filter(eh_tp_rounds(), function ($r) use ($x) { return $r['series'] === $x; })) : [];
+$rounds = $x ? array_values(array_filter(eh_tp_rounds(), function ($r) use ($x) { return $r['series'] === $x && eh_tp_shown($r); })) : [];
 $hub = home_url('/mock-test/');
 get_header();
 $hub = home_url('/mock-test/');
@@ -67,7 +67,7 @@ $hub = home_url('/mock-test/');
  var q=document.getElementById('mx-q'),L=[].slice.call(document.querySelectorAll('#mx-subs .mx-s')),E=document.getElementById('mx-empty'),F='all',run=function(){var v=q.value.trim().toLowerCase(),n=0;L.forEach(function(a){var s=(!v||a.dataset.k.indexOf(v)>-1)&&(F==='all'||(F==='soon')===a.classList.contains('soon'));a.style.display=s?'':'none';if(s)n++});E.style.display=n?'none':'block'};q.addEventListener('input',run);
  [].forEach.call(document.querySelectorAll('#mx-tabs button'),function(b){b.onclick=function(){F=b.dataset.f;[].forEach.call(document.querySelectorAll('#mx-tabs button'),function(x){x.classList.toggle('on',x===b)});run()}})})();</script>
 <?php else:
-  $R = eh_tp_find(($x === 'tgt' ? 'tg' : 'pg') . str_pad((string) (array_search($sub, array_keys(eh_tp_subjects()[$x])) + 1), 2, '0', STR_PAD_LEFT));
+  $R = eh_tp_find(($x === 'tgt' ? 'tg' : 'pg') . str_pad((string) (array_search($sub, array_keys(eh_tp_subjects_all()[$x])) + 1), 2, '0', STR_PAD_LEFT));
   $RS = eh_tp_find($R['id'] . 's'); $GS = eh_tp_find($R['id'] . 'x'); $my = eh_tp_my($uid); $nm = eh_tp_subjects()[$x][$sub];
   $lang = in_array($sub, ['hindi', 'english', 'sanskrit', 'urdu'], true) ? $nm[0] : 'हिंदी + English';
   $CB = eh_tp_combos($R); $cmb = '';

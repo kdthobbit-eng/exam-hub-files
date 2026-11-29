@@ -7,7 +7,17 @@ if (!defined('ABSPATH')) exit;
 define('EH_TP_LOGIN', '2026-11-27 00:00');
 define('EH_TP_END', '2026-12-31 23:59');
 
+/* subjects shown on the site: only those with a full test series (data/tp/fl/…-1.json); others are hidden, not deleted */
 function eh_tp_subjects() {
+    static $o = null; if ($o !== null) return $o; $o = [];
+    foreach (eh_tp_subjects_all() as $s => $l) foreach ($l as $k => $v)
+        if (is_file(EH_DIR . '/data/tp/fl/' . $s . '-' . $k . '-1.json') || glob(EH_DIR . '/data/tp/fl/' . $s . '-' . $k . '-??-1.json')) $o[$s][$k] = $v;
+    foreach (['tgt', 'pgt'] as $s) if (!isset($o[$s])) $o[$s] = [];
+    return $o;
+}
+function eh_tp_shown($r) { return isset(eh_tp_subjects()[$r['series']][$r['slug']]); }
+/* every subject ever offered — keeps round ids (tg01, pg05 …) stable; do not reorder */
+function eh_tp_subjects_all() {
     return [
         'tgt' => [
             'hindi' => ['हिंदी', 'Hindi'], 'english' => ['अंग्रेज़ी', 'English'], 'maths' => ['गणित', 'Mathematics'], 'science' => ['विज्ञान', 'Science'],
@@ -36,7 +46,7 @@ function eh_tp_info($s) {
 /* all TGT/PGT rounds, in display order */
 function eh_tp_rounds() {
     $out = [];
-    foreach (eh_tp_subjects() as $s => $list) {
+    foreach (eh_tp_subjects_all() as $s => $list) {
         $i = 0; $inf = eh_tp_info($s);
         foreach ($list as $slug => $nm) {
             $i++;
@@ -174,7 +184,7 @@ function eh_live_label() { return 'Live Mock'; }
 function eh_mock_cards() {
     $stet = eh_stm_round(); $sl = eh_stm_status($stet) === 'live';
     $T = eh_tp_subjects(); $ready = ['tgt' => 0, 'pgt' => 0];
-    foreach (eh_tp_rounds() as $r) if (eh_tp_ready($r)) $ready[$r['series']]++;
+    foreach (eh_tp_rounds() as $r) if (isset($T[$r['series']][$r['slug']]) && eh_tp_ready($r)) $ready[$r['series']]++;
     $c = function ($href, $tag, $title, $sub, $rows, $live, $btn, $mod) {
         $tp = strpos($mod, 'mx-c2') !== false ? 'tgt' : (strpos($mod, 'mx-c3') !== false ? 'pgt' : '');
         $h = '<a class="mx-card ' . $mod . '" href="' . esc_url($href) . '"' . ($tp ? ' data-tp="' . $tp . '"' : '') . '><div class="mx-card-top"><span class="mx-tag">' . esc_html($tag) . '</span>'
@@ -184,8 +194,8 @@ function eh_mock_cards() {
     };
     return '<div class="mx-cards">'
         . $c(add_query_arg('x', 'stet', home_url('/mock-test/')), 'प्राथमिक · कक्षा 1–5', 'UP Super <em>TET</em>', 'सहायक अध्यापक भर्ती परीक्षा 2026', ['<b>120</b> प्रश्न · <b>360</b> अंक · <b>2</b> घंटे', '10 सेक्शन, नए पैटर्न पर', 'पिछले मॉक के परिणाम व उत्तर-कुंजी'], $sl, $sl ? 'मॉक दें' : 'मॉक देखें', 'mx-c1')
-        . $c(add_query_arg('x', 'tgt', home_url('/mock-test/')), 'स्नातक श्रेणी · ' . count($T['tgt']) . ' विषय', 'UP <em>TGT</em>', 'सहायक अध्यापक · विज्ञापन 07/2026', ['<b>30</b> सामान्य अध्ययन + <b>90</b> विषय', 'हर विषय का अलग मॉक', '<b>' . $ready['tgt'] . '</b> विषय लाइव · बाकी Coming Soon'], $ready['tgt'] > 0, 'विषय चुनें', 'mx-c2')
-        . $c(add_query_arg('x', 'pgt', home_url('/mock-test/')), 'प्रवक्ता · ' . count($T['pgt']) . ' विषय', 'UP <em>PGT</em>', 'प्रवक्ता (स्नातकोत्तर) · विज्ञापन 06/2026', ['<b>30</b> सामान्य अध्ययन + <b>90</b> विषय', 'हर विषय का अलग मॉक', '<b>' . $ready['pgt'] . '</b> विषय लाइव · बाकी Coming Soon'], $ready['pgt'] > 0, 'विषय चुनें', 'mx-c3')
+        . $c(add_query_arg('x', 'tgt', home_url('/mock-test/')), 'स्नातक श्रेणी · ' . count($T['tgt']) . ' विषय', 'UP <em>TGT</em>', 'सहायक अध्यापक · विज्ञापन 07/2026', ['<b>30</b> सामान्य अध्ययन + <b>90</b> विषय', 'हर विषय का अलग मॉक', '<b>' . $ready['tgt'] . '</b> विषय लाइव'], $ready['tgt'] > 0, 'विषय चुनें', 'mx-c2')
+        . (empty($T['pgt']) ? '' : $c(add_query_arg('x', 'pgt', home_url('/mock-test/')), 'प्रवक्ता · ' . count($T['pgt']) . ' विषय', 'UP <em>PGT</em>', 'प्रवक्ता (स्नातकोत्तर) · विज्ञापन 06/2026', ['<b>30</b> सामान्य अध्ययन + <b>90</b> विषय', 'हर विषय का अलग मॉक', '<b>' . $ready['pgt'] . '</b> विषय लाइव'], $ready['pgt'] > 0, 'विषय चुनें', 'mx-c3'))
         . '</div>' . eh_tp_picker();
 }
 
@@ -194,7 +204,7 @@ function eh_home_live_boxes() {
     $logo = esc_url(EH_URI . '/assets/upsssc-alert-logo.svg');
     $stet = eh_stm_round(); $sl = eh_stm_status($stet) === 'live';
     $T = eh_tp_subjects(); $ready = ['tgt' => 0, 'pgt' => 0];
-    foreach (eh_tp_rounds() as $r) if (eh_tp_ready($r)) $ready[$r['series']]++;
+    foreach (eh_tp_rounds() as $r) if (isset($T[$r['series']][$r['slug']]) && eh_tp_ready($r)) $ready[$r['series']]++;
     $end = (new DateTime(EH_TP_END, new DateTimeZone('Asia/Kolkata')));
     $hm = ['', 'जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
     $endt = $end->format('j') . ' ' . $hm[(int) $end->format('n')];
@@ -207,7 +217,7 @@ function eh_home_live_boxes() {
     };
     return '<div class="uh-lbs">'
         . $box(add_query_arg('x', 'tgt', home_url('/mock-test/')), $ready['tgt'] > 0, 'LIVE · फ्री विषयवार मॉक', 'UP TGT 2026', 'लाइव मॉक टेस्ट', ['📚 ' . count($T['tgt']) . ' विषय', '📝 30 GS + 90 विषय', '🎯 360 अंक · +3/−1', '🏆 रैंक + परसेंटाइल'], '<b>' . $ready['tgt'] . '</b> विषय लाइव · ' . esc_html($endt) . ' तक खुला', 'विषय चुनें →')
-        . $box(add_query_arg('x', 'pgt', home_url('/mock-test/')), $ready['pgt'] > 0, ($ready['pgt'] ? 'LIVE' : 'Coming Soon') . ' · फ्री विषयवार मॉक', 'UP PGT 2026', 'लाइव मॉक टेस्ट', ['📚 ' . count($T['pgt']) . ' विषय', '📝 30 GS + 90 विषय', '🎯 360 अंक · +3/−1', '🏆 रैंक + परसेंटाइल'], '<b>' . $ready['pgt'] . '</b> विषय लाइव · बाकी Coming Soon', 'विषय चुनें →')
+        . (empty($T['pgt']) ? '' : $box(add_query_arg('x', 'pgt', home_url('/mock-test/')), $ready['pgt'] > 0, ($ready['pgt'] ? 'LIVE' : 'Coming Soon') . ' · फ्री विषयवार मॉक', 'UP PGT 2026', 'लाइव मॉक टेस्ट', ['📚 ' . count($T['pgt']) . ' विषय', '📝 30 GS + 90 विषय', '🎯 360 अंक · +3/−1', '🏆 रैंक + परसेंटाइल'], '<b>' . $ready['pgt'] . '</b> विषय लाइव', 'विषय चुनें →'))
         . $box(home_url('/super-tet-mock/'), $sl, $sl ? 'LIVE · अभी चल रहा है' : 'मॉक 1 व मॉक 2 · परिणाम', 'UP Super TET 2026', 'लाइव मॉक टेस्ट', ['📝 120 प्रश्न · 360 अंक', '⏱ 2 घंटे', '📘 उत्तर-कुंजी + व्याख्या', '🌐 हिंदी + English'], $sl ? 'मॉक अभी खुला है' : 'रैंक, उत्तर-कुंजी और व्याख्या देखें', $sl ? 'अभी मॉक दें →' : 'परिणाम देखें →')
         . '</div>';
 }

@@ -53,7 +53,7 @@ function eh_dash_render($uid) {
     <button type="button" class="dk-edit" id="dk-edit" <?php echo $wait ? 'data-wait="' . $wait . '"' : ''; ?>>✎ नाम बदलें</button>
    </div>
   </div>
-  <div class="dk-pro-r"><?php foreach (['tgt' => 'TGT', 'pgt' => 'PGT'] as $sr => $lb): $pf = eh_tp_pref($uid, $sr); ?>
+  <div class="dk-pro-r"><?php foreach (['tgt' => 'TGT', 'pgt' => 'PGT'] as $sr => $lb): if (empty(eh_tp_subjects()[$sr])) continue; $pf = eh_tp_pref($uid, $sr); ?>
    <a class="dk-sub" data-tp="<?php echo $sr; ?>" href="<?php echo esc_url($pf ? add_query_arg(['x' => $sr, 's' => $pf], $hub) : add_query_arg(['x' => $sr, 'all' => 1], $hub)); ?>"><span><?php echo $lb; ?> विषय</span><b><?php echo $pf ? esc_html(eh_tp_subjects()[$sr][$pf][0]) : 'अभी नहीं चुना'; ?></b><em><?php echo $pf ? 'टेस्ट देखें →' : 'चुनें →'; ?></em></a>
   <?php endforeach; ?></div>
  </div>
