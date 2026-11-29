@@ -1,0 +1,66 @@
+<?php
+/* "Live now" counter for admins: who is on the site right now, and what they are doing.
+   Every page pings once a minute (only while the tab is visible); exam takers are also counted from the mock table's heartbeat. */
+if (!defined('ABSPATH')) exit;
+
+function eh_live_table() { global $wpdb; return $wpdb->prefix . 'eh_live'; }
+
+add_action('init', function () {
+    if (get_option('eh_live_db') === '1') return;
+    global $wpdb; require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+    dbDelta('CREATE TABLE ' . eh_live_table() . " (k varchar(40) NOT NULL, t int unsigned NOT NULL DEFAULT 0, kind varchar(12) NOT NULL DEFAULT '', uid bigint unsigned NOT NULL DEFAULT 0, PRIMARY KEY  (k), KEY t (t)) " . $wpdb->get_charset_collate() . ';');
+    update_option('eh_live_db', '1', false);
+});
+
+add_action('rest_api_init', function () {
+    register_rest_route('eh/v1', '/ping', ['methods' => 'POST', 'permission_callback' => '__return_true', 'callback' => function ($q) {
+        global $wpdb;
+        $k = substr(preg_replace('/[^a-z0-9]/', '', strtolower((string) $q['k'])), 0, 40);
+        $kind = in_array($q['p'], ['mock', 'typing', 'site'], true) ? $q['p'] : 'site';
+        if (strlen($k) < 8) return ['ok' => 0];
+        $now = time();
+        $wpdb->query($wpdb->prepare('REPLACE INTO ' . eh_live_table() . ' (k, t, kind, uid) VALUES (%s, %d, %s, %d)', $k, $now, $kind, get_current_user_id()));
+        if (mt_rand(1, 50) === 1) $wpdb->query($wpdb->prepare('DELETE FROM ' . eh_live_table() . ' WHERE t < %d', $now - 3600));
+        return ['ok' => 1];
+    }]);
+    register_rest_route('eh/v1', '/live', ['methods' => 'GET', 'permission_callback' => function () { return current_user_can('manage_options'); }, 'callback' => 'eh_live_now']);
+});
+
+function eh_live_now() {
+    global $wpdb; $now = time(); $L = eh_live_table();
+    $by = []; foreach ($wpdb->get_results($wpdb->prepare("SELECT kind, COUNT(*) c FROM $L WHERE t > %d GROUP BY kind", $now - 90), ARRAY_A) as $x) $by[$x['kind']] = (int) $x['c'];
+    $T = eh_stm_table(); $ex = ['supertet' => 0, 'tgt' => 0, 'pgt' => 0];
+    foreach ($wpdb->get_results($wpdb->prepare("SELECT round, COUNT(DISTINCT uid) c FROM $T WHERE started > 0 AND submitted = 0 AND last > %d GROUP BY round", $now - 120), ARRAY_A) as $x) {
+        $k = strpos($x['round'], 'tg') === 0 ? 'tgt' : (strpos($x['round'], 'pg') === 0 ? 'pgt' : 'supertet'); $ex[$k] += (int) $x['c'];
+    }
+    $exam = array_sum($ex);
+    $site = array_sum($by);
+    $ty = $by['typing'] ?? 0; $br = $by['site'] ?? 0;
+    return ['total' => $br + $ty + max($exam, $by['mock'] ?? 0), 'exam' => $exam, 'ex' => $ex, 'typing' => $ty, 'browse' => $br, 'at' => wp_date('h:i:s A', $now)];
+}
+
+/* the page ping + the admin badge */
+add_action('wp_footer', function () {
+    $v = get_query_var('eh_view');
+    $kind = $v === 'supertet' ? 'mock' : (in_array($v, ['typing', 'live', 'exam'], true) ? 'typing' : 'site');
+    ?>
+<script>(function(){try{var k=localStorage.getItem('eh_lk');if(!k){k=(Date.now().toString(36)+Math.random().toString(36).slice(2)).slice(0,24);localStorage.setItem('eh_lk',k)}}catch(e){var k='t'+Math.random().toString(36).slice(2)}
+var u=<?php echo wp_json_encode(rest_url('eh/v1/ping')); ?>,p=<?php echo wp_json_encode($kind); ?>;function go(){if(document.visibilityState!=='visible')return;try{fetch(u,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({k:k,p:p}),keepalive:true})}catch(e){}}
+go();setInterval(go,60000);document.addEventListener('visibilitychange',go)})();</script>
+<?php if (!current_user_can('manage_options')) return; ?>
+<button id="ehlv" type="button" title="अभी वेबसाइट पर लाइव"><i></i><b>–</b><span>लाइव</span></button>
+<div id="ehlvp" hidden><div class="lv-h"><b>🟢 अभी वेबसाइट पर लाइव</b><button type="button" id="ehlvx">✕</button></div><div id="ehlvb">लोड हो रहा है…</div><small id="ehlvt"></small></div>
+<style>#ehlv{position:fixed;left:14px;bottom:14px;z-index:99998;display:flex;align-items:center;gap:7px;border:0;border-radius:30px;padding:9px 14px 9px 12px;background:#0f172a;color:#fff;font:700 14px/1 inherit;box-shadow:0 10px 24px -10px rgba(0,0,0,.6);cursor:pointer}
+#ehlv i{width:10px;height:10px;border-radius:50%;background:#22c55e;box-shadow:0 0 0 0 rgba(34,197,94,.7);animation:ehlvp 1.6s infinite}#ehlv b{font-size:16px}#ehlv span{font-weight:600;opacity:.8;font-size:13px}
+@keyframes ehlvp{70%{box-shadow:0 0 0 9px rgba(34,197,94,0)}100%{box-shadow:0 0 0 0 rgba(34,197,94,0)}}
+#ehlvp{position:fixed;left:14px;bottom:66px;z-index:99999;width:min(320px,calc(100vw - 28px));background:#fff;border-radius:18px;box-shadow:0 20px 50px -15px rgba(0,0,0,.45);padding:14px 16px;font-size:14.5px;color:#1f2937}
+#ehlvp .lv-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}#ehlvp .lv-h button{border:0;background:#f1f5f9;border-radius:50%;width:30px;height:30px;cursor:pointer}
+#ehlvp .lv-r{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid #eef2f7}#ehlvp .lv-r b{font-size:16px}#ehlvp .lv-s{padding-left:14px;color:#64748b;font-size:13.5px}#ehlvp .lv-big{display:flex;align-items:baseline;gap:8px;margin-bottom:6px}#ehlvp .lv-big b{font-size:34px;color:#16a34a;line-height:1}#ehlvp small{display:block;margin-top:8px;color:#94a3b8}</style>
+<script>(function(){var B=document.getElementById('ehlv'),P=document.getElementById('ehlvp'),u=<?php echo wp_json_encode(rest_url('eh/v1/live')); ?>,n=<?php echo wp_json_encode(wp_create_nonce('wp_rest')); ?>;
+function r(l,v,s){return '<div class="lv-r'+(s?' lv-s':'')+'"><span>'+l+'</span><b>'+v+'</b></div>'}
+function load(){fetch(u,{credentials:'same-origin',headers:{'X-WP-Nonce':n}}).then(function(x){return x.json()}).then(function(d){if(d.total==null)return;B.querySelector('b').textContent=d.total;
+document.getElementById('ehlvb').innerHTML='<div class="lv-big"><b>'+d.total+'</b><span>कुल लोग अभी साइट पर</span></div>'+r('📝 पेपर दे रहे (कुल)',d.exam)+r('Super TET',d.ex.supertet,1)+r('TGT',d.ex.tgt,1)+r('PGT',d.ex.pgt,1)+r('⌨️ टाइपिंग कर रहे',d.typing)+r('🌐 बाकी पेज देख रहे',d.browse);
+document.getElementById('ehlvt').textContent='अपडेट: '+d.at+' · हर 30 सेकंड में ताज़ा'}).catch(function(){})}
+B.onclick=function(){P.hidden=!P.hidden};document.getElementById('ehlvx').onclick=function(){P.hidden=true};load();setInterval(load,30000)})();</script>
+<?php
+}, 99);

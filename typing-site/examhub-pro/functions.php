@@ -12,6 +12,7 @@ define('EH_URI', get_template_directory_uri());
 require EH_DIR . '/inc/data.php';
 require EH_DIR . '/inc/windows.php';
 require EH_DIR . '/inc/info.php';
+require EH_DIR . '/inc/live.php';
 require EH_DIR . '/inc/blog.php';
 require EH_DIR . '/inc/db.php';
 require EH_DIR . '/inc/rest.php';
