@@ -107,6 +107,9 @@ mark{background:var(--hl);color:inherit;border-radius:3px}
 .top.on{display:grid}
 select.big{appearance:auto}
 @media(max-width:600px){.ib .lb{display:none}}
+.ub{display:none;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;background:#e3f4e9;color:#14532d;border-bottom:1px solid #b7e0c4;padding:6px max(2vw,12px);font-size:14px}
+.ub.on{display:flex}.ub #uMail{color:#3f6b4f;font-size:12.5px}.ubr{display:flex;gap:8px;align-items:center}
+.ub button,.ub a{border:1px solid #b7e0c4;background:#fff;color:#14532d;border-radius:9px;padding:4px 10px;font-size:13.5px;text-decoration:none;min-height:34px;display:inline-flex;align-items:center}
 </style>
 </head>
 <body>
@@ -123,6 +126,7 @@ select.big{appearance:auto}
 <a class="ttl" href="#home" data-go="home">राजव्यवस्था PYQ</a>
 <span class="sv" id="sv"></span><button class="ib" data-go="khoj" aria-label="खोजें"><svg><use href="#i-search"/></svg><span class="lb">खोज</span></button>
 </header>
+<div class="ub" id="ub"><span>✅ लॉगिन: <b id="uName"></b> <span id="uMail"></span></span><span class="ubr"><button id="syncB">⟳ सिंक</button><a id="outB" href="#">लॉगआउट</a></span></div>
 <div class="shell">
 <aside id="side" aria-label="अध्याय सूची"><div class="dh">अध्याय</div><nav id="dnav"></nav>
 <div class="dh">वेबसाइट</div><div class="apps"><a href="/" id="homeLink">UPSSSC Alert · XL Study होम</a></div></aside>
@@ -197,10 +201,18 @@ const obj=o=>(o&&typeof o==='object'&&!Array.isArray(o))?o:{};
 const S={k:obj(CFG.state&&CFG.state.k),h:obj(CFG.state&&CFG.state.h),d:obj(CFG.state&&CFG.state.d),p:(CFG.state&&CFG.state.p)||null};
 const know=S.k,hard=S.h,del=S.d;
 if(CFG.home)$('homeLink').href=CFG.home;
+if(CFG.user){$('uName').textContent=CFG.user;$('uMail').textContent=CFG.email?'('+CFG.email+')':'';$('outB').href=CFG.logout;$('ub').classList.add('on')}
+function pull(manual){if(!CFG.api||busy||tmr)return;if(manual)$('sv').textContent='सिंक…';
+ fetch(CFG.api+(CFG.api.includes('?')?'&':'?')+'_='+Date.now(),{credentials:'same-origin',cache:'no-store',headers:{'X-WP-Nonce':CFG.nonce}}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(n=>{if(tmr||busy)return;
+  let ch2=false;for(const k of ['k','h','d']){const src=obj(n[k]);for(const i in S[k])if(!src[i]){delete S[k][i];ch2=true}for(const i in src)if(!S[k][i]){S[k][i]=1;ch2=true}}
+  $('sv').textContent='✓ सिंक';if(ch2)refresh(curI)}).catch(()=>{if(manual)$('sv').textContent='⚠ सिंक नहीं हुआ'})}
+$('syncB').onclick=()=>pull(true);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')pull(false)});
+setInterval(()=>{if(document.visibilityState==='visible')pull(false)},30000);
 // server save
 let tmr=null,busy=false,again=false;
 function save(){clearTimeout(tmr);$('sv').textContent='सेव हो रहा…';tmr=setTimeout(push,700)}
-function push(){if(!CFG.api){$('sv').textContent='';return}if(busy){again=true;return}busy=true;
+function push(){tmr=null;if(!CFG.api){$('sv').textContent='';return}if(busy){again=true;return}busy=true;
  fetch(CFG.api,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-WP-Nonce':CFG.nonce},body:JSON.stringify(S)})
  .then(r=>{if(!r.ok)throw 0;$('sv').textContent='✓ सेव';}).catch(()=>{$('sv').textContent='⚠ सेव नहीं हुआ';setTimeout(save,4000)})
  .finally(()=>{busy=false;if(again){again=false;push()}})}

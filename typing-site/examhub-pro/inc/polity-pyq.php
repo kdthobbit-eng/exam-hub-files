@@ -9,7 +9,19 @@ add_action('init', function () {
 add_filter('query_vars', function ($v) { $v[] = 'eh_ppyq'; return $v; });
 add_filter('pre_handle_404', function ($pre) { return get_query_var('eh_ppyq') ? true : $pre; });
 
+function eh_ppyq_state() {
+    $state = json_decode((string) get_user_meta(get_current_user_id(), 'eh_ppyq_state', true), true);
+    if (!is_array($state)) $state = [];
+    foreach (['k', 'h', 'd'] as $k) if (empty($state[$k]) || !is_array($state[$k])) $state[$k] = new stdClass();
+    return $state;
+}
+
 add_action('rest_api_init', function () {
+    register_rest_route('eh/v1', '/ppyq', [
+        'methods' => 'GET',
+        'permission_callback' => function () { return is_user_logged_in(); },
+        'callback' => function () { nocache_headers(); return eh_ppyq_state(); },
+    ]);
     register_rest_route('eh/v1', '/ppyq', [
         'methods' => 'POST',
         'permission_callback' => function () { return is_user_logged_in(); },
@@ -45,10 +57,10 @@ add_action('template_redirect', function () {
         exit;
     }
     $data = file_get_contents(EH_DIR . '/data/polity-pyq.json');
-    $state = json_decode((string) get_user_meta(get_current_user_id(), 'eh_ppyq_state', true), true);
-    if (!is_array($state)) $state = [];
-    foreach (['k', 'h', 'd'] as $k) if (empty($state[$k]) || !is_array($state[$k])) $state[$k] = new stdClass();
-    $cfg = ['api' => esc_url_raw(rest_url('eh/v1/ppyq')), 'nonce' => wp_create_nonce('wp_rest'), 'state' => $state, 'home' => home_url('/')];
+    $u = wp_get_current_user();
+    $cfg = ['api' => esc_url_raw(rest_url('eh/v1/ppyq')), 'nonce' => wp_create_nonce('wp_rest'), 'state' => eh_ppyq_state(), 'home' => home_url('/'),
+        'user' => $u->display_name ?: $u->user_login, 'email' => $u->user_email,
+        'logout' => wp_logout_url(home_url('/polity-pyq/'))];
     $html = file_get_contents(EH_DIR . '/templates/polity-pyq.html');
     $html = str_replace('<head>', '<head><meta name="robots" content="noindex,nofollow">', $html);
     $html = str_replace('/*DATA*/[]', $data, $html);
