@@ -4,9 +4,16 @@ if (!defined('ABSPATH')) exit;
 
 add_action('init', function () {
     add_rewrite_rule('^science-pyq/?$', 'index.php?eh_spyq=1', 'top');
-    if (get_option('eh_spyq_rw') !== '1') { flush_rewrite_rules(false); update_option('eh_spyq_rw', '1'); }
+    if (get_option('eh_spyq_rw') !== '2') { flush_rewrite_rules(false); update_option('eh_spyq_rw', '2'); }
 });
 add_filter('query_vars', function ($v) { $v[] = 'eh_spyq'; return $v; });
+/* रीराइट नियम पर निर्भर न रहें: पता /science-pyq/ हो तो सीधे यही पेज */
+add_action('parse_request', function ($wp) {
+    $path = trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
+    $base = trim((string) parse_url(home_url('/'), PHP_URL_PATH), '/');
+    if ($base !== '' && strpos($path, $base . '/') === 0) $path = substr($path, strlen($base) + 1);
+    if ($path === 'science-pyq') $wp->query_vars = ['eh_spyq' => '1'];
+}, 1);
 add_filter('pre_handle_404', function ($pre) { return get_query_var('eh_spyq') ? true : $pre; });
 
 function eh_spyq_state() {
