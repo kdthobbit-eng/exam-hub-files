@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>इतिहास PYQ (प्राचीन + मध्यकालीन) — प्रश्न-उत्तर</title>
+<title>इतिहास PYQ (प्राचीन + मध्यकालीन + आधुनिक) — प्रश्न-उत्तर</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Devanagari:wght@400;600;700&family=Noto+Serif+Devanagari:wght@700&display=swap" rel="stylesheet">
 <style>
 /* VOICE: तेज़ दोहराई की ऐप — केवल प्रश्न और उत्तर
@@ -133,14 +133,14 @@ select.big{appearance:auto}
 <div class="scrim" id="scrim"></div>
 <main>
 <section class="view" id="home">
-<h1>प्राचीन एवं मध्यकालीन भारत का इतिहास: PYQ प्रश्न-उत्तर</h1>
+<h1>भारत का इतिहास (प्राचीन, मध्यकालीन, आधुनिक): PYQ प्रश्न-उत्तर</h1>
 <p class="lead">आपके ★, "याद है" और हटाए गए प्रश्न आपके अकाउंट में सेव होते हैं — मोबाइल, टैबलेट, कंप्यूटर कहीं भी लॉगिन करके खोलें, सब वैसा ही मिलेगा।</p>
 <p class="lead">UPSC, UPPSC, MPPSC, BPSC, RAS, UKPSC, CGPSC, CDS, CAPF आदि के पिछले वर्षों के प्रश्न — केवल प्रश्न और सही उत्तर, अध्याय-वार। दोहराए गए प्रश्न हटाकर एक कर दिए गए हैं, और उनके सभी परीक्षा-वर्ष साथ में लिखे हैं।</p>
-<div class="stats"><div class="stat"><b id="sTot">–</b><span>प्रश्न</span></div><div class="stat"><b>42</b><span>अध्याय</span></div><div class="stat"><b id="sDone">0</b><span>याद हो गए</span></div></div>
+<div class="stats"><div class="stat"><b id="sTot">–</b><span>प्रश्न</span></div><div class="stat"><b>87</b><span>अध्याय</span></div><div class="stat"><b id="sDone">0</b><span>याद हो गए</span></div></div>
 <div class="qa"><button class="b1" data-go="c1"><svg><use href="#i-list"/></svg>पढ़ना शुरू करें</button><button class="b2" data-go="kard"><svg><use href="#i-card"/></svg>फ़्लैशकार्ड</button><button class="b3" data-go="meri"><svg><use href="#i-star"/></svg>कठिन प्रश्न</button></div>
 <div class="sh">अध्याय चुनें</div>
 <div class="tiles" id="tiles"><p class="lead">प्रश्न लोड हो रहे हैं…</p></div>
-<p class="info" style="margin-top:20px">स्रोत: आपकी भेजी YCT "प्राचीन एवं मध्यकालीन भारत का इतिहास — अध्यायवार सॉल्व्ड पेपर्स" पुस्तक। अध्याय 1–17 प्राचीन भारत, 18–42 मध्यकालीन भारत। हिंदी पाठ पुस्तक के पुराने फ़ॉन्ट से स्वचालित रूप से बदला गया है; कहीं-कहीं कोई शब्द अधूरा दिख सकता है।</p>
+<p class="info" style="margin-top:20px">स्रोत: आपकी भेजी YCT "प्राचीन एवं मध्यकालीन भारत का इतिहास — अध्यायवार सॉल्व्ड पेपर्स" पुस्तक। अध्याय 1–17 प्राचीन भारत, 18–42 मध्यकालीन भारत, 43–87 आधुनिक भारत (YCT "आधुनिक भारत का इतिहास एवं राष्ट्रीय आंदोलन")। हिंदी पाठ पुस्तक के पुराने फ़ॉन्ट से स्वचालित रूप से बदला गया है; कहीं-कहीं कोई शब्द अधूरा दिख सकता है।</p>
 </section>
 <section class="view" id="ch">
 <div class="vh"><div class="crumb" id="chCrumb"></div><h2 id="chTitle"></h2></div>
@@ -159,7 +159,7 @@ select.big{appearance:auto}
 </section>
 <section class="view" id="khoj">
 <div class="vh"><div class="crumb">सभी अध्यायों में</div><h2>खोजें</h2></div>
-<input class="big" id="gq" type="search" placeholder="जैसे: अनुच्छेद 32, 42वाँ, राज्यपाल, वित्त आयोग, 1976…" aria-label="सभी प्रश्नों में खोजें">
+<input class="big" id="gq" type="search" placeholder="जैसे: अशोक, अकबर, प्लासी, 1857, दाण्डी, कांग्रेस…" aria-label="सभी प्रश्नों में खोजें">
 <div class="info" id="gInfo">कम से कम 2 अक्षर लिखें।</div>
 <div id="glist"></div>
 </section>
@@ -193,7 +193,7 @@ select.big{appearance:auto}
 {
 const D=/*DATA*/[];
 const CFG=/*CFG*/{};
-const CH=["प्राचीन भारतीय इतिहास के स्रोत", "भारत की प्रागैतिहासिक संस्कृतियाँ", "सिंधु सभ्यता एवं संस्कृति", "वैदिक काल", "प्राचीन भारत के धार्मिक आंदोलन (जैन, बौद्ध, भागवत, शैव, दर्शन)", "छठी शताब्दी ई.पू.: महाजनपद एवं मगध साम्राज्य", "मौर्य काल", "मौर्योत्तर भारत (शुंग, सातवाहन, शक, कुषाण आदि)", "संगम काल", "दक्षिण भारत का इतिहास (चालुक्य, राष्ट्रकूट, पल्लव, चोल)", "गुप्तकाल व वाकाटक वंश", "गुप्तोत्तर काल (हर्षवर्धन आदि)", "प्राचीन भारत के सीमावर्ती राज्य (पाल, सेन आदि)", "पूर्व मध्यकाल (राजपूत काल)", "प्राचीन भारत में स्थापत्य कला", "प्राचीन साहित्य एवं साहित्यकार", "प्राचीन भारत: विविध", "मध्यकालीन भारतीय इतिहास के स्रोत", "अरबों का आक्रमण (सिंध विजय)", "तुर्कों का आक्रमण (महमूद गजनवी, मुहम्मद गोरी)", "दिल्ली सल्तनत की स्थापना: गुलाम वंश", "खिलजी वंश", "तुगलक वंश", "सैय्यद वंश", "लोदी वंश", "प्रांतीय राजवंश (विजयनगर, बहमनी आदि)", "मध्यकालीन धार्मिक आंदोलन (भक्ति, सूफी)", "सल्तनतकालीन स्थापत्य एवं कला", "सल्तनतकालीन साहित्य एवं साहित्यकार", "सल्तनतकाल: विविध", "मुगल वंश की स्थापना: बाबर", "हुमायूँ", "शेरशाह", "अकबर", "जहाँगीर", "शाहजहाँ", "औरंगजेब", "उत्तरवर्ती मुगल", "शिवाजी एवं मराठा साम्राज्य", "मुगलकालीन कला (स्थापत्य, चित्रकला)", "मुगलकालीन साहित्य एवं साहित्यकार", "मुगलकालीन: विविध"];
+const CH=["प्राचीन भारतीय इतिहास के स्रोत", "भारत की प्रागैतिहासिक संस्कृतियाँ", "सिंधु सभ्यता एवं संस्कृति", "वैदिक काल", "प्राचीन भारत के धार्मिक आंदोलन (जैन, बौद्ध, भागवत, शैव, दर्शन)", "छठी शताब्दी ई.पू.: महाजनपद एवं मगध साम्राज्य", "मौर्य काल", "मौर्योत्तर भारत (शुंग, सातवाहन, शक, कुषाण आदि)", "संगम काल", "दक्षिण भारत का इतिहास (चालुक्य, राष्ट्रकूट, पल्लव, चोल)", "गुप्तकाल व वाकाटक वंश", "गुप्तोत्तर काल (हर्षवर्धन आदि)", "प्राचीन भारत के सीमावर्ती राज्य (पाल, सेन आदि)", "पूर्व मध्यकाल (राजपूत काल)", "प्राचीन भारत में स्थापत्य कला", "प्राचीन साहित्य एवं साहित्यकार", "प्राचीन भारत: विविध", "मध्यकालीन भारतीय इतिहास के स्रोत", "अरबों का आक्रमण (सिंध विजय)", "तुर्कों का आक्रमण (महमूद गजनवी, मुहम्मद गोरी)", "दिल्ली सल्तनत की स्थापना: गुलाम वंश", "खिलजी वंश", "तुगलक वंश", "सैय्यद वंश", "लोदी वंश", "प्रांतीय राजवंश (विजयनगर, बहमनी आदि)", "मध्यकालीन धार्मिक आंदोलन (भक्ति, सूफी)", "सल्तनतकालीन स्थापत्य एवं कला", "सल्तनतकालीन साहित्य एवं साहित्यकार", "सल्तनतकाल: विविध", "मुगल वंश की स्थापना: बाबर", "हुमायूँ", "शेरशाह", "अकबर", "जहाँगीर", "शाहजहाँ", "औरंगजेब", "उत्तरवर्ती मुगल", "शिवाजी एवं मराठा साम्राज्य", "मुगलकालीन कला (स्थापत्य, चित्रकला)", "मुगलकालीन साहित्य एवं साहित्यकार", "मुगलकालीन: विविध", "उत्तरवर्ती मुगल बादशाह और मुगल साम्राज्य का पतन", "यूरोपीय कंपनियों का आगमन", "ईस्ट इंडिया कंपनी एवं बंगाल के नवाब", "स्वतंत्र राज्यों का उदय एवं कंपनी से सम्बन्ध (अवध, मैसूर, मराठा, सिख आदि)", "ब्रिटिश कालीन प्रशासनिक एवं न्यायिक सुधार", "ब्रिटिश आर्थिक नीति एवं भारतीय अर्थव्यवस्था पर प्रभाव", "जनजातीय, कृषक एवं नागरिक विद्रोह", "1857 का विद्रोह", "सामाजिक और धार्मिक सुधार आंदोलन", "आधुनिक भारत में शिक्षा का विकास", "प्रेस एवं समाचार-पत्रों का विकास", "कांग्रेस से पूर्व एवं पश्चात गठित राजनीतिक संस्थाएँ", "कांग्रेस की स्थापना", "बंगाल विभाजन एवं स्वदेशी आंदोलन", "मुस्लिम लीग का गठन (साम्प्रदायिकता का उदय)", "कांग्रेस का सूरत अधिवेशन (कांग्रेस का विभाजन)", "लखनऊ समझौता", "होमरूल आंदोलन", "गाँधी युग (1915 से 1947 तक)", "असहयोग आंदोलन", "स्वराज पार्टी का गठन", "क्रांतिकारी आंदोलन", "किसान आंदोलन एवं किसान सभाओं का गठन", "साइमन कमीशन", "नेहरू रिपोर्ट एवं जिन्ना के चौदह सूत्र", "कांग्रेस का लाहौर अधिवेशन एवं पूर्ण स्वराज", "सविनय अवज्ञा आंदोलन (दाण्डी मार्च)", "साम्प्रदायिक अधिनिर्णय एवं पूना समझौता", "साम्यवादी आंदोलन, मजदूर आंदोलन एवं संगठन", "प्रांतीय चुनाव (1937) एवं मंत्रिमंडल का गठन", "द्वितीय विश्वयुद्ध एवं कांग्रेस मंत्रिमंडल का इस्तीफा", "अगस्त प्रस्ताव एवं व्यक्तिगत सत्याग्रह", "मुस्लिम लीग द्वारा पाकिस्तान की मांग", "क्रिप्स मिशन", "भारत छोड़ो आंदोलन", "सुभाष चन्द्र बोस का योगदान", "राजगोपालाचारी फॉर्मूला", "कैबिनेट मिशन एवं निर्वाचन", "संविधान सभा का गठन", "माउंटबेटन योजना एवं भारत का विभाजन", "भारत में संवैधानिक विकास (1773 से)", "गवर्नर, गवर्नर-जनरल एवं वायसराय", "पत्र-पत्रिकाएँ, साहित्य एवं साहित्यकार", "विश्व इतिहास", "आधुनिक भारत: विविध"];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS={get(k,d){try{const v=localStorage.getItem('hpyq-'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('hpyq-'+k,JSON.stringify(v))}catch(e){}}};
@@ -227,7 +227,7 @@ const live=i=>!del[i];
 function cnt(c){let n=0;for(let i=0;i<D.length;i++)if(D[i][0]===c&&live(i))n++;return n}
 function done(c){let n=0;for(let i=0;i<D.length;i++)if(D[i][0]===c&&live(i)&&know[i])n++;return n}
 function drawHome(){let t=0;for(let i=0;i<D.length;i++)if(live(i))t++;$('sTot').textContent=t;$('sDone').textContent=Object.keys(know).filter(i=>live(i)).length;
- $('tiles').innerHTML=CH.map((t,i)=>{const c=i+1,n=cnt(c),d=done(c);return (c===1?'<div class="sh" style="grid-column:1/-1;margin:4px 0 0">प्राचीन भारत</div>':c===18?'<div class="sh" style="grid-column:1/-1;margin:14px 0 0">मध्यकालीन भारत</div>':'')+'<button class="tile" data-go="c'+c+'"><span class="n">'+c+'</span><span style="flex:1"><b>'+esc(t)+'</b><small>'+n+' प्रश्न · '+d+' याद</small><i><u style="width:'+(n?d/n*100:0)+'%"></u></i></span></button>'}).join('');
+ $('tiles').innerHTML=CH.map((t,i)=>{const c=i+1,n=cnt(c),d=done(c);return (c===1?'<div class="sh" style="grid-column:1/-1;margin:4px 0 0">प्राचीन भारत</div>':c===18?'<div class="sh" style="grid-column:1/-1;margin:14px 0 0">मध्यकालीन भारत</div>':c===43?'<div class="sh" style="grid-column:1/-1;margin:14px 0 0">आधुनिक भारत</div>':'')+'<button class="tile" data-go="c'+c+'"><span class="n">'+c+'</span><span style="flex:1"><b>'+esc(t)+'</b><small>'+n+' प्रश्न · '+d+' याद</small><i><u style="width:'+(n?d/n*100:0)+'%"></u></i></span></button>'}).join('');
  $('dnav').innerHTML='<button class="dl" data-go="home"><span class="n">⌂</span>होम</button>'+CH.map((t,i)=>'<button class="dl" data-go="c'+(i+1)+'"><span class="n">'+(i+1)+'</span>'+esc(t)+'<span class="c">'+cnt(i+1)+'</span></button>').join('')+'<button class="dl" data-go="kard"><span class="n">▭</span>फ़्लैशकार्ड</button><button class="dl" data-go="meri"><span class="n">★</span>कठिन / हटाए गए</button>';mark()}
 function mark(){const key=cur==='ch'?'c'+ch:cur;for(const b of document.querySelectorAll('.dl,.bn [data-go]'))b.dataset.go===key?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current')}
 function card(i,no,hl,restore){const x=D[i];const h=s=>{let t=esc(s);if(hl)t=t.split(esc(hl)).join('<mark>'+esc(hl)+'</mark>');return t};
@@ -235,16 +235,16 @@ function card(i,no,hl,restore){const x=D[i];const h=s=>{let t=esc(s);if(hl)t=t.s
  return '<article class="qc'+(hard[i]?' st':'')+'" data-i="'+i+'"><div class="h"><span class="no">'+(no!=null?no+'.':'अ. '+x[0])+'</span><span class="sp"></span>'+act+'</div><div class="q">'+h(x[1])+'</div><div class="a">'+h(x[2])+'</div>'+(x[3].length?'<div class="t">'+esc(x[3].join(' · '))+'</div>':'')+'</article>'}
 function chItems(){const re=EX[exi][1];const r=[];for(let i=0;i<D.length;i++){const x=D[i];if(x[0]===ch&&live(i)&&(!re||x[3].some(t=>re.test(t)))&&(!unread||!know[i])&&(!chFilter||x[1].includes(chFilter)||x[2].includes(chFilter)))r.push(i)}return r}
 function drawCh(keep){const its=chItems();const pages=Math.max(1,Math.ceil(its.length/PER));if(page>=pages)page=pages-1;
- $('chCrumb').textContent='अध्याय '+ch+' / 42';$('chTitle').textContent=CH[ch-1];
+ $('chCrumb').textContent='अध्याय '+ch+' / '+CH.length;$('chTitle').textContent=CH[ch-1];
  $('chInfo').textContent=its.length+' प्रश्न'+(pages>1?' · पेज '+(page+1)+' / '+pages:'');
  $('list').classList.toggle('hide',hideA);$('list').innerHTML=its.slice(page*PER,page*PER+PER).map((i,k)=>card(i,page*PER+k+1,chFilter)).join('')||'<p class="lead">कोई प्रश्न नहीं मिला।</p>';
  let pg='';if(pages>1){pg+='<button data-p="'+(page-1)+'"'+(page?'':' disabled')+' aria-label="पिछला पेज">‹</button>';for(let p=0;p<pages;p++){if(pages>9&&Math.abs(p-page)>2&&p!==0&&p!==pages-1){if(!pg.endsWith('…'))pg+='…';continue}pg+='<button data-p="'+p+'"'+(p===page?' aria-current="page"':'')+'>'+(p+1)+'</button>'}pg+='<button data-p="'+(page+1)+'"'+(page<pages-1?'':' disabled')+' aria-label="अगला पेज">›</button>'}$('pg').innerHTML=pg;
  $('exf').innerHTML=EX.map((e,k)=>'<button class="tb" data-ex="'+k+'" aria-pressed="'+(k===exi)+'">'+e[0]+'</button>').join('');
  $('tHide').setAttribute('aria-pressed',hideA);$('tUnread').setAttribute('aria-pressed',unread);
- $('chPrev').disabled=ch===1;$('chNext').disabled=ch===42;
+ $('chPrev').disabled=ch===1;$('chNext').disabled=ch===CH.length;
  if(keep!=null){const el=document.querySelector('#list .qc[data-i="'+keep+'"]');if(el)setCur(el,false)}
  const p={c:ch,g:page};if(!S.p||S.p.c!==p.c||S.p.g!==p.g){S.p=p;save()}}
-function show(id){if(/^c\d+$/.test(id)){const n=Math.max(1,Math.min(42,+id.slice(1)));if(n!==ch){ch=n;page=0;chFilter='';$('chq').value=''}id='ch'}
+function show(id){if(/^c\d+$/.test(id)){const n=Math.max(1,Math.min(CH.length,+id.slice(1)));if(n!==ch){ch=n;page=0;chFilter='';$('chq').value=''}id='ch'}
  if(!$(id)||!document.getElementById(id).classList.contains('view'))id='home';for(const v of document.querySelectorAll('.view'))v.classList.toggle('on',v.id===id);cur=id;drawer(false);curI=null;
  if(id==='home')drawHome();if(id==='ch')drawCh();if(id==='kard')initF();if(id==='meri')drawM();if(id==='khoj')setTimeout(()=>$('gq').focus(),50);
  mark();window.scrollTo(0,0);const h=id==='ch'?'c'+ch:id;if(location.hash.slice(1)!==h)history.replaceState(null,'','#'+h)}

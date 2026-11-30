@@ -1,5 +1,5 @@
 <?php
-/* इतिहास PYQ (प्राचीन + मध्यकालीन) — अलग, छिपा हुआ पेज (/history-pyq/). सिर्फ लॉगिन वाले; हर यूज़र का ★ / याद / हटाया हुआ user meta में सेव (हर डिवाइस पर वही). */
+/* इतिहास PYQ (प्राचीन + मध्यकालीन + आधुनिक) — अलग, छिपा हुआ पेज (/history-pyq/). सिर्फ लॉगिन वाले; हर यूज़र का ★ / याद / हटाया हुआ user meta में सेव (हर डिवाइस पर वही). */
 if (!defined('ABSPATH')) exit;
 
 add_action('init', function () {
@@ -44,7 +44,7 @@ add_action('rest_api_init', function () {
                 if (!$clean[$k]) $clean[$k] = new stdClass();
             }
             if (!empty($in['p']) && is_array($in['p'])) {
-                $clean['p'] = ['c' => max(1, min(42, (int) ($in['p']['c'] ?? 1))), 'g' => max(0, min(500, (int) ($in['p']['g'] ?? 0)))];
+                $clean['p'] = ['c' => max(1, min(87, (int) ($in['p']['c'] ?? 1))), 'g' => max(0, min(500, (int) ($in['p']['g'] ?? 0)))];
             }
             update_user_meta(get_current_user_id(), 'eh_hpyq_state', wp_json_encode($clean));
             return ['ok' => true];
