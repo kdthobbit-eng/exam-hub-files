@@ -33,6 +33,7 @@ require EH_DIR . '/inc/geography-pyq.php';
 require EH_DIR . '/inc/science-pyq.php';
 require EH_DIR . '/inc/history-pyq.php';
 require EH_DIR . '/inc/ecology-pyq.php';
+require EH_DIR . '/inc/economics-pyq.php';
 
 /* ---------- setup ---------- */
 add_action('after_setup_theme', function () {
