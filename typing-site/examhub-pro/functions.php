@@ -30,6 +30,7 @@ require EH_DIR . '/inc/extra-admins.php';
 require EH_DIR . '/inc/ca-oneliner.php';
 require EH_DIR . '/inc/polity-pyq.php';
 require EH_DIR . '/inc/geography-pyq.php';
+require EH_DIR . '/inc/science-pyq.php';
 
 /* ---------- setup ---------- */
 add_action('after_setup_theme', function () {

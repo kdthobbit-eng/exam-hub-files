@@ -72,6 +72,7 @@ Last update: 14 Nov 2026.
 - Atul account se bot ke button `press_inline_button` se dabaye ja sakte hain (bot chat id 9132575238).
 
 - **Polity PYQ page** `/polity-pyq/` (30 Nov): chhupa page, sirf login (`inc/polity-pyq.php`, `templates/polity-pyq.html`, `data/polity-pyq.json` = 2866 Q&A, 21 adhyay). ★/yaad/hataya user meta `eh_ppyq_state` me (har device par same). Keyboard: ↑↓, Enter agla, S star, Y yaad, Delete hatao, Ctrl+Z wapas.
+- **Science PYQ page** `/science-pyq/` (30 Nov): polity jaisa hi chhupa login page (`inc/science-pyq.php`, `templates/science-pyq.html`, `data/science-pyq.json` = 4617 Q&A, 48 adhyay: bhautiki/rasayan/jeev vigyan/praudyogiki). State user meta `eh_spyq_state`, REST `eh/v1/spyq`.
 
 ## 8. Baaki / aage
 - Tablet hardware keyboard Hindi fix bana tha (commit f4495e0), user ne "abhi rahne do" bola — maange to wapas lagao.
