@@ -1,0 +1,58 @@
+<?php
+/* राजव्यवस्था PYQ — अलग, छिपा हुआ पेज (/polity-pyq/). सिर्फ लॉगिन वाले; हर यूज़र का ★ / याद / हटाया हुआ user meta में सेव (हर डिवाइस पर वही). */
+if (!defined('ABSPATH')) exit;
+
+add_action('init', function () {
+    add_rewrite_rule('^polity-pyq/?$', 'index.php?eh_ppyq=1', 'top');
+    if (get_option('eh_ppyq_rw') !== '1') { flush_rewrite_rules(false); update_option('eh_ppyq_rw', '1'); }
+});
+add_filter('query_vars', function ($v) { $v[] = 'eh_ppyq'; return $v; });
+add_filter('pre_handle_404', function ($pre) { return get_query_var('eh_ppyq') ? true : $pre; });
+
+add_action('rest_api_init', function () {
+    register_rest_route('eh/v1', '/ppyq', [
+        'methods' => 'POST',
+        'permission_callback' => function () { return is_user_logged_in(); },
+        'callback' => function (WP_REST_Request $r) {
+            $in = $r->get_json_params();
+            $clean = ['k' => [], 'h' => [], 'd' => []];
+            foreach (['k', 'h', 'd'] as $k) {
+                if (!empty($in[$k]) && is_array($in[$k])) {
+                    foreach ($in[$k] as $id => $v) {
+                        if (preg_match('/^\d{1,4}$/', (string) $id) && (int) $id < 10000 && $v) $clean[$k][(string) (int) $id] = 1;
+                    }
+                }
+                if (!$clean[$k]) $clean[$k] = new stdClass();
+            }
+            if (!empty($in['p']) && is_array($in['p'])) {
+                $clean['p'] = ['c' => max(1, min(21, (int) ($in['p']['c'] ?? 1))), 'g' => max(0, min(500, (int) ($in['p']['g'] ?? 0)))];
+            }
+            update_user_meta(get_current_user_id(), 'eh_ppyq_state', wp_json_encode($clean));
+            return ['ok' => true];
+        },
+    ]);
+});
+
+add_action('template_redirect', function () {
+    if (!get_query_var('eh_ppyq')) return;
+    global $wp_query;
+    $wp_query->is_404 = false;
+    status_header(200);
+    nocache_headers();
+    header('X-Robots-Tag: noindex, nofollow', true);
+    if (!is_user_logged_in()) {
+        wp_safe_redirect(eh_login_page_url(home_url('/polity-pyq/')));
+        exit;
+    }
+    $data = file_get_contents(EH_DIR . '/data/polity-pyq.json');
+    $state = json_decode((string) get_user_meta(get_current_user_id(), 'eh_ppyq_state', true), true);
+    if (!is_array($state)) $state = [];
+    foreach (['k', 'h', 'd'] as $k) if (empty($state[$k]) || !is_array($state[$k])) $state[$k] = new stdClass();
+    $cfg = ['api' => esc_url_raw(rest_url('eh/v1/ppyq')), 'nonce' => wp_create_nonce('wp_rest'), 'state' => $state, 'home' => home_url('/')];
+    $html = file_get_contents(EH_DIR . '/templates/polity-pyq.html');
+    $html = str_replace('<head>', '<head><meta name="robots" content="noindex,nofollow">', $html);
+    $html = str_replace('/*DATA*/[]', $data, $html);
+    $html = str_replace('/*CFG*/{}', wp_json_encode($cfg, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), $html);
+    echo $html;
+    exit;
+}, 0);

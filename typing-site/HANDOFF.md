@@ -71,6 +71,8 @@ Last update: 14 Nov 2026.
 - **➕ Add admin, 🔄 Update theme** (`eh_self_update()`), `/update` — sirf owner.
 - Atul account se bot ke button `press_inline_button` se dabaye ja sakte hain (bot chat id 9132575238).
 
+- **Polity PYQ page** `/polity-pyq/` (30 Nov): chhupa page, sirf login (`inc/polity-pyq.php`, `templates/polity-pyq.html`, `data/polity-pyq.json` = 2866 Q&A, 21 adhyay). ★/yaad/hataya user meta `eh_ppyq_state` me (har device par same). Keyboard: ↑↓, Enter agla, S star, Y yaad, Delete hatao, Ctrl+Z wapas.
+
 ## 8. Baaki / aage
 - Tablet hardware keyboard Hindi fix bana tha (commit f4495e0), user ne "abhi rahne do" bola — maange to wapas lagao.
 - Home par "Upcoming Exams (4)" list khaali dikhi thi — user se confirm karna.

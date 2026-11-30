@@ -28,6 +28,7 @@ require EH_DIR . '/inc/dash-mock.php';
 require EH_DIR . '/inc/tg-miniapp.php';
 require EH_DIR . '/inc/extra-admins.php';
 require EH_DIR . '/inc/ca-oneliner.php';
+require EH_DIR . '/inc/polity-pyq.php';
 
 /* ---------- setup ---------- */
 add_action('after_setup_theme', function () {
