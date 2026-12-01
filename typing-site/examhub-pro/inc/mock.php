@@ -127,7 +127,8 @@ function eh_stm_clean_map($v, $re) {
 function eh_stm_score($r, $ans) {
     $Q = eh_stm_paper($r); $c = 0; $w = 0;
     foreach ($ans as $i => $a) { if (!isset($Q[$i])) continue; if ($a === $Q[$i]['a']) $c++; else $w++; }
-    return [$c, $w, $c * 3 - $w];
+    $mk = $r['mk'] ?? [3, 1];
+    return [$c, $w, $c * $mk[0] - $w * $mk[1]];
 }
 /* The clock runs only while the exam screen is open. A paused attempt (page left, or no heartbeat for 2 min)
    keeps its remaining time; its effective deadline moves forward with the clock, capped at the round end. */
@@ -361,6 +362,7 @@ function eh_stm_bot_view($confirm = false) {
 function eh_stm_secmap($rd = null) {
     $r = function ($a, $b) { return range($a - 1, $b - 1); };
     $rd = $rd ?: eh_stm_round();
+    if (!empty($rd['secmap'])) { $o = []; $i = 1; foreach ($rd['secmap'] as $x) { $o[] = [$x[0], $r($i, $i + $x[1] - 1)]; $i += $x[1]; } return $o; }
     if (function_exists('eh_tp_is') && eh_tp_is($rd)) {
         if (!empty($rd['csub'])) return ($rd['kind'] ?? '') === 'sec' ? [[$rd['csub'][0], $r(1, 45)], [$rd['csub'][1], $r(46, 90)]]
             : [['सामान्य अध्ययन', $r(1, 30)], [$rd['csub'][0], $r(31, 75)], [$rd['csub'][1], $r(76, 120)]];

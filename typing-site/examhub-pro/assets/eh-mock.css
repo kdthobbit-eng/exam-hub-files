@@ -348,3 +348,6 @@
 .cmb-c:hover{border-color:#f97316;color:#c2410c}
 .cmb-c.on{background:linear-gradient(135deg,#e8590c,#f97316);border-color:transparent;color:#fff;box-shadow:0 10px 20px -12px rgba(232,89,12,.9)}
 @media(max-width:600px){.cmb-l{grid-template-columns:repeat(2,1fr)}.cmb-c{font-size:13.5px}}
+
+/* AHC RO card accent */
+.mx-c4::before{background:#7c3aed}.mx-c4 li::before{background:#7c3aed}.mx-c4 h3 em{color:#7c3aed}

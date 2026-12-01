@@ -39,6 +39,7 @@ function eh_tp_subjects_all() {
     ];
 }
 function eh_tp_info($s) {
+    if ($s === 'ahc') return ['short' => 'AHC RO/ARO', 'title' => 'इलाहाबाद हाईकोर्ट RO/ARO 2026', 'post' => 'समीक्षा अधिकारी / सहायक समीक्षा अधिकारी', 'adv' => 'विज्ञापन 02/2026', 'level' => 'प्रारंभिक परीक्षा'];
     if ($s === 'gs') return ['short' => 'TGT/PGT', 'title' => 'UP TGT / PGT 2026', 'post' => 'सामान्य अध्ययन (TGT व PGT दोनों के लिए)', 'adv' => 'विज्ञापन 06/2026 व 07/2026', 'level' => 'सामान्य अध्ययन'];
     return $s === 'tgt'
         ? ['short' => 'TGT', 'title' => 'UP TGT 2026', 'post' => 'सहायक अध्यापक (प्रशिक्षित स्नातक श्रेणी)', 'adv' => 'विज्ञापन 07/2026', 'level' => 'कक्षा 6–10']
@@ -107,6 +108,8 @@ function eh_tp_rounds_all() {
         }
         $out[] = array_merge($r, ['id' => $r['id'] . 'x', 'kind' => 'gs', 'sub' => 'सामान्य अध्ययन', 'sub_en' => 'General Studies', 'name' => $pre . 'SECTIONAL TEST 1', 'paper' => 'tp/gs', 'gs' => '', 'secs' => 1800, 'nq' => 30]);
     }
+    /* Allahabad High Court RO/ARO prelims: 200 Q, 1 mark each, no negative, 3 hours, 12 sections */
+    foreach (eh_ahc_rounds() as $x) $out[] = $x;
     /* old common GS sectional — kept only so earlier attempts still open */
     $out[] = ['id' => 'gsx', 'series' => 'gs', 'slug' => 'gs', 'sub' => 'सामान्य अध्ययन', 'sub_en' => 'General Studies', 'name' => 'TGT/PGT GS - SECTIONAL TEST 1',
         'login' => EH_TP_LOGIN, 'start' => EH_TP_LOGIN, 'end' => EH_TP_END, 'paper' => 'tp/gs', 'gs' => '', 'kind' => 'gs', 'secs' => 1800, 'nq' => 30];
@@ -155,7 +158,7 @@ function eh_tp_flts($r) { $o = []; foreach (eh_stm_rounds() as $x) if (($x['fno'
 function eh_tp_topics() { static $t = null; if ($t === null) $t = json_decode((string) @file_get_contents(EH_DIR . '/data/tp/topics.json'), true) ?: []; return $t; }
 function eh_stm_secs($r) { return (int) ($r['secs'] ?? EH_STM_SECS); }
 function eh_stm_nq($r) { return (int) ($r['nq'] ?? 120); }
-function eh_tp_is($r) { return in_array($r['series'] ?? '', ['tgt', 'pgt', 'gs'], true); }
+function eh_tp_is($r) { return in_array($r['series'] ?? '', ['tgt', 'pgt', 'gs', 'ahc'], true); }
 /* a subject paper is ready only when both its GS file and its subject file exist */
 function eh_tp_ready($r) {
     return is_file(EH_DIR . '/data/' . $r['paper'] . '.json') && (empty($r['gs']) || is_file(EH_DIR . '/data/' . $r['gs'] . '.json'));
@@ -163,7 +166,7 @@ function eh_tp_ready($r) {
 /* ?r=tg01 / pg05 → that subject round */
 function eh_tp_req_round() {
     $id = sanitize_key($_GET['r'] ?? ($_REQUEST['eh_r'] ?? ''));
-    if (!preg_match('/^((tg|pg)\d\d(s\d{0,2}(?:gh|ge|gc|he|hc|ec)?|x\d{0,2}|t\d\d?|f\d\d?(?:gh|ge|gc|he|hc|ec)?|g\d\d?)?|gsx|gst\d\d?|p\d)$/', $id)) return null;
+    if (!preg_match('/^((tg|pg)\d\d(s\d{0,2}(?:gh|ge|gc|he|hc|ec)?|x\d{0,2}|t\d\d?|f\d\d?(?:gh|ge|gc|he|hc|ec)?|g\d\d?)?|gsx|gst\d\d?|p\d|ah\d\d?)$/', $id)) return null;
     foreach (eh_stm_rounds() as $r) if ($r['id'] === $id) return $r;
     return null;
 }
@@ -196,6 +199,7 @@ function eh_mock_cards() {
     return '<div class="mx-cards">'
         . $c(add_query_arg('x', 'stet', home_url('/mock-test/')), 'प्राथमिक · कक्षा 1–5', 'UP Super <em>TET</em>', 'सहायक अध्यापक भर्ती परीक्षा 2026', ['<b>120</b> प्रश्न · <b>360</b> अंक · <b>2</b> घंटे', '10 सेक्शन, नए पैटर्न पर', 'पिछले मॉक के परिणाम व उत्तर-कुंजी'], $sl, $sl ? 'मॉक दें' : 'मॉक देखें', 'mx-c1')
         . $c(add_query_arg('x', 'tgt', home_url('/mock-test/')), 'स्नातक श्रेणी · ' . count($T['tgt']) . ' विषय', 'UP <em>TGT</em>', 'सहायक अध्यापक · विज्ञापन 07/2026', ['<b>30</b> सामान्य अध्ययन + <b>90</b> विषय', 'हर विषय का अलग मॉक', '<b>' . $ready['tgt'] . '</b> विषय लाइव'], $ready['tgt'] > 0, 'विषय चुनें', 'mx-c2')
+        . (($AH = eh_ahc_rounds()) ? $c(eh_tp_url($AH[0]), 'हाईकोर्ट · प्रारंभिक परीक्षा', 'इलाहाबाद हाईकोर्ट <em>RO/ARO</em>', 'समीक्षा अधिकारी / सहायक समीक्षा अधिकारी 2026', ['<b>200</b> प्रश्न · <b>200</b> अंक · <b>3</b> घंटे', '<b>12</b> सेक्शन · नया सिलेबस', 'गलत उत्तर पर <b>कोई ऋणात्मक अंक नहीं</b>'], true, 'मॉक दें', 'mx-c4') : '')
         . (empty($T['pgt']) ? '' : $c(add_query_arg('x', 'pgt', home_url('/mock-test/')), 'प्रवक्ता · ' . count($T['pgt']) . ' विषय', 'UP <em>PGT</em>', 'प्रवक्ता (स्नातकोत्तर) · विज्ञापन 06/2026', ['<b>30</b> सामान्य अध्ययन + <b>90</b> विषय', 'हर विषय का अलग मॉक', '<b>' . $ready['pgt'] . '</b> विषय लाइव'], $ready['pgt'] > 0, 'विषय चुनें', 'mx-c3'))
         . '</div>' . eh_tp_picker();
 }
@@ -251,6 +255,7 @@ function eh_tp_my($uid) {
 /* short links: xlstudy.in/tgt/maths → that subject's test zone */
 add_action('template_redirect', function () {
     $p = trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
+    if (preg_match('#^(ahc|ahc-ro|ro|ro-aro)$#', $p) && ($AH = eh_ahc_rounds())) { wp_redirect(eh_tp_url($AH[0]), 302); exit; }
     if (preg_match('#^(tgt|pgt)(?:/([a-z-]+))?$#', $p, $m)) {
         $L = eh_tp_subjects()[$m[1]]; $sub = $m[2] ?? '';
         if ($sub === 'math') $sub = 'maths';
@@ -334,4 +339,15 @@ function eh_tp_test_row($r, $my, $no, $title, $lang = 'हिंदी + English
     elseif ($m && $m['n']) $h .= '<a class="tr-btn ghost" href="' . esc_url($go($u)) . '">📊 View Results</a><a class="tr-btn" href="' . esc_url(add_query_arg('re', 1, $u)) . '">↻ Reattempt</a>';
     else $h .= '<a class="tr-btn" href="' . esc_url($go($u)) . '">Start Test →</a>';
     return $h . '</div></div>';
+}
+
+/* Allahabad High Court RO/ARO 2026 prelims mocks (data/ahc-ro-{n}.json) */
+function eh_ahc_rounds() {
+    $sec = [['सामान्य विज्ञान', 20], ['इतिहास एवं राष्ट्रीय आंदोलन', 20], ['राजव्यवस्था, अर्थव्यवस्था एवं संस्कृति', 20], ['कृषि, वाणिज्य एवं व्यापार', 8], ['जनसंख्या, पारिस्थितिकी एवं नगरीकरण', 7], ['भूगोल (विश्व एवं भारत)', 15], ['समसामयिकी', 15], ['सामान्य बुद्धि परीक्षण', 25], ['उत्तर प्रदेश विशेष', 15], ['सामान्य अंग्रेज़ी', 20], ['सामान्य हिंदी', 20], ['कंप्यूटर ज्ञान', 15]];
+    $o = [];
+    for ($n = 1; $n <= 20; $n++) { if (!is_file(EH_DIR . '/data/ahc-ro-' . $n . '.json')) break;
+        $o[] = ['id' => 'ah' . $n, 'series' => 'ahc', 'slug' => 'ro', 'sub' => 'प्रारंभिक परीक्षा (सामान्य अध्ययन)', 'sub_en' => 'Prelims', 'kind' => 'full', 'fno' => $n,
+            'name' => 'AHC RO/ARO - FULL LENGTH MOCK ' . $n, 'login' => EH_TP_LOGIN, 'start' => EH_TP_LOGIN, 'end' => EH_TP_END, 'paper' => 'ahc-ro-' . $n, 'gs' => '',
+            'secs' => 10800, 'nq' => 200, 'mk' => [1, 0], 'secmap' => $sec]; }
+    return $o;
 }
