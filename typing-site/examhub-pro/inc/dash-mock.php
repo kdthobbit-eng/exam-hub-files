@@ -8,7 +8,7 @@ function eh_dash_mock_data($uid) {
     $out = []; $sec = [];
     foreach ($rows as $x) {
         $r = eh_stm_round($x['round']); if (!$r || $r['id'] !== $x['round']) continue;
-        $nq = function_exists('eh_stm_nq') ? eh_stm_nq($r) : 120; $max = $nq * 3;
+        $nq = function_exists('eh_stm_nq') ? eh_stm_nq($r) : 120; $max = $nq * ($r['mk'][0] ?? 3);
         $Q = eh_stm_paper($r); $a = json_decode($x['ans'] ?: '{}', true) ?: [];
         foreach (eh_stm_secmap($r) as $sm) {
             $k = $sm[0]; $sec[$k] = $sec[$k] ?? ['c' => 0, 'w' => 0, 'q' => 0];

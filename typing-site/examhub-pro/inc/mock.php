@@ -396,7 +396,7 @@ function eh_stm_report_data($rid = '') {
         $rows = [];
         foreach ($m as $x) {
             $s = (int) $x['score']; $a = json_decode($x['ans'] ?: '{}', true) ?: [];
-            $ps = []; foreach ($S as $k => $sec) { $c = 0; $w = 0; foreach ($sec[1] as $i) { if (!isset($a[$i])) continue; if ($a[$i] === $Q[$i]['a']) $c++; else $w++; } $secTot[$k] += $c * 3 - $w; $ps[] = [$c, $w]; }
+            $ps = []; foreach ($S as $k => $sec) { $c = 0; $w = 0; foreach ($sec[1] as $i) { if (!isset($a[$i])) continue; if ($a[$i] === $Q[$i]['a']) $c++; else $w++; } $secTot[$k] += $c * ($r['mk'][0] ?? 3) - $w * ($r['mk'][1] ?? 1); $ps[] = [$c, $w]; }
             $rows[] = ['rank' => count(array_filter($sc, function ($v) use ($s) { return $v > $s; })) + 1,
                 'pct' => $n ? round(count(array_filter($sc, function ($v) use ($s) { return $v <= $s; })) * 100 / $n, 2) : 0,
                 'uid' => (int) $x['uid'], 'name' => $x['name'], 'email' => $x['email'], 'roll' => eh_stm_roll((int) $x['uid']), 'score' => $s, 'c' => (int) $x['correct'], 'w' => (int) $x['wrong'],

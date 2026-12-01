@@ -4,7 +4,7 @@
 if (!defined('ABSPATH')) exit;
 nocache_headers();
 $x = sanitize_key($_GET['x'] ?? '');
-$stet = $x === 'stet';
+$stet = $x === 'stet'; $ahc = $x === 'ahc';
 if (!in_array($x, ['tgt', 'pgt'], true)) $x = ''; elseif (empty(eh_tp_subjects()[$x])) $x = '';
 $sub = $x ? sanitize_key($_GET['s'] ?? '') : '';
 if ($sub && !isset(eh_tp_subjects()[$x][$sub])) $sub = '';
@@ -37,6 +37,26 @@ $hub = home_url('/mock-test/');
   <div class="mz-p" data-p="full"><div class="tl-h"><b>Super TET लाइव मॉक टेस्ट</b><span>तय तारीख पर खुलने वाले लाइव मॉक — पूरा प्रश्न-पत्र, रैंक, परसेंटाइल और उत्तर-कुंजी</span></div>
    <div class="tl"><?php $n = 0; foreach ($SR as $r) { $n++; echo eh_tp_test_row($r, $my, $n, 'SUPER TET - LIVE MOCK ' . $n); } ?></div></div>
   <div class="mz-p" data-p="pyq"><div class="mz-empty"><b>🗂️ पिछले वर्ष के प्रश्न-पत्र — Coming Soon</b><p>UP Super TET के असली पिछले प्रश्न-पत्र, उत्तर-कुंजी और व्याख्या के साथ।</p></div></div>
+ </div></section>
+ <script>(function(){var B=[].slice.call(document.querySelectorAll('#mz-tabs button')),P=[].slice.call(document.querySelectorAll('.mz-p'));B.forEach(function(b){b.onclick=function(){B.forEach(function(x){x.classList.toggle('on',x===b)});P.forEach(function(p){p.classList.toggle('on',p.dataset.p===b.dataset.t)})}})})();</script>
+<?php elseif ($ahc):
+  $AR = eh_ahc_rounds(); $my = eh_tp_my($uid);
+  $u = wp_get_current_user(); $nmU = $uid ? ($u->display_name ?: $u->user_login) : ''; $ini = $nmU ? mb_strtoupper(mb_substr(trim($nmU), 0, 1)) : '';
+  $done = count(array_filter($AR, function ($r) use ($my) { return !empty($my[$r['id']]['n']); })); ?>
+ <section class="mz-bar"><div class="mx-wrap">
+  <div class="mz-crumb"><a href="<?php echo esc_url($hub); ?>">← Live Mock</a></div>
+  <div class="zh">
+   <div class="zh-u"><?php if ($uid): ?><span class="zh-av"><?php echo esc_html($ini); ?></span><div><small>नमस्ते,</small><b><?php echo esc_html($nmU); ?></b></div><?php else: ?><span class="zh-av">👋</span><div><small>नमस्ते!</small><b><a href="<?php echo esc_url(eh_login_page_url(add_query_arg('x', 'ahc', $hub))); ?>">लॉग-इन / साइन-अप करें</a></b></div><?php endif; ?></div>
+   <div class="zh-x"><span class="mx-kick"><i></i>समीक्षा अधिकारी / सहायक समीक्षा अधिकारी · प्रारंभिक परीक्षा</span><h1>इलाहाबाद हाईकोर्ट <em>RO/ARO</em> 2026 <small>टेस्ट सीरीज़</small></h1></div>
+   <div class="zh-r"><span class="zh-chip">⚖️ AHC RO/ARO</span><span class="zh-st"><b><?php echo $done; ?></b>/<?php echo count($AR); ?> टेस्ट दिए</span></div>
+  </div>
+  <nav class="rb" id="mz-tabs"><button class="on" data-t="full"><i>📄</i>फुल लेंथ मॉक<em><?php echo count($AR); ?></em></button><button data-t="sec"><i>🧩</i>सेक्शनल<em>Coming Soon</em></button><button data-t="pyq"><i>🗂️</i>PYQ<em>Coming Soon</em></button></nav>
+ </div></section>
+ <section class="mx-body"><div class="mx-wrap">
+  <div class="mz-p on" data-p="full"><div class="tl-h"><b>फुल लेंथ मॉक टेस्ट</b><span>200 प्रश्न · 200 अंक · 3 घंटे · 12 सेक्शन · गलत उत्तर पर कोई ऋणात्मक अंक नहीं</span></div>
+   <div class="tl"><?php $n = 0; foreach ($AR as $r) { $n++; echo eh_tp_test_row($r, $my, $n, $r['name'], 'हिंदी (अंग्रेज़ी भाग अंग्रेज़ी में)'); } ?></div></div>
+  <div class="mz-p" data-p="sec"><div class="mz-empty"><b>🧩 सेक्शनल टेस्ट — Coming Soon</b><p>हर विषय (विज्ञान, इतिहास, राजव्यवस्था, बुद्धि परीक्षण, हिंदी, अंग्रेज़ी, कंप्यूटर…) का अलग अभ्यास।</p></div></div>
+  <div class="mz-p" data-p="pyq"><div class="mz-empty"><b>🗂️ पिछले वर्ष के प्रश्न-पत्र — Coming Soon</b><p>इलाहाबाद हाईकोर्ट RO/ARO के असली पिछले प्रश्न-पत्र, उत्तर-कुंजी के साथ।</p></div></div>
  </div></section>
  <script>(function(){var B=[].slice.call(document.querySelectorAll('#mz-tabs button')),P=[].slice.call(document.querySelectorAll('.mz-p'));B.forEach(function(b){b.onclick=function(){B.forEach(function(x){x.classList.toggle('on',x===b)});P.forEach(function(p){p.classList.toggle('on',p.dataset.p===b.dataset.t)})}})})();</script>
 <?php elseif (!$x): ?>

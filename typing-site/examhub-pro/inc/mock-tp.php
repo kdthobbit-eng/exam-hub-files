@@ -199,7 +199,7 @@ function eh_mock_cards() {
     return '<div class="mx-cards">'
         . $c(add_query_arg('x', 'stet', home_url('/mock-test/')), 'प्राथमिक · कक्षा 1–5', 'UP Super <em>TET</em>', 'सहायक अध्यापक भर्ती परीक्षा 2026', ['<b>120</b> प्रश्न · <b>360</b> अंक · <b>2</b> घंटे', '10 सेक्शन, नए पैटर्न पर', 'पिछले मॉक के परिणाम व उत्तर-कुंजी'], $sl, $sl ? 'मॉक दें' : 'मॉक देखें', 'mx-c1')
         . $c(add_query_arg('x', 'tgt', home_url('/mock-test/')), 'स्नातक श्रेणी · ' . count($T['tgt']) . ' विषय', 'UP <em>TGT</em>', 'सहायक अध्यापक · विज्ञापन 07/2026', ['<b>30</b> सामान्य अध्ययन + <b>90</b> विषय', 'हर विषय का अलग मॉक', '<b>' . $ready['tgt'] . '</b> विषय लाइव'], $ready['tgt'] > 0, 'विषय चुनें', 'mx-c2')
-        . (($AH = eh_ahc_rounds()) ? $c(eh_tp_url($AH[0]), 'हाईकोर्ट · प्रारंभिक परीक्षा', 'इलाहाबाद हाईकोर्ट <em>RO/ARO</em>', 'समीक्षा अधिकारी / सहायक समीक्षा अधिकारी 2026', ['<b>200</b> प्रश्न · <b>200</b> अंक · <b>3</b> घंटे', '<b>12</b> सेक्शन · नया सिलेबस', 'गलत उत्तर पर <b>कोई ऋणात्मक अंक नहीं</b>'], true, 'मॉक दें', 'mx-c4') : '')
+        . (($AH = eh_ahc_rounds()) ? $c(add_query_arg('x', 'ahc', home_url('/mock-test/')), 'हाईकोर्ट · प्रारंभिक परीक्षा', 'इलाहाबाद हाईकोर्ट <em>RO/ARO</em>', 'समीक्षा अधिकारी / सहायक समीक्षा अधिकारी 2026', ['<b>200</b> प्रश्न · <b>200</b> अंक · <b>3</b> घंटे', '<b>12</b> सेक्शन · नया सिलेबस', 'गलत उत्तर पर <b>कोई ऋणात्मक अंक नहीं</b>'], true, 'टेस्ट सीरीज़ देखें', 'mx-c4') : '')
         . (empty($T['pgt']) ? '' : $c(add_query_arg('x', 'pgt', home_url('/mock-test/')), 'प्रवक्ता · ' . count($T['pgt']) . ' विषय', 'UP <em>PGT</em>', 'प्रवक्ता (स्नातकोत्तर) · विज्ञापन 06/2026', ['<b>30</b> सामान्य अध्ययन + <b>90</b> विषय', 'हर विषय का अलग मॉक', '<b>' . $ready['pgt'] . '</b> विषय लाइव'], $ready['pgt'] > 0, 'विषय चुनें', 'mx-c3'))
         . '</div>' . eh_tp_picker();
 }
@@ -255,7 +255,7 @@ function eh_tp_my($uid) {
 /* short links: xlstudy.in/tgt/maths → that subject's test zone */
 add_action('template_redirect', function () {
     $p = trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
-    if (preg_match('#^(ahc|ahc-ro|ro|ro-aro)$#', $p) && ($AH = eh_ahc_rounds())) { wp_redirect(eh_tp_url($AH[0]), 302); exit; }
+    if (preg_match('#^(ahc|ahc-ro|ro|ro-aro)$#', $p) && eh_ahc_rounds()) { wp_redirect(add_query_arg('x', 'ahc', home_url('/mock-test/')), 302); exit; }
     if (preg_match('#^(tgt|pgt)(?:/([a-z-]+))?$#', $p, $m)) {
         $L = eh_tp_subjects()[$m[1]]; $sub = $m[2] ?? '';
         if ($sub === 'math') $sub = 'maths';
@@ -265,7 +265,7 @@ add_action('template_redirect', function () {
 function eh_tp_find($id) { static $ix = null, $k = null; $v = eh_stm_rounds_ver(); if ($ix === null || $k !== $v) { $ix = array_column(eh_stm_rounds(), null, 'id'); $k = $v; } return $ix[$id] ?? null; }
 /* one test card: title, pattern, status, start / continue / retest, and a thin score bar once attempted */
 function eh_tp_test_card($r, $my, $title, $sub, $tag = '') {
-    $ok = eh_stm_status($r) === 'live'; $m = $my[$r['id']] ?? null; $max = eh_stm_nq($r) * 3; $u = eh_tp_url($r);
+    $ok = eh_stm_status($r) === 'live'; $m = $my[$r['id']] ?? null; $max = eh_stm_nq($r) * ($r['mk'][0] ?? 3); $u = eh_tp_url($r);
     $h = '<div class="mt-c' . ($ok ? '' : ' soon') . '"><div class="mt-top"><span class="mt-tag">' . esc_html($tag) . '</span>' . ($ok ? '<span class="mt-live"><i></i>LIVE</span>' : '<span class="mt-soon">Coming Soon</span>') . '</div>'
         . '<h3>' . esc_html($title) . '</h3><p>' . esc_html($sub) . '</p>'
         . '<ul class="mt-meta"><li><b>' . eh_stm_nq($r) . '</b> प्रश्न</li><li><b>' . $max . '</b> अंक</li><li><b>' . (int) round(eh_stm_secs($r) / 60) . '</b> मिनट</li><li><b>+3 / −1</b></li></ul>';
@@ -318,7 +318,7 @@ function eh_mock_url($r) {
     return $r['id'] === eh_stm_round()['id'] ? home_url('/super-tet-mock/') : add_query_arg('r', $r['id'], home_url('/super-tet-mock/'));
 }
 function eh_tp_test_row($r, $my, $no, $title, $lang = 'हिंदी + English') {
-    $st = eh_stm_status($r); $ok = $st === 'live'; $over = $st === 'over'; $m = $my[$r['id']] ?? null; $max = eh_stm_nq($r) * 3; $u = eh_mock_url($r); $in = is_user_logged_in();
+    $st = eh_stm_status($r); $ok = $st === 'live'; $over = $st === 'over'; $m = $my[$r['id']] ?? null; $max = eh_stm_nq($r) * ($r['mk'][0] ?? 3); $u = eh_mock_url($r); $in = is_user_logged_in();
     $hm = ['', 'जनवरी', 'फ़रवरी', 'मार्च', 'अप्रैल', 'मई', 'जून', 'जुलाई', 'अगस्त', 'सितंबर', 'अक्टूबर', 'नवंबर', 'दिसंबर'];
     $dt = eh_tp_is($r) ? '' : '<span>📅 ' . wp_date('j', $r['start_ts']) . ' ' . $hm[(int) wp_date('n', $r['start_ts'])] . ' ' . wp_date('Y', $r['start_ts']) . '</span>';
     $tt = $title; $tp = ''; if (preg_match('/^(.*\bTOPIC TEST \d+) \((.+)\)$/u', $title, $mm)) { $tt = $mm[1]; $tp = $mm[2]; }
