@@ -40,7 +40,7 @@ $hub = home_url('/mock-test/');
  </div></section>
  <script>(function(){var B=[].slice.call(document.querySelectorAll('#mz-tabs button')),P=[].slice.call(document.querySelectorAll('.mz-p'));B.forEach(function(b){b.onclick=function(){B.forEach(function(x){x.classList.toggle('on',x===b)});P.forEach(function(p){p.classList.toggle('on',p.dataset.p===b.dataset.t)})}})})();</script>
 <?php elseif ($ahc):
-  $AR = eh_ahc_rounds(); $my = eh_tp_my($uid);
+  $AR = array_values(array_filter(eh_stm_rounds(), function ($r) { return ($r['series'] ?? '') === 'ahc'; })); $my = eh_tp_my($uid);
   $u = wp_get_current_user(); $nmU = $uid ? ($u->display_name ?: $u->user_login) : ''; $ini = $nmU ? mb_strtoupper(mb_substr(trim($nmU), 0, 1)) : '';
   $done = count(array_filter($AR, function ($r) use ($my) { return !empty($my[$r['id']]['n']); })); ?>
  <section class="mz-bar"><div class="mx-wrap">
