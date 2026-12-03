@@ -166,7 +166,7 @@ function eh_tp_ready($r) {
 /* ?r=tg01 / pg05 → that subject round */
 function eh_tp_req_round() {
     $id = sanitize_key($_GET['r'] ?? ($_REQUEST['eh_r'] ?? ''));
-    if (!preg_match('/^((tg|pg)\d\d(s\d{0,2}(?:gh|ge|gc|he|hc|ec)?|x\d{0,2}|t\d\d?|f\d\d?(?:gh|ge|gc|he|hc|ec)?|g\d\d?)?|gsx|gst\d\d?|p\d|ah\d\d?)$/', $id)) return null;
+    if (!preg_match('/^((tg|pg)\d\d(s\d{0,2}(?:gh|ge|gc|he|hc|ec)?|x\d{0,2}|t\d\d?|f\d\d?(?:gh|ge|gc|he|hc|ec)?|g\d\d?)?|gsx|gst\d\d?|p\d|ah\d\d?|y\d\d?)$/', $id)) return null;
     foreach (eh_stm_rounds() as $r) if ($r['id'] === $id) return $r;
     return null;
 }
@@ -196,7 +196,10 @@ function eh_mock_cards() {
         foreach ($rows as $x) $h .= '<li>' . $x . '</li>';
         return $h . '</ul><span class="mx-go">' . esc_html($btn) . ' <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span></a>';
     };
-    return '<div class="mx-cards">'
+    $PY = function_exists('eh_stm_pyq_rounds') ? eh_stm_pyq_rounds() : []; $pyc = '';
+    if ($PY) { $y = end($PY); $nq = (int) $y['nq'];
+        $pyc = $c(home_url('/super-tet-mock/?r=' . $y['id']), 'नया · असली पेपर', 'Super TET <em>' . esc_html($y['short'] ?: 'असली पेपर') . '</em>', $y['label'] ?: 'परीक्षा में आया प्रश्न-पत्र', ['<b>' . $nq . '</b> प्रश्न · <b>' . (int) round($y['secs'] / 60) . '</b> मिनट', 'हूबहू असली पेपर, <b>उत्तर-कुंजी</b> व हल के साथ', 'रैंक व परसेंटाइल'], true, 'पेपर दें', 'mx-c1 mx-c5'); }
+    return '<div class="mx-cards">' . $pyc
         . $c(add_query_arg('x', 'stet', home_url('/mock-test/')), 'प्राथमिक · कक्षा 1–5', 'UP Super <em>TET</em>', 'सहायक अध्यापक भर्ती परीक्षा 2026', ['<b>120</b> प्रश्न · <b>360</b> अंक · <b>2</b> घंटे', '10 सेक्शन, नए पैटर्न पर', 'पिछले मॉक के परिणाम व उत्तर-कुंजी'], $sl, $sl ? 'मॉक दें' : 'मॉक देखें', 'mx-c1')
         . $c(add_query_arg('x', 'tgt', home_url('/mock-test/')), 'स्नातक श्रेणी · ' . count($T['tgt']) . ' विषय', 'UP <em>TGT</em>', 'सहायक अध्यापक · विज्ञापन 07/2026', ['<b>30</b> सामान्य अध्ययन + <b>90</b> विषय', 'हर विषय का अलग मॉक', '<b>' . $ready['tgt'] . '</b> विषय लाइव'], $ready['tgt'] > 0, 'विषय चुनें', 'mx-c2')
         . (($AH = eh_ahc_rounds()) ? $c(add_query_arg('x', 'ahc', home_url('/mock-test/')), 'हाईकोर्ट · प्रारंभिक परीक्षा', 'इलाहाबाद हाईकोर्ट <em>RO/ARO</em>', 'समीक्षा अधिकारी / सहायक समीक्षा अधिकारी 2026', ['<b>200</b> प्रश्न · <b>200</b> अंक · <b>3</b> घंटे', '<b>12</b> सेक्शन · नया सिलेबस', 'गलत उत्तर पर <b>कोई ऋणात्मक अंक नहीं</b>'], true, 'टेस्ट सीरीज़ देखें', 'mx-c4') : '')
@@ -220,7 +223,11 @@ function eh_home_live_boxes() {
         foreach ($meta as $m) $h .= '<span>' . esc_html($m) . '</span>';
         return $h . '</span><span class="uh-stm-bot"><span class="uh-lb-l">' . $left . '</span><span class="uh-stm-go">' . esc_html($btn) . '</span></span></a>';
     };
-    return '<div class="uh-lbs">'
+    $PY = function_exists('eh_stm_pyq_rounds') ? eh_stm_pyq_rounds() : [];
+    $pyb = '';
+    if ($PY) { $y = end($PY); $nq = (int) $y['nq'];
+        $pyb = $box(home_url('/super-tet-mock/?r=' . $y['id']), true, 'नया · परीक्षा में आया असली पेपर', 'UP Super TET 2026', $y['label'] ?: 'असली प्रश्न-पत्र', ['📝 ' . $nq . ' प्रश्न · ' . ($nq * ($y['mk'][0] ?? 1)) . ' अंक', '⏱ ' . (int) round($y['secs'] / 60) . ' मिनट', '✅ उत्तर-कुंजी व हल'], 'मॉक के रूप में दें · रैंक देखें', 'पेपर दें ›'); }
+    return '<div class="uh-lbs">' . $pyb
         . $box(add_query_arg('x', 'tgt', home_url('/mock-test/')), $ready['tgt'] > 0, 'LIVE · फ्री विषयवार मॉक', 'UP TGT 2026', 'लाइव मॉक टेस्ट', ['📚 ' . count($T['tgt']) . ' विषय', '📝 30 GS + 90 विषय', '🎯 360 अंक · +3/−1', '🏆 रैंक + परसेंटाइल'], '<b>' . $ready['tgt'] . '</b> विषय लाइव · ' . esc_html($endt) . ' तक खुला', 'विषय चुनें →')
         . (empty($T['pgt']) ? '' : $box(add_query_arg('x', 'pgt', home_url('/mock-test/')), $ready['pgt'] > 0, ($ready['pgt'] ? 'LIVE' : 'Coming Soon') . ' · फ्री विषयवार मॉक', 'UP PGT 2026', 'लाइव मॉक टेस्ट', ['📚 ' . count($T['pgt']) . ' विषय', '📝 30 GS + 90 विषय', '🎯 360 अंक · +3/−1', '🏆 रैंक + परसेंटाइल'], '<b>' . $ready['pgt'] . '</b> विषय लाइव', 'विषय चुनें →'))
         . $box(home_url('/super-tet-mock/'), $sl, $sl ? 'LIVE · अभी चल रहा है' : 'मॉक 1 व मॉक 2 · परिणाम', 'UP Super TET 2026', 'लाइव मॉक टेस्ट', ['📝 120 प्रश्न · 360 अंक', '⏱ 2 घंटे', '📘 उत्तर-कुंजी + व्याख्या', '🌐 हिंदी + English'], $sl ? 'मॉक अभी खुला है' : 'रैंक, उत्तर-कुंजी और व्याख्या देखें', $sl ? 'अभी मॉक दें →' : 'परिणाम देखें →')

@@ -29,6 +29,7 @@ function eh_stm_rounds_build() {
         ['id' => 'p5', 'name' => 'SUPER TET - FULL LENGTH MOCK 4', 'login' => '2026-11-28 00:00', 'start' => '2026-11-28 00:00', 'end' => '2027-03-31 23:59', 'paper' => 'supertet-practice5', 'kind' => 'practice'],
         ['id' => 'p6', 'name' => 'SUPER TET - FULL LENGTH MOCK 5', 'login' => '2026-11-28 00:00', 'start' => '2026-11-28 00:00', 'end' => '2027-03-31 23:59', 'paper' => 'supertet-practice6', 'kind' => 'practice'],
     ];
+    $list = array_merge($list, eh_stm_pyq_rounds());
     $list = array_map(function ($r) { $r['series'] = $r['series'] ?? 'stet'; return $r; }, $list);
     if (function_exists('eh_tp_rounds_all')) $list = array_merge($list, eh_tp_rounds_all());
     $ctl = get_option('eh_stm_ctl', []); if (!is_array($ctl)) $ctl = [];
@@ -44,7 +45,7 @@ function eh_stm_rounds_build() {
 function eh_stm_round($id = '') {
     $all = eh_stm_rounds(); $now = time();
     if ($id) { foreach ($all as $r) if ($r['id'] === $id) return $r; }
-    $all = array_values(array_filter($all, function ($r) { return $r['series'] === 'stet' && ($r['kind'] ?? '') !== 'practice'; }));
+    $all = array_values(array_filter($all, function ($r) { return $r['series'] === 'stet' && !in_array($r['kind'] ?? '', ['practice', 'pyq'], true); }));
     foreach ($all as $r) if ($now < $r['end_ts']) return $r;
     return end($all);
 }
@@ -59,7 +60,7 @@ function eh_stm_paper($r) {
     static $c = [];
     $k = preg_replace('#[^a-z0-9/-]#', '', $r['paper']);
     if (!isset($c[$k])) {
-        $rd = function ($f) { return json_decode((string) @file_get_contents(EH_DIR . '/data/' . $f . '.json'), true) ?: []; };
+        $rd = function ($f) { $j = json_decode((string) @file_get_contents(EH_DIR . '/data/' . $f . '.json'), true) ?: []; return isset($j['q']) ? $j['q'] : $j; };
         $c[$k] = !empty($r['gs']) ? array_merge($rd(preg_replace('#[^a-z0-9/-]#', '', $r['gs'])), $rd(preg_replace('#[^a-z0-9/-]#', '', $r['paper']))) : $rd($k);
     }
     return $c[$k];
@@ -413,3 +414,26 @@ function eh_stm_report_data($rid = '') {
             'rows' => $rows];
 }
 
+
+/* Real Super TET papers as mocks: data/stet-pyq-{n}.json = {"meta": {name, label, short, open, nq, secs, mk, secmap}, "q": [...]}.
+   Round ids y1, y2 …; short links xlstudy.in/stet1, /stet2 …; shown in the Super TET zone (PYQ tab), mock cards and home page. */
+function eh_stm_pyq_rounds() {
+    static $o = null; if ($o !== null) return $o; $o = [];
+    for ($n = 1; $n <= 20; $n++) {
+        $f = EH_DIR . '/data/stet-pyq-' . $n . '.json'; if (!is_file($f)) continue;
+        $j = json_decode((string) file_get_contents($f), true); if (empty($j['q'])) continue; $m = $j['meta'] ?? [];
+        $r = ['id' => 'y' . $n, 'name' => $m['name'] ?? ('UP SUPER TET 2026 - PAPER ' . $n), 'label' => $m['label'] ?? '', 'short' => $m['short'] ?? '', 'login' => $m['open'] ?? '2026-12-03 00:00', 'start' => $m['open'] ?? '2026-12-03 00:00',
+              'end' => '2027-12-31 23:59', 'paper' => 'stet-pyq-' . $n, 'kind' => 'pyq', 'pno' => $n, 'nq' => (int) ($m['nq'] ?? count($j['q'])), 'secs' => (int) ($m['secs'] ?? 9000)];
+        if (!empty($m['mk'])) $r['mk'] = $m['mk'];
+        if (!empty($m['secmap'])) $r['secmap'] = $m['secmap'];
+        $o[] = $r;
+    }
+    return $o;
+}
+add_action('template_redirect', function () {
+    $p = trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
+    if (preg_match('#^(?:stet|supertet|stet-shift)-?(\d{1,2})$#', $p, $m)) {
+        foreach (eh_stm_pyq_rounds() as $r) if ($r['pno'] == $m[1]) { wp_redirect(home_url('/super-tet-mock/?r=' . $r['id']), 302); exit; }
+        wp_redirect(add_query_arg('x', 'stet', home_url('/mock-test/')), 302); exit;
+    }
+}, 1);
