@@ -2,10 +2,11 @@
 /* UP Super TET 2026 — candidate-response survey (xlstudy.in/survey). Google sign-in only, one response per account.
    Score = correct × 3 − wrong × 1 (out of 360). Admin view: /survey/?admin=1 (shift-wise stats, merit, CSV). */
 if (!defined('ABSPATH')) exit;
-define('EH_SV_DB', '1');
+define('EH_SV_DB', '2');
 function eh_sv_table() { global $wpdb; return $wpdb->prefix . 'eh_survey'; }
 function eh_sv_cfg() { return ['date' => '03.12.2026', 'nq' => 120, 'mp' => 3, 'mn' => 1,
     'shifts' => [1 => 'पहली पाली', 2 => 'दूसरी पाली'],
+    'districts' => ['आगरा', 'अलीगढ़', 'अम्बेडकर नगर', 'अमेठी', 'अमरोहा', 'औरैया', 'अयोध्या', 'आजमगढ़', 'बागपत', 'बहराइच', 'बलिया', 'बलरामपुर', 'बाँदा', 'बाराबंकी', 'बरेली', 'बस्ती', 'भदोही', 'बिजनौर', 'बदायूँ', 'बुलंदशहर', 'चंदौली', 'चित्रकूट', 'देवरिया', 'एटा', 'इटावा', 'फर्रुखाबाद', 'फतेहपुर', 'फिरोजाबाद', 'गौतम बुद्ध नगर', 'गाजियाबाद', 'गाजीपुर', 'गोंडा', 'गोरखपुर', 'हमीरपुर', 'हापुड़', 'हरदोई', 'हाथरस', 'जालौन', 'जौनपुर', 'झाँसी', 'कन्नौज', 'कानपुर देहात', 'कानपुर नगर', 'कासगंज', 'कौशाम्बी', 'कुशीनगर', 'लखीमपुर खीरी', 'ललितपुर', 'लखनऊ', 'महराजगंज', 'महोबा', 'मैनपुरी', 'मथुरा', 'मऊ', 'मेरठ', 'मिर्जापुर', 'मुरादाबाद', 'मुजफ्फरनगर', 'पीलीभीत', 'प्रतापगढ़', 'प्रयागराज', 'रायबरेली', 'रामपुर', 'सहारनपुर', 'संभल', 'संत कबीर नगर', 'शाहजहाँपुर', 'शामली', 'श्रावस्ती', 'सिद्धार्थनगर', 'सीतापुर', 'सोनभद्र', 'सुल्तानपुर', 'उन्नाव', 'वाराणसी'],
     'keys' => [1 => 'assets/stet-key-shift1.pdf', 2 => 'assets/stet-key-shift2.pdf']]; }
 function eh_sv_key_url($s) { $c = eh_sv_cfg(); $f = $c['keys'][$s] ?? ''; return $f && file_exists(EH_DIR . '/' . $f) ? get_template_directory_uri() . '/' . $f . '?v=' . filemtime(EH_DIR . '/' . $f) : ''; }
 function eh_sv_score($c, $w) { $g = eh_sv_cfg(); return $c * $g['mp'] - $w * $g['mn']; }
@@ -20,6 +21,7 @@ add_action('init', function () {
         name varchar(80) NOT NULL DEFAULT '',
         email varchar(120) NOT NULL DEFAULT '',
         shift tinyint(1) NOT NULL DEFAULT 1,
+        district varchar(40) NOT NULL DEFAULT '',
         att smallint(5) NOT NULL DEFAULT 0,
         cor smallint(5) NOT NULL DEFAULT 0,
         wro smallint(5) NOT NULL DEFAULT 0,
@@ -46,7 +48,7 @@ function eh_sv_out($r) {
     $tot = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE shift = %d", $r['shift']));
     $rank = 1 + (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE shift = %d AND score > %d", $r['shift'], $r['score']));
     $all = (int) $wpdb->get_var("SELECT COUNT(*) FROM $t"); $rall = 1 + (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE score > %d", $r['score']));
-    return ['name' => $r['name'], 'shift' => (int) $r['shift'], 'att' => (int) $r['att'], 'c' => (int) $r['cor'], 'w' => (int) $r['wro'], 'score' => (int) $r['score'],
+    return ['name' => $r['name'], 'district' => $r['district'] ?? '', 'shift' => (int) $r['shift'], 'att' => (int) $r['att'], 'c' => (int) $r['cor'], 'w' => (int) $r['wro'], 'score' => (int) $r['score'],
         'rank' => $rank, 'tot' => $tot, 'rall' => $rall, 'all' => $all, 'at' => (int) $r['created']];
 }
 
@@ -55,15 +57,16 @@ add_action('rest_api_init', function () {
     register_rest_route('eh/v1', '/sv/submit', ['methods' => 'POST', 'permission_callback' => $in, 'callback' => function (WP_REST_Request $q) {
         global $wpdb; $u = wp_get_current_user(); $g = eh_sv_cfg();
         if ($m = eh_sv_mine($u->ID)) return ['ok' => true, 'dup' => true, 'r' => eh_sv_out($m)];
-        $name = trim(sanitize_text_field((string) $q['name'])); $s = (int) $q['shift']; $a = (int) $q['att']; $c = (int) $q['c']; $w = (int) $q['w'];
+        $name = trim(sanitize_text_field((string) $q['name'])); $s = (int) $q['shift']; $dist = sanitize_text_field((string) $q['district']); $a = (int) $q['att']; $c = (int) $q['c']; $w = (int) $q['w'];
         $err = '';
         if (mb_strlen($name) < 2) $err = 'कृपया अपना नाम भरें।';
+        elseif (!in_array($dist, $g['districts'], true)) $err = 'कृपया अपना जनपद चुनें।';
         elseif (!isset($g['shifts'][$s])) $err = 'कृपया अपनी पाली चुनें।';
         elseif (empty($q['matched'])) $err = 'पहले उत्तर-कुंजी से उत्तर मिलाने की पुष्टि करें।';
         elseif ($a < 1 || $a > $g['nq']) $err = 'कुल प्रयास 1 से ' . $g['nq'] . ' के बीच होने चाहिए।';
         elseif ($c < 0 || $w < 0 || $c + $w !== $a) $err = 'सही + गलत, कुल प्रयास के बराबर होने चाहिए।';
         if ($err) return new WP_REST_Response(['ok' => false, 'msg' => $err], 400);
-        $ok = $wpdb->insert(eh_sv_table(), ['uid' => $u->ID, 'name' => mb_substr($name, 0, 80), 'email' => $u->user_email, 'shift' => $s, 'att' => $a, 'cor' => $c, 'wro' => $w,
+        $ok = $wpdb->insert(eh_sv_table(), ['uid' => $u->ID, 'name' => mb_substr($name, 0, 80), 'email' => $u->user_email, 'shift' => $s, 'district' => $dist, 'att' => $a, 'cor' => $c, 'wro' => $w,
             'score' => eh_sv_score($c, $w), 'matched' => 1, 'created' => time()]);
         if (!$ok) { if ($m = eh_sv_mine($u->ID)) return ['ok' => true, 'dup' => true, 'r' => eh_sv_out($m)]; return new WP_REST_Response(['ok' => false, 'msg' => 'सेव नहीं हो पाया, दोबारा कोशिश करें।'], 500); }
         return ['ok' => true, 'r' => eh_sv_out(eh_sv_mine($u->ID))];
@@ -86,10 +89,13 @@ function eh_sv_admin_data() {
     };
     $out = ['all' => $st($rows), 'shift' => [], 'rows' => []];
     foreach ($g['shifts'] as $k => $v) $out['shift'][$k] = $st(array_values(array_filter($rows, function ($r) use ($k) { return (int) $r['shift'] === $k; })));
+    $ds = []; foreach ($rows as $r) { $k = $r['district'] ?: '—'; $ds[$k][] = (int) $r['score']; }
+    $out['dist'] = []; foreach ($ds as $k => $v) $out['dist'][] = ['d' => $k, 'n' => count($v), 'avg' => round(array_sum($v) / count($v), 1), 'max' => max($v)];
+    usort($out['dist'], function ($a, $b) { return $b['n'] <=> $a['n']; });
     $rk = []; $prev = null; $i = 0; $sr = []; $sp = [];
     foreach ($rows as $r) { $i++; $sc = (int) $r['score']; if ($sc !== $prev) { $rank = $i; $prev = $sc; }
         $s = (int) $r['shift']; $sr[$s] = ($sr[$s] ?? 0) + 1; if (($sp[$s][0] ?? null) !== $sc) $sp[$s] = [$sc, $sr[$s]];
-        $out['rows'][] = ['rank' => $rank, 'srank' => $sp[$s][1], 'name' => $r['name'], 'email' => $r['email'], 'shift' => $s, 'att' => (int) $r['att'], 'c' => (int) $r['cor'], 'w' => (int) $r['wro'], 'score' => $sc, 'at' => (int) $r['created']]; }
+        $out['rows'][] = ['rank' => $rank, 'srank' => $sp[$s][1], 'name' => $r['name'], 'email' => $r['email'], 'district' => $r['district'], 'shift' => $s, 'att' => (int) $r['att'], 'c' => (int) $r['cor'], 'w' => (int) $r['wro'], 'score' => $sc, 'at' => (int) $r['created']]; }
     return $out;
 }
 
@@ -99,8 +105,8 @@ add_action('template_redirect', function () {
     $d = eh_sv_admin_data(); $g = eh_sv_cfg();
     header('Content-Type: text/csv; charset=utf-8'); header('Content-Disposition: attachment; filename="supertet-survey-' . wp_date('Y-m-d-Hi') . '.csv"');
     $o = fopen('php://output', 'w'); fwrite($o, "\xEF\xBB\xBF");
-    fputcsv($o, ['Overall Rank', 'Shift Rank', 'Name', 'Email', 'Shift', 'Attempted', 'Correct', 'Wrong', 'Score (360)', 'Submitted']);
-    foreach ($d['rows'] as $r) fputcsv($o, [$r['rank'], $r['srank'], $r['name'], $r['email'], $g['shifts'][$r['shift']], $r['att'], $r['c'], $r['w'], $r['score'], wp_date('d-m-Y H:i', $r['at'])]);
+    fputcsv($o, ['Overall Rank', 'Shift Rank', 'Name', 'Email', 'District', 'Shift', 'Attempted', 'Correct', 'Wrong', 'Score (360)', 'Submitted']);
+    foreach ($d['rows'] as $r) fputcsv($o, [$r['rank'], $r['srank'], $r['name'], $r['email'], $r['district'], $g['shifts'][$r['shift']], $r['att'], $r['c'], $r['w'], $r['score'], wp_date('d-m-Y H:i', $r['at'])]);
     exit;
 }, 0);
 

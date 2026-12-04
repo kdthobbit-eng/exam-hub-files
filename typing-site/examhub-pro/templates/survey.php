@@ -56,7 +56,7 @@ a{color:var(--pr)}button,input{font-family:inherit}
 .sh{display:flex;align-items:center;gap:10px;margin:0 0 14px}.sh b{font:600 17px Poppins,'Noto Sans Devanagari',sans-serif;color:var(--nv)}.sh i{width:28px;height:28px;border-radius:50%;background:var(--pr2);color:var(--pr);display:grid;place-items:center;font:700 13px Poppins;font-style:normal}
 .f{margin-bottom:16px}.f>label{display:block;font-weight:600;font-size:14px;margin-bottom:6px;color:#243447}.f>label em{color:var(--rd);font-style:normal}
 .in{width:100%;border:1.5px solid var(--ln);border-radius:12px;padding:12px 14px;font-size:16px;background:#fff;outline:0;transition:border-color .15s,box-shadow .15s}
-.in:focus{border-color:var(--pr);box-shadow:0 0 0 4px rgba(29,99,199,.12)}.in[readonly]{background:#f4f7fb;color:#3b4a5c;cursor:not-allowed}
+.in:focus{border-color:var(--pr);box-shadow:0 0 0 4px rgba(29,99,199,.12)}.in select,select.in{appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%235f6b7a' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/18px;padding-right:40px}.in[readonly]{background:#f4f7fb;color:#3b4a5c;cursor:not-allowed}
 .lk{position:relative}.lk svg{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:18px;height:18px;stroke:var(--mu);fill:none;stroke-width:2}
 .hint{font-size:12.5px;color:var(--mu);margin-top:5px}
 .shf{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -125,9 +125,10 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:8px 9px
     <?php endif; ?>
   </section>
   <?php endforeach; ?>
+  <?php if (!empty($d['dist'])): ?><div class="card"><div class="sh"><b>जनपद-वार</b></div><div class="tw" style="max-height:340px"><table><thead><tr><th>जनपद</th><th>फ़ॉर्म</th><th>औसत अंक</th><th>टॉप</th></tr></thead><tbody><?php foreach ($d['dist'] as $x) echo '<tr><td>' . esc_html($x['d']) . '</td><td class="num">' . $x['n'] . '</td><td class="num">' . $x['avg'] . '</td><td class="s">' . $x['max'] . '</td></tr>'; ?></tbody></table></div></div><?php endif; ?>
   <div class="card"><div class="sh" style="justify-content:space-between;flex-wrap:wrap"><b>मेरिट लिस्ट</b><input class="srch" id="q" placeholder="नाम / ईमेल खोजें"></div>
-  <div class="tw"><table><thead><tr><th>रैंक</th><th>पाली रैंक</th><th>नाम</th><th>ईमेल</th><th>पाली</th><th>प्रयास</th><th>सही</th><th>गलत</th><th>अंक</th><th>समय</th></tr></thead><tbody id="mt">
-  <?php foreach ($d['rows'] as $r) echo '<tr data-s="' . $r['shift'] . '"><td class="num">' . $r['rank'] . '</td><td class="num">' . $r['srank'] . '</td><td>' . esc_html($r['name']) . '</td><td>' . esc_html($r['email']) . '</td><td>' . esc_html($g['shifts'][$r['shift']]) . '</td><td class="num">' . $r['att'] . '</td><td class="num" style="color:var(--gr)">' . $r['c'] . '</td><td class="num" style="color:var(--rd)">' . $r['w'] . '</td><td class="s">' . $r['score'] . '</td><td>' . esc_html(wp_date('d M, h:i A', $r['at'])) . '</td></tr>'; ?>
+  <div class="tw"><table><thead><tr><th>रैंक</th><th>पाली रैंक</th><th>नाम</th><th>ईमेल</th><th>जनपद</th><th>पाली</th><th>प्रयास</th><th>सही</th><th>गलत</th><th>अंक</th><th>समय</th></tr></thead><tbody id="mt">
+  <?php foreach ($d['rows'] as $r) echo '<tr data-s="' . $r['shift'] . '"><td class="num">' . $r['rank'] . '</td><td class="num">' . $r['srank'] . '</td><td>' . esc_html($r['name']) . '</td><td>' . esc_html($r['email']) . '</td><td>' . esc_html($r['district']) . '</td><td>' . esc_html($g['shifts'][$r['shift']]) . '</td><td class="num">' . $r['att'] . '</td><td class="num" style="color:var(--gr)">' . $r['c'] . '</td><td class="num" style="color:var(--rd)">' . $r['w'] . '</td><td class="s">' . $r['score'] . '</td><td>' . esc_html(wp_date('d M, h:i A', $r['at'])) . '</td></tr>'; ?>
   </tbody></table></div></div>
 </main>
 <script>
@@ -148,10 +149,11 @@ document.querySelectorAll('#tb button').forEach(function(b){b.onclick=function()
     <div class="warn"><svg viewBox="0 0 24 24"><path d="M12 3 2 20h20L12 3zM12 10v4M12 17h.01"/></svg><div><b>यह फ़ॉर्म केवल एक ही बार भरा जा सकता है।</b> अपना समय लें और पूरी सावधानी से, सही-सही भरें — सबमिट करने के बाद बदलाव नहीं होगा।</div></div>
     <?php if (!$in): ?>
       <div class="gw"><div class="sh" style="justify-content:center"><i>1</i><b>Google से लॉग-इन करें</b></div><p>फ़ॉर्म भरने के लिए Google अकाउंट से जुड़ें — एक अकाउंट से एक ही फ़ॉर्म</p>
-      <?php $_REQUEST['redirect_to'] = $self; echo function_exists('eh_google_button') ? eh_google_button() : ''; ?></div>
+      <?php $_REQUEST['redirect_to'] = $self; echo function_exists('eh_google_button') ? eh_google_button() : ''; ?><script src="https://accounts.google.com/gsi/client" async defer></script></div>
     <?php endif; ?>
     <form id="sf" class="<?php echo $in ? '' : 'lock'; ?>" autocomplete="off" novalidate>
       <div class="f"><label>आपका नाम <em>*</em></label><input class="in" name="name" maxlength="80" required value="<?php echo $in ? esc_attr(trim($u->display_name ?: ($u->first_name . ' ' . $u->last_name))) : ''; ?>" placeholder="पूरा नाम"></div>
+      <div class="f"><label>आपका जनपद <em>*</em></label><select class="in" name="district" required><option value="">— जनपद चुनें (उत्तर प्रदेश के 75 जनपद) —</option><?php foreach ($g['districts'] as $dn) echo '<option>' . esc_html($dn) . '</option>'; ?></select></div>
       <div class="f"><label>परीक्षा तिथि</label><div class="lk"><input class="in num" value="<?php echo esc_attr($g['date']); ?>" readonly tabindex="-1"><svg viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div></div>
       <div class="f"><label>अपनी पाली चुनें <em>*</em></label><div class="shf"><?php foreach ($g['shifts'] as $k => $v) echo '<label><input type="radio" name="shift" value="' . $k . '"> ' . esc_html($v) . '</label>'; ?></div></div>
       <div class="f"><label class="ck"><input type="checkbox" name="matched" value="1"><span><b>हाँ,</b> मैंने <b>UPSSSC ALERT की उत्तर-कुंजी</b> से अपने उत्तर मिला लिए हैं।</span></label></div>
@@ -178,7 +180,7 @@ document.querySelectorAll('#tb button').forEach(function(b){b.onclick=function()
 <script>
 (function(){var C=<?php echo wp_json_encode($cfg); ?>,TG=<?php echo wp_json_encode($tg); ?>;
 var $=function(s,r){return (r||document).querySelector(s)};
-function res(r){var sh=C.shifts[r.shift]||'';$('#fc').innerHTML='<div class="ty"><div class="tk"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7.5"/></svg></div><h2>Thank you for participating in our survey</h2><p class="sub">'+esc(r.name)+' · '+sh+' · 03.12.2026</p>'
+function res(r){var sh=C.shifts[r.shift]||'';$('#fc').innerHTML='<div class="ty"><div class="tk"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7.5"/></svg></div><h2>Thank you for participating in our survey</h2><p class="sub">'+esc(r.name)+(r.district?' · '+esc(r.district):'')+' · '+sh+' · 03.12.2026</p>'
  +'<div class="big"><small>आपके अनुमानित अंक (approx.)</small><b class="num">'+r.score+' <span>/ '+(C.nq*C.mp)+'</span></b></div>'
  +'<div class="mini"><div><small>प्रयास</small><b class="num">'+r.att+'</b></div><div><small>सही</small><b class="num" style="color:var(--gr)">'+r.c+'</b></div><div><small>गलत</small><b class="num" style="color:var(--rd)">'+r.w+'</b></div></div>'
  +'<div class="rk">'+sh+' में अब तक भरे गए <b class="num">'+r.tot+'</b> फ़ॉर्म में आपकी अनुमानित रैंक : <b class="num">'+r.rank+'</b><br><small>दोनों पालियों में : '+r.rall+' / '+r.all+' · जैसे-जैसे फ़ॉर्म आएँगे, रैंक बदल सकती है</small></div>'
@@ -198,13 +200,13 @@ $('#mok').onclick=function(){$('#mo').classList.remove('on')};$('#mo').onclick=f
 function fail(m){er.textContent=m;er.classList.add('on');er.scrollIntoView({behavior:'smooth',block:'center'})}
 f.addEventListener('submit',function(e){e.preventDefault();er.classList.remove('on');
  var nm=f.elements['name'].value.trim(),sh=(f.querySelector('[name=shift]:checked')||{}).value,a=n(A),c=n(Cc),w=n(W);
- if(nm.length<2)return fail('कृपया अपना नाम भरें।');if(!sh)return fail('कृपया अपनी पाली चुनें।');
+ if(nm.length<2)return fail('कृपया अपना नाम भरें।');var ds=f.district.value;if(!ds)return fail('कृपया अपना जनपद चुनें।');if(!sh)return fail('कृपया अपनी पाली चुनें।');
  if(!f.matched.checked)return fail('कृपया पुष्टि करें कि आपने UPSSSC ALERT की उत्तर-कुंजी से अपने उत्तर मिला लिए हैं।');
  if(a===null||a<1||a>C.nq)return fail('कुल प्रयास 1 से '+C.nq+' के बीच भरें।');if(c===null||w===null)return fail('सही और गलत, दोनों संख्याएँ भरें (न हो तो 0 भरें)।');
  if(c+w!==a)return fail('सही ('+c+') + गलत ('+w+') = '+(c+w)+', जबकि कुल प्रयास '+a+' भरा है — दोनों बराबर होने चाहिए।');
  if(!confirm('फ़ॉर्म केवल एक बार भरा जा सकता है।\n\n'+C.shifts[sh]+' · प्रयास '+a+' · सही '+c+' · गलत '+w+'\n\nक्या ये जानकारी सही है?'))return;
  var b=$('#sb');b.disabled=true;b.textContent='सबमिट हो रहा है…';
- fetch(C.rest+'submit',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-WP-Nonce':C.nonce},body:JSON.stringify({name:nm,shift:+sh,att:a,c:c,w:w,matched:1})})
+ fetch(C.rest+'submit',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-WP-Nonce':C.nonce},body:JSON.stringify({name:nm,district:ds,shift:+sh,att:a,c:c,w:w,matched:1})})
  .then(function(x){return x.json().then(function(j){return[x.ok,j]})}).then(function(p){if(p[1]&&p[1].ok){res(p[1].r);scrollTo({top:0,behavior:'smooth'})}else{b.disabled=false;b.textContent='फ़ॉर्म सबमिट करें';fail((p[1]&&p[1].msg)||'कुछ गड़बड़ हुई, दोबारा कोशिश करें।')}})
  .catch(function(){b.disabled=false;b.textContent='फ़ॉर्म सबमिट करें';fail('इंटरनेट की दिक्कत — दोबारा कोशिश करें।')})});
 })();
