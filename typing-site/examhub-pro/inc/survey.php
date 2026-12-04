@@ -62,12 +62,11 @@ add_action('rest_api_init', function () {
         if (mb_strlen($name) < 2) $err = 'कृपया अपना नाम भरें।';
         elseif (!in_array($dist, $g['districts'], true)) $err = 'कृपया अपना जनपद चुनें।';
         elseif (!isset($g['shifts'][$s])) $err = 'कृपया अपनी पाली चुनें।';
-        elseif (empty($q['matched'])) $err = 'पहले उत्तर-कुंजी से उत्तर मिलाने की पुष्टि करें।';
         elseif ($a < 1 || $a > $g['nq']) $err = 'कुल प्रयास 1 से ' . $g['nq'] . ' के बीच होने चाहिए।';
         elseif ($c < 0 || $w < 0 || $c + $w !== $a) $err = 'सही + गलत, कुल प्रयास के बराबर होने चाहिए।';
         if ($err) return new WP_REST_Response(['ok' => false, 'msg' => $err], 400);
         $ok = $wpdb->insert(eh_sv_table(), ['uid' => $u->ID, 'name' => mb_substr($name, 0, 80), 'email' => $u->user_email, 'shift' => $s, 'district' => $dist, 'att' => $a, 'cor' => $c, 'wro' => $w,
-            'score' => eh_sv_score($c, $w), 'matched' => 1, 'created' => time()]);
+            'score' => eh_sv_score($c, $w), 'matched' => empty($q['matched']) ? 0 : 1, 'created' => time()]);
         if (!$ok) { if ($m = eh_sv_mine($u->ID)) return ['ok' => true, 'dup' => true, 'r' => eh_sv_out($m)]; return new WP_REST_Response(['ok' => false, 'msg' => 'सेव नहीं हो पाया, दोबारा कोशिश करें।'], 500); }
         return ['ok' => true, 'r' => eh_sv_out(eh_sv_mine($u->ID))];
     }]);

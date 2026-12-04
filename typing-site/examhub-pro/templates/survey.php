@@ -137,10 +137,10 @@ document.querySelectorAll('#tb button').forEach(function(b){b.onclick=function()
 </script>
 <?php else: ?>
 <main class="wrap">
-  <div class="card">
+  <?php if (!$mine): ?><div class="card" id="kc">
     <div class="sh"><b>📥 UPSSSC ALERT की उत्तर-कुंजी</b></div>
     <div class="keys"><?php echo $kbtn(1, $k1) . $kbtn(2, $k2, 'b2'); ?></div>
-  </div>
+  </div><?php endif; ?>
 
   <div class="card" id="fc">
   <?php if ($mine): ?>
@@ -180,12 +180,8 @@ document.querySelectorAll('#tb button').forEach(function(b){b.onclick=function()
 <script>
 (function(){var C=<?php echo wp_json_encode($cfg); ?>,TG=<?php echo wp_json_encode($tg); ?>;
 var $=function(s,r){return (r||document).querySelector(s)};
-function res(r){var sh=C.shifts[r.shift]||'';$('#fc').innerHTML='<div class="ty"><div class="tk"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7.5"/></svg></div><h2>Thank you for participating in our survey</h2><p class="sub">'+esc(r.name)+(r.district?' · '+esc(r.district):'')+' · '+sh+' · 03.12.2026</p>'
- +'<div class="big"><small>आपके अनुमानित अंक (approx.)</small><b class="num">'+r.score+' <span>/ '+(C.nq*C.mp)+'</span></b></div>'
- +'<div class="mini"><div><small>प्रयास</small><b class="num">'+r.att+'</b></div><div><small>सही</small><b class="num" style="color:var(--gr)">'+r.c+'</b></div><div><small>गलत</small><b class="num" style="color:var(--rd)">'+r.w+'</b></div></div>'
- +'<div class="rk">'+sh+' में अब तक भरे गए <b class="num">'+r.tot+'</b> फ़ॉर्म में आपकी अनुमानित रैंक : <b class="num">'+r.rank+'</b><br><small>दोनों पालियों में : '+r.rall+' / '+r.all+' · जैसे-जैसे फ़ॉर्म आएँगे, रैंक बदल सकती है</small></div>'
- +'<a class="tgb" href="'+TG+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M21.9 4.6 18.7 19.7c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.5 1.8 12c-1-.3-1-1 .2-1.5l18.4-7.1c.9-.3 1.6.2 1.5 1.2z"/></svg>हमारे Telegram ग्रुप से जुड़ें</a>'
- +'<p class="note">अंक आपके भरे गए सही/गलत के आधार पर (सही × '+C.mp+' − गलत × '+C.mn+') निकाले गए हैं — यह केवल अनुमान है।</p></div>'}
+function res(r){var k=document.getElementById('kc');if(k)k.remove();$('#fc').innerHTML='<div class="ty"><div class="tk"><svg viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7.5"/></svg></div><h2>Thank you for participating in our survey</h2><p class="sub">आपका फ़ॉर्म सफलतापूर्वक जमा हो गया है।</p>'
+ +'<a class="tgb" href="'+TG+'" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M21.9 4.6 18.7 19.7c-.2 1-.9 1.3-1.7.8l-4.8-3.5-2.3 2.2c-.3.3-.5.5-1 .5l.3-4.9 8.9-8c.4-.3-.1-.5-.6-.2L6.5 13.5 1.8 12c-1-.3-1-1 .2-1.5l18.4-7.1c.9-.3 1.6.2 1.5 1.2z"/></svg>हमारे Telegram ग्रुप से जुड़ें</a></div>'}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 if(C.mine){res(C.mine);return}
 var f=$('#sf');if(!f)return;var A=f.att,Cc=f.c,W=f.w,er=$('#er');
@@ -201,12 +197,12 @@ function fail(m){er.textContent=m;er.classList.add('on');er.scrollIntoView({beha
 f.addEventListener('submit',function(e){e.preventDefault();er.classList.remove('on');
  var nm=f.elements['name'].value.trim(),sh=(f.querySelector('[name=shift]:checked')||{}).value,a=n(A),c=n(Cc),w=n(W);
  if(nm.length<2)return fail('कृपया अपना नाम भरें।');var ds=f.district.value;if(!ds)return fail('कृपया अपना जनपद चुनें।');if(!sh)return fail('कृपया अपनी पाली चुनें।');
- if(!f.matched.checked)return fail('कृपया पुष्टि करें कि आपने UPSSSC ALERT की उत्तर-कुंजी से अपने उत्तर मिला लिए हैं।');
+ 
  if(a===null||a<1||a>C.nq)return fail('कुल प्रयास 1 से '+C.nq+' के बीच भरें।');if(c===null||w===null)return fail('सही और गलत, दोनों संख्याएँ भरें (न हो तो 0 भरें)।');
  if(c+w!==a)return fail('सही ('+c+') + गलत ('+w+') = '+(c+w)+', जबकि कुल प्रयास '+a+' भरा है — दोनों बराबर होने चाहिए।');
  if(!confirm('फ़ॉर्म केवल एक बार भरा जा सकता है।\n\n'+C.shifts[sh]+' · प्रयास '+a+' · सही '+c+' · गलत '+w+'\n\nक्या ये जानकारी सही है?'))return;
  var b=$('#sb');b.disabled=true;b.textContent='सबमिट हो रहा है…';
- fetch(C.rest+'submit',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-WP-Nonce':C.nonce},body:JSON.stringify({name:nm,district:ds,shift:+sh,att:a,c:c,w:w,matched:1})})
+ fetch(C.rest+'submit',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-WP-Nonce':C.nonce},body:JSON.stringify({name:nm,district:ds,shift:+sh,att:a,c:c,w:w,matched:f.matched.checked?1:0})})
  .then(function(x){return x.json().then(function(j){return[x.ok,j]})}).then(function(p){if(p[1]&&p[1].ok){res(p[1].r);scrollTo({top:0,behavior:'smooth'})}else{b.disabled=false;b.textContent='फ़ॉर्म सबमिट करें';fail((p[1]&&p[1].msg)||'कुछ गड़बड़ हुई, दोबारा कोशिश करें।')}})
  .catch(function(){b.disabled=false;b.textContent='फ़ॉर्म सबमिट करें';fail('इंटरनेट की दिक्कत — दोबारा कोशिश करें।')})});
 })();
