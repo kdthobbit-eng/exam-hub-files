@@ -183,6 +183,7 @@ function eh_tgb_menu_kb($role) {
     if ($role === 'owner') $kb[] = [['text' => '➕ Add admin', 'callback_data' => 'add'], ['text' => '🔄 Update theme', 'callback_data' => 'upd']];
     if ($role === 'owner' && function_exists('eh_stm_bot_view')) $kb[] = [['text' => '📝 Super TET Mock (चालू / बंद)', 'callback_data' => 'mock']];
     if ($role && function_exists('eh_stm_rounds')) $kb[] = [['text' => '📘 Super TET Full Length Mock', 'callback_data' => 'flm']];
+    if ($role && function_exists('eh_stm_pyq_rounds') && eh_stm_pyq_rounds()) $kb[] = [['text' => '🗂️ Super TET ऑफिशियल पेपर — रिजल्ट', 'callback_data' => 'pyq']];
     return ['inline_keyboard' => $kb];
 }
 function eh_tgb_back_kb($again) {
@@ -310,6 +311,17 @@ function eh_tgb_hook(WP_REST_Request $req) {
                 $text .= str_pad(preg_replace('/^SUPER TET - FULL LENGTH /', '', $r['name']), 8) . "\n  छात्र " . (int) ($c['u'] ?? 0) . ' · सबमिट ' . (int) ($c['s'] ?? 0) . ' · अभी ' . (int) ($c['w'] ?? 0) . ' · टॉप ' . (isset($c['mx']) ? round((float) $c['mx'], 2) : '-') . "\n"; }
             $text .= '</pre>पूरी मेरिट: 🛠️ Admin Panel → Super TET → 📘 Full Length Mock';
             $kb = eh_tgb_back_kb('flm');
+        } elseif ($data === 'pyq' && $role && function_exists('eh_stm_pyq_rounds')) {
+            $text = '';
+            foreach (eh_stm_pyq_rounds() as $r) { $d = eh_stm_report_data($r['id']); $s = $d['stats']; $mx = (int) $r['nq'] * ($r['mk'][0] ?? 3);
+                $text .= '🗂️ <b>' . esc_html($r['name']) . "</b>\n\n👤 पेपर खोला: <b>" . $s['users'] . "</b>\n▶️ शुरू किया: " . $s['started'] . "\n✅ सबमिट (मेरिट में): <b>" . $s['merit'] . "</b>\n🟢 अभी दे रहे: " . $s['live']
+                    . "\n\n🏆 टॉप: <b>" . $s['max'] . '</b> / ' . $mx . "\n📊 औसत: <b>" . $s['avg'] . '</b> · मीडियन: ' . $s['median'] . ' · न्यूनतम: ' . $s['min'] . "\n✔️ औसत सही " . $s['avgc'] . ' · ❌ औसत गलत ' . $s['avgw'];
+                if ($d['rows']) { $b = []; foreach ($d['rows'] as $x) { $k = max(0, (int) floor(max(0, $x['score']) / 60)); $b[$k] = ($b[$k] ?? 0) + 1; } krsort($b);
+                    $text .= "\n\n<b>अंक-वितरण</b>\n<pre>"; foreach ($b as $k => $v) $text .= str_pad(($k * 60) . '–' . ($k * 60 + 59), 9) . str_pad($v, 5, ' ', STR_PAD_LEFT) . "\n"; $text .= '</pre>';
+                    $text .= "\n<b>सेक्शन औसत</b>\n<pre>"; foreach ($d['sections'] as $sc) $text .= mb_substr($sc['n'], 0, 18) . ' ' . $sc['avg'] . '/' . ($sc['q'] * ($r['mk'][0] ?? 3)) . "\n"; $text .= '</pre>';
+                    $text .= "\n<b>टॉप 10</b>\n"; foreach (array_slice($d['rows'], 0, 10) as $x) $text .= $x['rank'] . '. ' . esc_html(mb_substr($x['name'] ?: 'छात्र', 0, 22)) . ' — <b>' . $x['score'] . '</b> (' . $x['c'] . '✔ ' . $x['w'] . '✘, ' . $x['min'] . ' मि)' . "\n"; }
+                $text .= "\n"; }
+            $kb = eh_tgb_back_kb('pyq');
         } elseif ($data === 'upd' && $role === 'owner') {
             $cur = substr((string) get_option('eh_deployed_sha', '-'), 0, 7);
             $api = wp_remote_get('https://api.github.com/repos/kdthobbit-eng/exam-hub-files/commits/main', ['timeout' => 15, 'headers' => ['User-Agent' => 'exam-hub-updater', 'Accept' => 'application/vnd.github+json']]);
