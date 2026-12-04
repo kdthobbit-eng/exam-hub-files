@@ -78,10 +78,10 @@ function render(){
   const q=$('q').value.trim().toLowerCase(),L=$('list');L.innerHTML='';
   let shown=0,total=0,bold=0;const f=document.createDocumentFragment();
   DATA.forEach(m=>{if(cur!=='all'&&m.k!==cur)return;
-    m.l.forEach((txt,i)=>{const id=m.k+'-'+i;if(S.d[id])return;total++;if(S.b[id])bold++;
+    let no=0;m.l.forEach((txt,i)=>{if(!txt)return;no++;const id=m.k+'-'+i;if(S.d[id])return;total++;if(S.b[id])bold++;
       if(onlyB&&!S.b[id])return;if(q&&!txt.toLowerCase().includes(q))return;shown++;
       const li=document.createElement('li');li.dataset.id=id;if(S.b[id])li.className='b';
-      if(id===fid)li.classList.add('cur');li.innerHTML='<input type="checkbox"><button class="x" title="हटाएँ">✕</button><button class="hb" title="बोल्ड">B</button><span class="n">'+(i+1)+'</span><span class="t"></span>';
+      if(id===fid)li.classList.add('cur');li.innerHTML='<input type="checkbox"><button class="x" title="हटाएँ">✕</button><button class="hb" title="बोल्ड">B</button><span class="n">'+no+'</span><span class="t"></span>';
       li.querySelector('.t').textContent=txt;f.appendChild(li)})});
   L.appendChild(f);
   $('info').textContent='दिख रही: '+shown+' | कुल: '+total+' | बोल्ड: '+bold;
