@@ -96,6 +96,31 @@ add_action('rest_api_init', function () {
             "\nमेरिट में: <b>{$s['merit']}</b> · औसत: {$s['avg']} · टॉप: {$s['max']}/360\n" . wp_date('d M Y, h:i A') . "\n\nUPSSSC ALERT · xlstudy.in";
         return ['ok' => eh_tgapp_send_doc($u['id'], $nm, $csv, $cap)];
     }]);
+    register_rest_route('eh/v1', '/tgapp/survey', ['methods' => 'GET', 'permission_callback' => $ok, 'callback' => function () {
+        if (!function_exists('eh_sv_admin_data')) return ['none' => 1];
+        $d = eh_sv_admin_data(); $d['shifts'] = eh_sv_cfg()['shifts']; $d['now'] = time();
+        global $wpdb; $t = eh_sv_table(); $off = (int) (get_option('gmt_offset') * 3600); $mid = strtotime(wp_date('Y-m-d') . ' 00:00:00') ?: 0;
+        $d['today'] = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE created >= %d", $mid));
+        $d['hour'] = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE created >= %d", time() - 3600));
+        return $d;
+    }]);
+    register_rest_route('eh/v1', '/tgapp/svsend', ['methods' => 'POST', 'permission_callback' => $ok, 'callback' => function (WP_REST_Request $q) {
+        $u = eh_tgapp_user(); $p = $q->get_json_params() ?: []; $mask = !empty($p['masked']);
+        $d = eh_sv_admin_data(); $g = eh_sv_cfg();
+        $out = fopen('php://temp', 'r+'); fwrite($out, "\xEF\xBB\xBF");
+        $h = ['रैंक', 'पाली रैंक', 'नाम']; if (!$mask) $h[] = 'ईमेल';
+        fputcsv($out, array_merge($h, ['जनपद', 'पाली', 'प्रयास', 'सही', 'गलत', 'अंक (360)', 'समय']));
+        foreach ($d['rows'] as $x) { $l = [$x['rank'], $x['srank'], $x['name']]; if (!$mask) $l[] = $x['email'];
+            fputcsv($out, array_merge($l, [$x['district'], $g['shifts'][$x['shift']] ?? '', $x['att'], $x['c'], $x['w'], $x['score'], wp_date('d-m-Y H:i', $x['at'])])); }
+        rewind($out); $csv = stream_get_contents($out); fclose($out);
+        $cap = '📋 <b>UP Super TET 2026 — सर्वे</b>' . "
+" . ($mask ? 'Masked (ईमेल छिपे)' : 'Unmasked (ईमेल सहित)') . "
+कुल फ़ॉर्म: <b>" . (int) $d['all']['n'] . '</b>' . (!empty($d['all']['n']) ? ' · औसत ' . $d['all']['avg'] . ' · टॉप ' . $d['all']['max'] . '/360' : '') . "
+" . wp_date('d M Y, h:i A') . "
+
+UPSSSC ALERT · xlstudy.in";
+        return ['ok' => eh_tgapp_send_doc($u['id'], 'SuperTET-Survey' . ($mask ? '-masked' : '') . '-' . wp_date('d-M-H.i') . '.csv', $csv, $cap)];
+    }]);
 });
 
 /* The Mini App page itself. */
@@ -154,7 +179,7 @@ input[type=search]{width:100%;border:1.5px solid #d6deea;border-radius:12px;padd
 <div class="wrap" id="app"><div class="msg">लोड हो रहा है…</div></div>
 <script>
 (function(){var T=window.Telegram&&Telegram.WebApp;if(T){T.ready();T.expand();try{T.setHeaderColor('#071534')}catch(e){}}
-var REST=<?php echo wp_json_encode($rest); ?>,SITE=<?php echo wp_json_encode($site); ?>,INIT=T?T.initData:'',D=null,RID='',TAB='merit',Q='',OPEN=-1;
+var REST=<?php echo wp_json_encode($rest); ?>,SITE=<?php echo wp_json_encode($site); ?>,INIT=T?T.initData:'',D=null,RID='',TAB='merit',Q='',OPEN=-1,MODE='mock',SURL=<?php echo wp_json_encode(home_url('/survey/?admin=1')); ?>;
 function $(i){return document.getElementById(i)}function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
 function api(p,body){return fetch(REST+p,{method:body?'POST':'GET',headers:Object.assign({'X-TG-Init':INIT},body?{'Content-Type':'application/json'}:{}),body:body?JSON.stringify(body):undefined}).then(function(r){return r.json().then(function(j){if(!r.ok)throw j;return j})})}
 var MO=['जन','फ़र','मार्च','अप्रै','मई','जून','जुला','अग','सित','अक्टू','नवं','दिसं'];function dt(t){var d=new Date(t*1000);return d.getDate()+' '+MO[d.getMonth()]}
@@ -174,15 +199,15 @@ var msg=x.name+' (रैंक '+x.rank+', '+x.score+' अंक) को मे�
 function close(){OPEN=-1;var m=$('md');if(m)m.remove();if(T&&T.BackButton){T.BackButton.hide();T.BackButton.offClick(close)}}
 function draw(){var d=D,s=d.stats,now=d.now,live=now>=d.round.start&&now<d.round.end;var ser=d.round.series||'stet',SN={stet:'Super TET',tgt:'UP TGT',pgt:'UP PGT'};$('who').textContent='नमस्ते '+(d.me||'')+' · '+SN[ser]+' Mock'+(d.round.sub?' · '+d.round.sub:'');
 var first=function(sr){var l=d.rounds.filter(function(r){return (r.series||'stet')===sr});if(sr==='stet')return d.cur;var x=l.filter(function(r){return r.ready})[0]||l[0];return x?x.id:''};
-var h='<div class="sr">'+['stet','tgt','pgt'].map(function(sr){return '<button class="'+(sr===ser?'on':'')+'" data-s="'+sr+'">'+SN[sr]+'</button>'}).join('')+'</div>';
+var h=srH(ser);
 if(ser==='stet')h+=d.rounds.filter(function(r){return (r.series||'stet')==='stet'&&r.kind!=='practice'}).map(function(r,i){var lv=now>=r.start&&now<r.end,past=now>=r.end;return '<button class="'+(r.id===d.round.id?'on':'')+'" data-r="'+r.id+'"><b>मॉक '+(i+1)+'</b> · '+dt(r.start)+'<small>'+(lv?'🟢 लाइव':past?'समाप्त':'आगामी')+'</small></button>'}).join('');
 if(ser==='stet'){var fl=d.rounds.filter(function(r){return (r.series||'stet')==='stet'&&r.kind==='practice'});if(fl.length)h+='<select id="rsel"><option value="">📘 Full Length Mock चुनें ('+fl.length+')</option>'+fl.map(function(r){return '<option value="'+r.id+'"'+(r.id===d.round.id?' selected':'')+'>'+esc(String(r.name).replace(/^SUPER TET - /,''))+'</option>'}).join('')+'</select>'}
 else h+='<select id="rsel">'+d.rounds.filter(function(r){return r.series===ser}).map(function(r){return '<option value="'+r.id+'"'+(r.id===d.round.id?' selected':'')+'>'+esc(r.sub)+(r.kind==='sec'?' (सेक्शनल)':'')+(r.ready?' — लाइव':' — Coming Soon')+'</option>'}).join('')+'</select>';
 $('rs').innerHTML=h;
 [].forEach.call($('rs').querySelectorAll('[data-r]'),function(b){b.onclick=function(){RID=b.dataset.r;TAB='merit';load()}});
-[].forEach.call($('rs').querySelectorAll('[data-s]'),function(b){b.onclick=function(){var x=first(b.dataset.s);if(x){RID=x;TAB='merit';load()}}});
+[].forEach.call($('rs').querySelectorAll('[data-s]'),function(b){b.onclick=function(){if(b.dataset.s==='svy'){MODE='svy';loadS();return}MODE='mock';var x=first(b.dataset.s);if(x){RID=x;TAB='merit';load()}}});
 if($('rsel'))$('rsel').onchange=function(){if(!this.value)return;RID=this.value;TAB='merit';load()};
-$('st').hidden=false;$('stt').textContent=live?'लाइव — रात '+new Date(d.round.end*1000).toLocaleTimeString('hi-IN',{hour:'numeric',minute:'2-digit'})+' तक खुला':(now<d.round.start?'अभी शुरू नहीं हुआ':'मॉक समाप्त — अंतिम परिणाम');$('st').querySelector('i').style.background=live?'#22c55e':'#94a3b8';
+$('st').hidden=false;$('st').style.display='';$('stt').textContent=live?'लाइव — रात '+new Date(d.round.end*1000).toLocaleTimeString('hi-IN',{hour:'numeric',minute:'2-digit'})+' तक खुला':(now<d.round.start?'अभी शुरू नहीं हुआ':'मॉक समाप्त — अंतिम परिणाम');$('st').querySelector('i').style.background=live?'#22c55e':'#94a3b8';
 var sum=live?'अभी <b>'+s.live+'</b> लोग पेपर दे रहे हैं, <b>'+s.merit+'</b> ने सबमिट कर दिया है। अब तक का टॉप स्कोर <b>'+s.max+'</b> और औसत <b>'+s.avg+'</b> अंक है।':(s.merit?'कुल <b>'+s.merit+'</b> उम्मीदवार मेरिट में रहे। टॉप स्कोर <b>'+s.max+'</b>, औसत <b>'+s.avg+'</b> अंक।':'अभी कोई सबमिशन नहीं है।');
 var g=d.signups,h='<div class="sum">📌 '+sum+'</div>'+(g?'<div class="su"><b>👤 वेबसाइट साइन-अप</b><div><span><b>'+g.total+'</b>कुल</span><span><b>'+g.today+'</b>आज</span><span><b>'+g.week+'</b>7 दिन</span><span><b>'+g.mock+'</b>इस मॉक से</span></div></div>':'')+'<div class="k"><div><b>'+s.users+'</b><span>पेज खोला</span><em>लॉग-इन करके मॉक पेज देखा</em></div><div class="g"><b>'+s.live+'</b><span>अभी दे रहे</span><em>पिछले 2 मिनट में सक्रिय</em></div><div><b>'+s.merit+'</b><span>मेरिट में</span><em>पहला प्रयास सबमिट</em></div>'+
 '<div><b>'+s.max+'</b><span>टॉप स्कोर</span><em>360 में से</em></div><div><b>'+s.avg+'</b><span>औसत अंक</span><em>मेरिट वालों का</em></div><div class="o"><b>'+s.attempts+'</b><span>कुल प्रयास</span><em>दोबारा वाले मिलाकर</em></div></div>';
@@ -204,11 +229,37 @@ var t1=$('top10');if(t1)t1.onclick=function(){t1.disabled=true;$('tn').textConte
 [].forEach.call(document.querySelectorAll('[data-m]'),function(b){b.onclick=function(){b.disabled=true;$('sn').textContent='भेज रहे हैं…';api('send',{round:RID,masked:b.dataset.m==='1',top:+$('top').value}).then(function(j){$('sn').textContent=j.ok?'✅ भेज दी — बॉट चैट देखें।':'❌ नहीं भेज पाए, दोबारा कोशिश करें।';if(j.ok&&T&&T.HapticFeedback)T.HapticFeedback.notificationOccurred('success')}).catch(function(){$('sn').textContent='❌ नहीं भेज पाए।'}).then(function(){b.disabled=false})}});
 [].forEach.call(document.querySelectorAll('[data-undo]'),function(b){b.onclick=function(){b.disabled=true;api('remove',{round:RID,uid:+b.dataset.undo,undo:1}).then(function(){load()})}});
 var w2=$('web');if(w2)w2.onclick=function(){if(T)T.openLink(SITE);else location.href=SITE}}
+function srH(on){var SN={stet:'Super TET',tgt:'UP TGT',pgt:'UP PGT',svy:'📋 सर्वे'};return '<div class="sr">'+['stet','tgt','pgt','svy'].map(function(sr){return '<button class="'+(sr===on?'on':'')+'" data-s="'+sr+'">'+SN[sr]+'</button>'}).join('')+'</div>'}
+var SV=null,SVS='0',SVT='sum';
+function loadS(){api('survey').then(function(d){SV=d;drawS()}).catch(function(){$('app').innerHTML='<div class="msg">सर्वे लोड नहीं हुआ — दोबारा खोलें।</div>'})}
+function drawS(){var d=SV;$('who').textContent='Super TET सर्वे — कैंडिडेट रिस्पॉन्स';$('rs').innerHTML=srH('svy');$('st').style.display='none';
+[].forEach.call($('rs').querySelectorAll('[data-s]'),function(b){b.onclick=function(){if(b.dataset.s==='svy'){loadS();return}MODE='mock';TAB='merit';RID=b.dataset.s==='stet'?'':'';if(b.dataset.s==='stet'){load()}else{MODE='mock';api('report').then(function(x){D=x;var l=x.rounds.filter(function(r){return r.series===b.dataset.s}),y=l.filter(function(r){return r.ready})[0]||l[0];if(y){RID=y.id;load()}else{RID=x.round.id;draw()}})}}});
+if(d.none){$('app').innerHTML='<div class="msg">सर्वे अभी चालू नहीं है।</div>';return}
+var S=SVS==='0'?d.all:(d.shift[SVS]||{n:0}),n=d.all.n||0;
+var h='<div class="sum">📋 अब तक <b>'+n+'</b> लोगों ने सर्वे फ़ॉर्म भरा — '+Object.keys(d.shifts).map(function(k){return d.shifts[k]+' <b>'+((d.shift[k]||{}).n||0)+'</b>'}).join(' · ')+'<br><span class="u">आज '+d.today+' · पिछले 1 घंटे में '+d.hour+'</span></div>';
+h+='<div class="tb">'+[['0','दोनों पाली']].concat(Object.keys(d.shifts).map(function(k){return [k,d.shifts[k]]})).map(function(p){return '<button data-sv="'+p[0]+'" class="'+(SVS===p[0]?'on':'')+'">'+p[1]+'</button>'}).join('')+'</div>';
+if(!S.n){h+='<div class="card"><div class="msg">इस पाली का अभी कोई फ़ॉर्म नहीं आया।</div></div>'}
+else{h+='<div class="k"><div><b>'+S.n+'</b><span>फ़ॉर्म</span></div><div><b>'+S.avg+'</b><span>औसत अंक</span><em>360 में से</em></div><div><b>'+S.med+'</b><span>मीडियन</span></div><div class="g"><b>'+S.max+'</b><span>टॉप</span></div><div class="o"><b>'+S.min+'</b><span>न्यूनतम</span></div><div><b>'+S.att+'</b><span>औसत प्रयास</span><em>सही '+S.c+' · गलत '+S.w+'</em></div></div>';
+h+='<div class="tb"><button data-st="sum" class="'+(SVT==='sum'?'on':'')+'">📊 अंक</button><button data-st="mer" class="'+(SVT==='mer'?'on':'')+'">🏆 मेरिट</button><button data-st="dis" class="'+(SVT==='dis'?'on':'')+'">📍 जनपद</button><button data-st="rep" class="'+(SVT==='rep'?'on':'')+'">⬇ फ़ाइल</button></div>';
+if(SVT==='sum'){var mx=0,ks=Object.keys(S.dist).sort(function(a,b){return b-a});ks.forEach(function(k){mx=Math.max(mx,S.dist[k])});
+h+='<div class="card"><b>कितने लोग इतने अंक से ऊपर</b>'+Object.keys(S.cut).sort(function(a,b){return b-a}).map(function(k){var v=S.cut[k];return '<div class="sec"><div class="l"><span>'+k+'+ अंक</span><b>'+v+' ('+Math.round(v*1000/S.n)/10+'%)</b></div><div class="bar"><i style="width:'+(v*100/S.n)+'%"></i></div></div>'}).join('')+'</div>';
+h+='<div class="card"><b>अंक-वितरण</b>'+ks.map(function(k){var v=S.dist[k];return '<div class="sec"><div class="l"><span>'+k+'–'+(+k+29)+'</span><b>'+v+'</b></div><div class="bar"><i style="width:'+(v*100/mx)+'%;background:linear-gradient(90deg,#1d4ed8,#60a5fa)"></i></div></div>'}).join('')+'</div>'}
+else if(SVT==='mer'){var rows=d.rows.filter(function(x){return (SVS==='0'||String(x.shift)===SVS)&&(!Q||(x.name+' '+x.email+' '+x.district).toLowerCase().indexOf(Q)>=0)});
+h+='<div class="card"><input type="search" id="q" placeholder="नाम, ईमेल या जनपद खोजें" value="'+esc(Q)+'">'+(rows.length?rows.slice(0,200).map(function(x){var r=SVS==='0'?x.rank:x.srank;return '<div class="row r'+r+'"><div class="rk">'+r+'</div><div class="nm"><b>'+esc(x.name)+'</b><small>'+esc(x.district||'—')+' · '+esc(d.shifts[x.shift]||'')+' · '+esc(x.email)+'</small></div><div class="sc"><b>'+x.score+'</b><small>'+x.c+'✓ '+x.w+'✗ · '+x.att+' प्रयास</small></div></div>'}).join(''):'<div class="msg">कोई नहीं</div>')+'</div>'+(rows.length>200?'<p class="note">पहले 200 दिखाए गए — पूरी सूची ⬇ फ़ाइल टैब से मँगाएँ।</p>':'')}
+else if(SVT==='dis'){var m={};d.rows.forEach(function(x){if(SVS!=='0'&&String(x.shift)!==SVS)return;var k=x.district||'—';m[k]=m[k]||[];m[k].push(x.score)});var L=Object.keys(m).map(function(k){var a=m[k];return [k,a.length,Math.round(a.reduce(function(p,c){return p+c},0)*10/a.length)/10,Math.max.apply(null,a)]}).sort(function(a,b){return b[1]-a[1]});
+h+='<div class="card"><b>जनपद-वार ('+L.length+' जनपद)</b>'+L.map(function(x){return '<div class="row"><div class="nm"><b>'+esc(x[0])+'</b><small>औसत '+x[2]+' · टॉप '+x[3]+'</small></div><div class="sc"><b>'+x[1]+'</b><small>फ़ॉर्म</small></div></div>'}).join('')+'</div>'}
+else{h+='<div class="card"><b>पूरी सर्वे मेरिट Telegram पर मँगाएँ (CSV — Excel में खुलेगी)</b><button class="btn ln" data-svm="1">🔒 Masked भेजो (ईमेल छिपे)</button><button class="btn" data-svm="0">📋 Unmasked भेजो (ईमेल सहित)</button><p class="note" id="svn">फ़ाइल इसी बॉट चैट में आएगी।</p></div><div class="card"><b>वेबसाइट डैशबोर्ड</b><button class="btn ln" id="svw">🌐 सर्वे Admin Dashboard खोलें</button></div>'}}
+$('app').innerHTML=h;
+[].forEach.call(document.querySelectorAll('[data-sv]'),function(b){b.onclick=function(){SVS=b.dataset.sv;drawS()}});
+[].forEach.call(document.querySelectorAll('[data-st]'),function(b){b.onclick=function(){SVT=b.dataset.st;drawS()}});
+var q=$('q');if(q){q.oninput=function(){Q=q.value.trim().toLowerCase();var p=q.selectionStart;drawS();var n=$('q');n.focus();try{n.setSelectionRange(p,p)}catch(e){}}}
+[].forEach.call(document.querySelectorAll('[data-svm]'),function(b){b.onclick=function(){b.disabled=true;$('svn').textContent='भेज रहे हैं…';api('svsend',{masked:b.dataset.svm==='1'}).then(function(j){$('svn').textContent=j.ok?'✅ भेज दी — बॉट चैट देखें।':'❌ नहीं भेज पाए।'}).catch(function(){$('svn').textContent='❌ नहीं भेज पाए।'}).then(function(){b.disabled=false})}});
+var w=$('svw');if(w)w.onclick=function(){var u=SURL;if(T)T.openLink(u);else location.href=u}}
 function liv(){api('live').then(function(d){if(d.total==null)return;$('lvn').textContent=d.total;
 var c=function(ic,l,v,cl){return '<div class="lvc'+(cl?' '+cl:'')+'"><span>'+ic+'</span><b>'+v+'</b><small>'+l+'</small></div>'};
 $('lvd').innerHTML='<div class="lvg">'+c('📝','पेपर दे रहे',d.exam,'hl')+c('⌨️','टाइपिंग',d.typing)+c('🌐','बाकी पेज',d.browse)+'</div><div class="lvg">'+c('📘','Super TET',d.ex.supertet)+c('🎓','TGT',d.ex.tgt)+c('🏫','PGT',d.ex.pgt)+'</div><div class="lvv"><div class="lvvh">📈 आज की कुल विज़िट</div><div class="lvg">'+c('👥','विज़िटर',d.today.v,'bl')+c('📄','पेज व्यू',d.today.pv,'bl')+c('🔐','लॉगिन यूज़र',d.today.u,'bl')+'</div><p class="lvt">आज पेपर देने वाले: '+d.today.exam+' · कल: '+d.yday.v+' विज़िटर · '+d.yday.pv+' पेज व्यू</p></div><p class="lvt">अपडेट '+d.at+' · हर 20 सेकंड में ताज़ा</p>'}).catch(function(){})}
 $('lvb').onclick=function(){var h=$('lvd').hidden;$('lvd').hidden=!h;$('lva').textContent=h?'▴':'▾'};liv();setInterval(function(){if(!document.hidden)liv()},20000);
-load();setInterval(function(){if(TAB!=='rep'&&OPEN<0&&!document.hidden&&!(document.activeElement&&document.activeElement.id==='q'))load()},20000);
+load();setInterval(function(){if(document.hidden||(document.activeElement&&document.activeElement.id==='q'))return;if(MODE==='svy'){if(SVT!=='rep')loadS();return}if(TAB!=='rep'&&OPEN<0)load()},20000);
 })();
 </script></body></html><?php
     exit;
