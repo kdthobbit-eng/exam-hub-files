@@ -96,7 +96,7 @@ a{color:var(--pr)}button,input{font-family:inherit}
 table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:8px 9px;border-bottom:1px solid #edf1f6;text-align:left;white-space:nowrap}th{background:#f4f7fb;color:#3b4a5c;font-weight:600;position:sticky;top:0}td.s{font:700 14px Poppins;color:var(--pr)}
 .tw{max-height:560px;overflow:auto;border:1px solid #e4ecf6;border-radius:12px}
 .csv{display:inline-flex;align-items:center;gap:6px;background:var(--gr);color:#fff;text-decoration:none;font-weight:600;padding:9px 16px;border-radius:30px}
-.srch{border:1.5px solid var(--ln);border-radius:30px;padding:8px 14px;font-size:14px;min-width:200px}
+.dl{border:0;background:#fdecec;border-radius:8px;padding:4px 8px;cursor:pointer}.srch{border:1.5px solid var(--ln);border-radius:30px;padding:8px 14px;font-size:14px;min-width:200px}
 </style>
 </head>
 <body>
@@ -127,12 +127,13 @@ table{width:100%;border-collapse:collapse;font-size:13.5px}th,td{padding:8px 9px
   <?php endforeach; ?>
   <?php if (!empty($d['dist'])): ?><div class="card"><div class="sh"><b>जनपद-वार</b></div><div class="tw" style="max-height:340px"><table><thead><tr><th>जनपद</th><th>फ़ॉर्म</th><th>औसत अंक</th><th>टॉप</th></tr></thead><tbody><?php foreach ($d['dist'] as $x) echo '<tr><td>' . esc_html($x['d']) . '</td><td class="num">' . $x['n'] . '</td><td class="num">' . $x['avg'] . '</td><td class="s">' . $x['max'] . '</td></tr>'; ?></tbody></table></div></div><?php endif; ?>
   <div class="card"><div class="sh" style="justify-content:space-between;flex-wrap:wrap"><b>मेरिट लिस्ट</b><input class="srch" id="q" placeholder="नाम / ईमेल खोजें"></div>
-  <div class="tw"><table><thead><tr><th>रैंक</th><th>पाली रैंक</th><th>नाम</th><th>ईमेल</th><th>जनपद</th><th>पाली</th><th>प्रयास</th><th>सही</th><th>गलत</th><th>अंक</th><th>समय</th></tr></thead><tbody id="mt">
-  <?php foreach ($d['rows'] as $r) echo '<tr data-s="' . $r['shift'] . '"><td class="num">' . $r['rank'] . '</td><td class="num">' . $r['srank'] . '</td><td>' . esc_html($r['name']) . '</td><td>' . esc_html($r['email']) . '</td><td>' . esc_html($r['district']) . '</td><td>' . esc_html($g['shifts'][$r['shift']]) . '</td><td class="num">' . $r['att'] . '</td><td class="num" style="color:var(--gr)">' . $r['c'] . '</td><td class="num" style="color:var(--rd)">' . $r['w'] . '</td><td class="s">' . $r['score'] . '</td><td>' . esc_html(wp_date('d M, h:i A', $r['at'])) . '</td></tr>'; ?>
+  <div class="tw"><table><thead><tr><th>रैंक</th><th>पाली रैंक</th><th>नाम</th><th>ईमेल</th><th>जनपद</th><th>पाली</th><th>प्रयास</th><th>सही</th><th>गलत</th><th>अंक</th><th>समय</th><th></th></tr></thead><tbody id="mt">
+  <?php foreach ($d['rows'] as $r) echo '<tr data-s="' . $r['shift'] . '"><td class="num">' . $r['rank'] . '</td><td class="num">' . $r['srank'] . '</td><td>' . esc_html($r['name']) . '</td><td>' . esc_html($r['email']) . '</td><td>' . esc_html($r['district']) . '</td><td>' . esc_html($g['shifts'][$r['shift']]) . '</td><td class="num">' . $r['att'] . '</td><td class="num" style="color:var(--gr)">' . $r['c'] . '</td><td class="num" style="color:var(--rd)">' . $r['w'] . '</td><td class="s">' . $r['score'] . '</td><td>' . esc_html(wp_date('d M, h:i A', $r['at'])) . '</td><td><button class="dl" data-id="' . $r['id'] . '" title="हटाएँ">🗑</button></td></tr>'; ?>
   </tbody></table></div></div>
 </main>
 <script>
 (function(){var cur='0',q=document.getElementById('q');function f(){var t=q.value.toLowerCase();document.querySelectorAll('#mt tr').forEach(function(r){r.hidden=!((cur==='0'||r.dataset.s===cur)&&(!t||r.textContent.toLowerCase().indexOf(t)>-1))})}
+document.querySelectorAll('.dl').forEach(function(b){b.onclick=function(){var tr=b.closest('tr');if(!confirm('इस फ़ॉर्म को सर्वे से हटाना है?\n\n'+tr.children[2].textContent+' — '+tr.children[9].textContent+' अंक'))return;b.disabled=true;fetch(<?php echo wp_json_encode(esc_url_raw(rest_url('eh/v1/sv/del'))); ?>,{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json','X-WP-Nonce':<?php echo wp_json_encode(wp_create_nonce('wp_rest')); ?>},body:JSON.stringify({id:+b.dataset.id})}).then(function(r){return r.json()}).then(function(j){if(j.ok)tr.remove();else{b.disabled=false;alert('नहीं हटा')}})}});
 document.querySelectorAll('#tb button').forEach(function(b){b.onclick=function(){cur=b.dataset.s;document.querySelectorAll('#tb button').forEach(function(x){x.classList.toggle('on',x===b)});document.querySelectorAll('.pn').forEach(function(p){p.hidden=p.dataset.s!==cur});f()}});q.oninput=f})();
 </script>
 <?php else: ?>

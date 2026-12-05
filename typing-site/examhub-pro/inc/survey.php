@@ -35,6 +35,19 @@ add_action('init', function () {
     update_option('eh_sv_db', EH_SV_DB, false);
 });
 
+/* removed rows are kept in an option so nothing is lost */
+function eh_sv_delete($id, $by = '') {
+    global $wpdb; $t = eh_sv_table(); $r = $wpdb->get_row($wpdb->prepare("SELECT * FROM $t WHERE id = %d", $id), ARRAY_A); if (!$r) return false;
+    $k = get_option('eh_sv_removed', []); $r['by'] = $by; $r['rm_at'] = time(); $k[] = $r; update_option('eh_sv_removed', $k, false);
+    return (bool) $wpdb->delete($t, ['id' => (int) $id]);
+}
+/* one-time: remove the -23 entry (shift 2) on owner's request, 05-12-2026 */
+add_action('init', function () {
+    if (get_option('eh_sv_fix1') || get_option('eh_sv_db') !== EH_SV_DB) return;
+    global $wpdb; foreach ($wpdb->get_col('SELECT id FROM ' . eh_sv_table() . ' WHERE shift = 2 AND score = -23') as $id) eh_sv_delete((int) $id, 'owner (-23)');
+    update_option('eh_sv_fix1', 1, false);
+}, 20);
+
 /* pretty links */
 add_action('template_redirect', function () {
     $p = trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
@@ -70,6 +83,9 @@ add_action('rest_api_init', function () {
         if (!$ok) { if ($m = eh_sv_mine($u->ID)) return ['ok' => true, 'dup' => true, 'r' => eh_sv_out($m)]; return new WP_REST_Response(['ok' => false, 'msg' => 'सेव नहीं हो पाया, दोबारा कोशिश करें।'], 500); }
         return ['ok' => true, 'r' => eh_sv_out(eh_sv_mine($u->ID))];
     }]);
+    register_rest_route('eh/v1', '/sv/del', ['methods' => 'POST', 'permission_callback' => function () { return current_user_can('manage_options'); }, 'callback' => function (WP_REST_Request $q) {
+        return ['ok' => eh_sv_delete((int) $q['id'], wp_get_current_user()->user_email)];
+    }]);
     register_rest_route('eh/v1', '/sv/admin', ['methods' => 'GET', 'permission_callback' => function () { return current_user_can('manage_options'); }, 'callback' => function () { return eh_sv_admin_data(); }]);
 });
 
@@ -94,7 +110,7 @@ function eh_sv_admin_data() {
     $rk = []; $prev = null; $i = 0; $sr = []; $sp = [];
     foreach ($rows as $r) { $i++; $sc = (int) $r['score']; if ($sc !== $prev) { $rank = $i; $prev = $sc; }
         $s = (int) $r['shift']; $sr[$s] = ($sr[$s] ?? 0) + 1; if (($sp[$s][0] ?? null) !== $sc) $sp[$s] = [$sc, $sr[$s]];
-        $out['rows'][] = ['rank' => $rank, 'srank' => $sp[$s][1], 'name' => $r['name'], 'email' => $r['email'], 'district' => $r['district'], 'shift' => $s, 'att' => (int) $r['att'], 'c' => (int) $r['cor'], 'w' => (int) $r['wro'], 'score' => $sc, 'at' => (int) $r['created']]; }
+        $out['rows'][] = ['id' => (int) $r['id'], 'rank' => $rank, 'srank' => $sp[$s][1], 'name' => $r['name'], 'email' => $r['email'], 'district' => $r['district'], 'shift' => $s, 'att' => (int) $r['att'], 'c' => (int) $r['cor'], 'w' => (int) $r['wro'], 'score' => $sc, 'at' => (int) $r['created']]; }
     return $out;
 }
 
