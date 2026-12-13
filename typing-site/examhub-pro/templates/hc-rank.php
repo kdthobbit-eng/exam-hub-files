@@ -21,7 +21,7 @@ get_header(); ?>
 .hk-hero{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--cream),#fff 92%);border-bottom:1px solid var(--line);padding:clamp(36px,5vw,72px) 0 clamp(40px,5vw,72px)}
 .hk-hero::before{content:"";position:absolute;width:620px;height:620px;right:-180px;top:-260px;border-radius:50%;background:radial-gradient(circle,rgba(232,89,12,.16),rgba(232,89,12,0) 65%);pointer-events:none}
 .hk-hero-in{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(28px,4vw,60px);align-items:start}
-.hk-kick{display:flex;align-items:center;gap:12px;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--saf);margin:0 0 18px}
+.hk-kick{display:flex;align-items:center;gap:12px;font-size:13.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--saf);margin:0 0 18px}
 .hk-kick::before{content:"";width:30px;height:2px;background:currentColor}
 .hk-live{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #f3cdb0;color:var(--br1);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;margin-left:4px}
 .hk-live i{width:8px;height:8px;border-radius:50%;background:var(--saf);animation:hkPulse 1.5s infinite}
@@ -164,7 +164,7 @@ get_header(); ?>
           <li><?php echo $tick; ?>नाम और फ़ोटो सेव नहीं</li>
         </ul>
         <div class="hk-stats">
-          <div><b><?php echo esc_html(number_format_i18n($st['total'])); ?></b><span>शीट जमा हुईं</span></div>
+          <?php if ($st['total'] >= 50): ?><div><b><?php echo esc_html(number_format_i18n($st['total'])); ?></b><span>शीट जमा हुईं</span></div><?php else: ?><div><b>200</b><span>प्रश्नों का पेपर</span></div><?php endif; ?>
           <div><b><?php echo $st['keyed_q'] ? esc_html($st['keyed_q']) : 'जल्द'; ?></b><span><?php echo $st['keyed_q'] ? 'प्रश्नों की key' : 'आंसर की'; ?></span></div>
           <div><b><?php echo esc_html($mark); ?></b><span>अंकन (सही / गलत)</span></div>
         </div>

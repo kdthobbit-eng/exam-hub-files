@@ -400,5 +400,8 @@ body.home{animation:uhfade .6s ease both}
 @media(max-width:900px){.uh-hx-in{grid-template-columns:1fr}.uh-hx-card{transform:none}}
 @media(max-width:560px){.uh-hx-in{border-radius:24px;padding:22px 18px}.uh-hx-card{padding:18px}.uh-hx-score{grid-template-columns:1fr;justify-items:center}.uh-hx-kpi{width:100%}.uh-hx-kpi b,.uh-hx-rk b{font-size:20px}.uh-hx .uh-cta .uh-btn{flex:1 1 100%;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.uh-hx-live i{animation:none}.uh-hx-card{transform:none}}
-/* hero: 4 buttons fit in two neat rows on phones */
-@media(max-width:560px){.uh-hero .uh-cta{display:grid;grid-template-columns:1fr 1fr;gap:10px}.uh-hero .uh-cta .uh-btn{justify-content:center;padding:13px 12px;font-size:15px;gap:8px;text-align:center}}
+/* hero: 4 buttons in two even rows */
+.uh-hero .uh-cta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:560px}
+.uh-hero .uh-cta .uh-btn{justify-content:center;text-align:center}
+@media(max-width:560px){.uh-hero .uh-cta{gap:10px}.uh-hero .uh-cta .uh-btn{padding:13px 10px;font-size:15px;gap:8px}}
+.uh-hx .uh-kick{letter-spacing:.06em}
