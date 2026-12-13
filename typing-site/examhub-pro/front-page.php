@@ -83,25 +83,21 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
 <section class="uh-hx"><div class="wrap">
   <div class="uh-hx-in">
     <div class="uh-hx-txt">
-      <p class="uh-kick">New · Allahabad High Court</p>
-      <h2 class="uh-h2">RO/ARO 2026 <em>answer key</em> and rank checker</h2>
-      <p class="uh-sub">Paste your response sheet link and see your marks, shift rank and percentile in seconds. Free, no login.</p>
-      <ul class="uh-list">
-        <li>Right, wrong and skipped questions</li>
-        <li>Overall, shift, category and post rank</li>
-        <li>Section-wise marks and every question</li>
-      </ul>
-      <div class="uh-cta">
-        <a class="uh-btn" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>">Check your rank<?php echo $arrow; ?></a>
-        <a class="uh-btn line" href="<?php echo esc_url(home_url('/mock-test/?x=ahc')); ?>">AHC test series</a>
+      <div class="uh-hx-top"><span class="uh-hx-kick"><i></i>New · Allahabad High Court</span><span class="uh-hx-live"><i></i>LIVE</span></div>
+      <h2 class="uh-hx-h">RO/ARO 2026 Answer Key &amp; <em>Rank Checker</em></h2>
+      <p class="uh-hx-p">Paste your response sheet link and get your score, shift rank and percentile in seconds.</p>
+      <ul class="uh-hx-pts"><li>Free</li><li>No login</li><li>Shift-wise rank</li><li>Section-wise result</li></ul>
+      <div class="uh-hx-btns">
+        <a class="uh-hx-b1" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>">Check your rank<?php echo $arrow; ?></a>
+        <a class="uh-hx-b2" href="<?php echo esc_url(home_url('/mock-test/?x=ahc')); ?>">AHC test series</a>
       </div>
     </div>
     <a class="uh-hx-card" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>" aria-label="Open the HC RO/ARO rank checker">
-      <span class="uh-hx-top"><span class="uh-hx-live"><i></i>Live</span><span class="uh-hx-eg">Sample result</span></span>
+      <span class="uh-hx-eg">Sample result</span>
       <span class="uh-hx-score">
-        <span class="uh-hx-ring"><span><b>142</b><small>out of 200</small></span></span>
+        <span class="uh-hx-ring"><span><b>142</b><small>/ 200</small></span></span>
         <span class="uh-hx-kpi">
-          <span class="ok"><small>Right</small><b>142</b></span>
+          <span class="ok"><small>Correct</small><b>142</b></span>
           <span class="no"><small>Wrong</small><b>39</b></span>
           <span><small>Skipped</small><b>19</b></span>
         </span>
@@ -109,9 +105,8 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
       <span class="uh-hx-rk">
         <span><small>Shift rank</small><b>#84</b></span>
         <span><small>Percentile</small><b>96.4</b></span>
-        <span><small>Category rank</small><b>#31</b></span>
+        <span><small>Category</small><b>#31</b></span>
       </span>
-      <span class="uh-hx-link"><span class="uh-hx-url">cdn.digialm.com/…/response.html</span><span class="uh-hx-go">Check<?php echo $arrow; ?></span></span>
     </a>
   </div>
 </div></section>

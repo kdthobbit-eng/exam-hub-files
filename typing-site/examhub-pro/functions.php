@@ -269,7 +269,7 @@ function eh_wa_url($text = '') { return 'https://wa.me/' . preg_replace('/\D/', 
 function eh_last_em($s) { $s = esc_html(trim((string) $s)); $p = strrpos($s, ' '); return $p === false ? $s : substr($s, 0, $p) . ' <em>' . substr($s, $p + 1) . '</em>'; }
 function eh_logo() {
     $v = function_exists('get_query_var') ? get_query_var('eh_view') : '';
-    $name = is_front_page() || $v === 'dashboard' ? eh_opt('brand') : ($v === 'mockhub' ? 'MOCK ALERT' : 'TYPING ALERT');
+    $name = is_front_page() || $v === 'dashboard' || get_query_var('eh_hcr') ? eh_opt('brand') : ($v === 'mockhub' ? 'MOCK ALERT' : 'TYPING ALERT');
     return '<span class="eh-logo-mark"><img src="' . esc_url(EH_URI . '/assets/logo-mark.png') . '" alt="" width="64" height="64"></span><span class="eh-logo-txt"><span class="eh-logo-name">' . eh_last_em($name) . '</span>' . (eh_opt('brand_sub') ? '<small>' . esc_html(eh_opt('brand_sub')) . '</small>' : '') . '</span>';
 }
 /* UPSSSC Junior Assistant typing tests go first in every exam list */
