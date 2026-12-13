@@ -1,6 +1,6 @@
 <?php
 /* इलाहाबाद हाई कोर्ट RO/ARO — response sheet से अंक और रैंक (/ahc-ro-aro-rank/).
- * Candidate अपनी TCS iON (digialm) response sheet का लिंक या सेव की हुई HTML फ़ाइल देता है.
+ * Candidate अपनी TCS iON (digialm) response sheet का लिंक देता है (सिर्फ़ लिंक, फ़ाइल नहीं — user का फ़ैसला).
  * Answer key admin पेज (UPSSSC Alert → HC RO Rank) से डलती है; Question ID हर शिफ़्ट में अलग होते हैं,
  * इसलिए एक ही key सारी शिफ़्टों के लिए काम करती है. नाम, फ़ोटो, roll no सेव नहीं होते —
  * roll no का सिर्फ़ hash (दोबारा डालने पर पुरानी एंट्री बदलती है). */
@@ -180,7 +180,7 @@ function eh_hcr_parse_sheet($html) {
         }
     }
 
-    if (count($qs) < 20) return new WP_Error('hcr_format', 'यह फ़ाइल response sheet नहीं लगती। HC की साइट पर response sheet खोलकर Ctrl+S से "Webpage, Complete" या "HTML only" के रूप में सेव करें और वही फ़ाइल डालें।');
+    if (count($qs) < 20) return new WP_Error('hcr_format', 'इस लिंक पर response sheet नहीं मिली। response sheet वाला पेज खोलकर उसका पूरा लिंक डालें।');
 
     foreach ($qs as $x) if ($x['sec'] !== '' && !in_array($x['sec'], $sections, true)) $sections[] = $x['sec'];
     return ['info' => $info, 'sections' => $sections, 'qs' => $qs];
@@ -292,11 +292,11 @@ function eh_hcr_fetch_url($url) {
     $url = trim((string) $url);
     $p = wp_parse_url($url);
     if (!$p || ($p['scheme'] ?? '') !== 'https' || !preg_match('/(^|\.)digialm\.com$/i', $p['host'] ?? '')) {
-        return new WP_Error('hcr_url', 'सिर्फ़ digialm.com वाला response sheet लिंक चलेगा। अगर लिंक नहीं खुल रहा तो पेज सेव करके फ़ाइल डालें।');
+        return new WP_Error('hcr_url', 'सिर्फ़ digialm.com वाला response sheet लिंक चलेगा।');
     }
     $r = wp_safe_remote_get($url, ['timeout' => 20, 'redirection' => 3, 'limit_response_size' => 8 * 1024 * 1024, 'user-agent' => 'Mozilla/5.0 (XL Study rank checker)']);
     if (is_wp_error($r) || wp_remote_retrieve_response_code($r) !== 200) {
-        return new WP_Error('hcr_url', 'लिंक नहीं खुला (शायद लॉगिन के बिना नहीं खुलता)। response sheet का पेज Ctrl+S से सेव करके फ़ाइल डालें।');
+        return new WP_Error('hcr_url', 'लिंक नहीं खुला। response sheet खोलकर ऊपर वाला पूरा लिंक दोबारा कॉपी करें, लिंक कुछ समय बाद बंद भी हो जाता है।');
     }
     return wp_remote_retrieve_body($r);
 }
@@ -315,13 +315,13 @@ function eh_hcr_submit(WP_REST_Request $req) {
     $src = 'file';
     $html = (string) $req->get_param('html');
     if ($html === '' && $req->get_param('url')) { $src = 'url'; $html = eh_hcr_fetch_url($req->get_param('url')); if (is_wp_error($html)) return $html; }
-    if (strlen($html) > 12 * 1024 * 1024) return new WP_Error('hcr_big', 'फ़ाइल बहुत बड़ी है। "HTML only" के रूप में सेव करके डालें।', ['status' => 400]);
+    if (strlen($html) > 12 * 1024 * 1024) return new WP_Error('hcr_big', 'यह पेज बहुत बड़ा है, response sheet वाला लिंक डालें।', ['status' => 400]);
 
     $sheet = eh_hcr_parse_sheet($html);
     if (is_wp_error($sheet)) { $sheet->add_data(['status' => 400]); return $sheet; }
 
     $roll = eh_hcr_info_pick($sheet['info'], ['/roll\s*n/i', '/participant\s*id/i', '/application\s*n/i', '/registration/i', '/user\s*id/i']);
-    if ($roll === '') return new WP_Error('hcr_roll', 'शीट में Roll No नहीं मिला। पूरी response sheet वाला पेज सेव करके डालें।', ['status' => 400]);
+    if ($roll === '') return new WP_Error('hcr_roll', 'शीट में Roll No नहीं मिला। पूरी response sheet वाले पेज का लिंक डालें।', ['status' => 400]);
     $date = eh_hcr_info_pick($sheet['info'], ['/test\s*date|exam\s*date|date\s*of\s*exam/i']);
     $time = eh_hcr_info_pick($sheet['info'], ['/test\s*time|exam\s*time|shift|time\s*slot/i']);
     $shift = trim(preg_replace('/\s+/', ' ', $date . ' ' . $time)) ?: 'शिफ़्ट नहीं मिली';

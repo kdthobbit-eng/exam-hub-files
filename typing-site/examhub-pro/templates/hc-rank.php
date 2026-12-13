@@ -45,25 +45,14 @@ get_header(); ?>
 <main class="hcr">
   <span class="k">इलाहाबाद हाई कोर्ट · RO / ARO / कंप्यूटर असिस्टेंट 2026</span>
   <h1>HC RO/ARO <em>Answer Key</em> और <em>Rank Checker</em></h1>
-  <p class="lead">अपनी response sheet डालिए। सही, गलत, छोड़े गए प्रश्न, कुल अंक और बाकी कैंडिडेट्स के बीच आपकी अनुमानित रैंक तुरंत देखिए।</p>
+  <p class="lead">अपनी response sheet का लिंक डालिए। सही, गलत, छोड़े गए प्रश्न, कुल अंक और बाकी कैंडिडेट्स के बीच आपकी अनुमानित रैंक तुरंत देखिए।</p>
   <?php if ($cfg['note'] !== ''): ?><p class="note"><?php echo esc_html($cfg['note']); ?></p><?php endif; ?>
-  <?php if (!$st['keyed_q']): ?><p class="note">आधिकारिक answer key अभी यहाँ नहीं डली है। आप अपनी शीट अभी डाल सकते हैं, वह सेव रहेगी। key आते ही इसी पेज पर शीट दोबारा डालें, अंक और रैंक दिख जाएँगे।</p><?php endif; ?>
+  <?php if (!$st['keyed_q']): ?><p class="note">आधिकारिक answer key अभी यहाँ नहीं डली है। आप अपना लिंक अभी डाल सकते हैं, शीट सेव रहेगी। key आते ही इसी पेज पर लिंक दोबारा डालें, अंक और रैंक दिख जाएँगे।</p><?php endif; ?>
 
   <section class="card" id="hcrForm">
-    <div class="tabs" role="tablist">
-      <button type="button" class="on" data-tab="file">फ़ाइल डालें</button>
-      <button type="button" data-tab="url">लिंक डालें</button>
-    </div>
-    <div data-pane="file">
-      <div class="drop" id="hcrDrop" tabindex="0"><b>Response sheet की HTML फ़ाइल चुनें</b><br><span class="muted">या यहाँ खींचकर छोड़ें (.html / .htm)</span></div>
-      <input type="file" id="hcrFile" accept=".html,.htm,text/html" hidden>
-      <p class="muted" id="hcrFname"></p>
-    </div>
-    <div data-pane="url" hidden>
-      <label for="hcrUrl">Response sheet का लिंक (digialm.com वाला)</label>
-      <input type="url" id="hcrUrl" placeholder="https://cdn.digialm.com/...html" inputmode="url">
-      <p class="muted">कई बार लिंक सिर्फ़ लॉगिन के बाद खुलता है। न चले तो फ़ाइल वाला तरीका अपनाएँ।</p>
-    </div>
+    <label for="hcrUrl">Response sheet का लिंक</label>
+    <input type="url" id="hcrUrl" placeholder="https://cdn.digialm.com/...html" inputmode="url" autocomplete="off">
+    <p class="muted">हाई कोर्ट की साइट पर response sheet खोलें, ऊपर पता (address bar) वाला पूरा लिंक कॉपी करें और यहाँ चिपकाएँ।</p>
     <div class="row2">
       <div><label for="hcrCat">कैटेगरी</label><select id="hcrCat"><?php foreach (eh_hcr_cats() as $k => $v) echo '<option value="' . esc_attr($k) . '">' . esc_html($v) . '</option>'; ?></select></div>
       <div><label for="hcrPost">पद</label><select id="hcrPost"><?php foreach (eh_hcr_posts() as $k => $v) echo '<option value="' . esc_attr($k) . '">' . esc_html($v) . '</option>'; ?></select></div>
@@ -78,8 +67,8 @@ get_header(); ?>
     <h2 style="margin-top:0">Response sheet कैसे डालें</h2>
     <ol class="steps">
       <li>हाई कोर्ट की वेबसाइट पर RO/ARO भर्ती वाले लिंक से लॉगिन करके अपनी response sheet खोलें।</li>
-      <li>मोबाइल में Chrome के ⋮ मेनू से <b>Download</b> (या <b>Share → Save</b>) और कंप्यूटर पर <b>Ctrl + S</b> दबाकर पेज सेव करें।</li>
-      <li>ऊपर "फ़ाइल डालें" में वही .html फ़ाइल चुनें, कैटेगरी चुनें और बटन दबाएँ।</li>
+      <li>ब्राउज़र के ऊपर पता (address bar) वाला पूरा लिंक कॉपी करें।</li>
+      <li>ऊपर लिंक चिपकाएँ, कैटेगरी और पद चुनें और बटन दबाएँ।</li>
     </ol>
     <p class="muted">अंकन: हर सही उत्तर पर +<?php echo esc_html($cfg['plus'] + 0); ?><?php echo $cfg['minus'] > 0 ? ', हर गलत पर −' . esc_html($cfg['minus'] + 0) : ', गलत पर कोई कटौती नहीं'; ?>।
       अलग-अलग शिफ़्ट के पेपर अलग हैं, इसलिए शिफ़्ट वाली रैंक और परसेंटाइल ज़्यादा सही तुलना देते हैं। रैंक सिर्फ़ यहाँ शीट डालने वालों के बीच की है और अनुमानित है।</p>
@@ -92,36 +81,11 @@ get_header(); ?>
 (function () {
   var C = <?php echo wp_json_encode($hcr, JSON_UNESCAPED_SLASHES); ?>;
   var $ = function (id) { return document.getElementById(id); };
-  var tab = 'file', html = '';
-  document.querySelectorAll('.hcr .tabs button').forEach(function (b) {
-    b.onclick = function () {
-      tab = b.dataset.tab;
-      document.querySelectorAll('.hcr .tabs button').forEach(function (x) { x.classList.toggle('on', x === b); });
-      document.querySelectorAll('.hcr [data-pane]').forEach(function (p) { p.hidden = p.dataset.pane !== tab; });
-    };
-  });
-  var drop = $('hcrDrop'), file = $('hcrFile');
-  drop.onclick = function () { file.click(); };
-  drop.onkeydown = function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); file.click(); } };
-  ['dragenter', 'dragover'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.add('on'); }); });
-  ['dragleave', 'drop'].forEach(function (ev) { drop.addEventListener(ev, function (e) { e.preventDefault(); drop.classList.remove('on'); }); });
-  drop.addEventListener('drop', function (e) { if (e.dataTransfer.files[0]) read(e.dataTransfer.files[0]); });
-  file.onchange = function () { if (file.files[0]) read(file.files[0]); };
-  function read(f) {
-    var r = new FileReader();
-    r.onload = function () {
-      /* images, scripts and styles are not needed, so the upload stays small */
-      html = String(r.result).replace(/<(script|style|noscript)\b[\s\S]*?<\/\1>/gi, '').replace(/<img\b[^>]*>/gi, '');
-      $('hcrFname').textContent = 'चुनी गई फ़ाइल: ' + f.name;
-    };
-    r.readAsText(f);
-  }
   function err(t) { var e = $('hcrErr'); e.textContent = t; e.hidden = !t; }
   $('hcrGo').onclick = function () {
     err('');
     var body = { cat: $('hcrCat').value, post: $('hcrPost').value };
-    if (tab === 'file') { if (!html) return err('पहले response sheet की फ़ाइल चुनें।'); body.html = html; }
-    else { var u = $('hcrUrl').value.trim(); if (!u) return err('पहले response sheet का लिंक डालें।'); body.url = u; }
+    var u = $('hcrUrl').value.trim(); if (!u) return err('पहले response sheet का लिंक डालें।'); body.url = u;
     var btn = $('hcrGo'); btn.disabled = true; btn.textContent = 'जाँच हो रही है…';
     fetch(C.api, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': C.nonce }, body: JSON.stringify(body), credentials: 'same-origin' })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
@@ -135,7 +99,7 @@ get_header(); ?>
     var o = $('hcrOut'); o.innerHTML = ''; o.hidden = false;
     o.appendChild(el('p', 'muted', 'शिफ़्ट: ' + d.shift + ' · कुल प्रश्न: ' + d.questions + ' · आपने हल किए: ' + d.attempted));
     if (!d.keyed) {
-      o.appendChild(el('p', 'note', 'आपकी शीट सेव हो गई। इस शिफ़्ट की answer key अभी नहीं डली है। key आते ही यही फ़ाइल फिर से डालें, अंक और रैंक दिख जाएँगे।'));
+      o.appendChild(el('p', 'note', 'आपकी शीट सेव हो गई। इस शिफ़्ट की answer key अभी नहीं डली है। key आते ही यही लिंक फिर से डालें, अंक और रैंक दिख जाएँगे।'));
     } else {
       var big = el('div', 'big'); big.appendChild(el('b', '', String(d.score))); big.appendChild(el('span', '', '/ ' + d.max + ' अंक')); o.appendChild(big);
       if (d.keyed < d.questions) o.appendChild(el('p', 'muted', d.questions + ' में से ' + d.keyed + ' प्रश्नों की key मिली है, अंक उन्हीं पर हैं।'));
