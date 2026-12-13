@@ -197,11 +197,20 @@ function eh_hcr_parse_sheet($html) {
     return ['info' => $info, 'sections' => $sections, 'qs' => $qs, 'diag' => $diag];
 }
 
-function eh_hcr_field($f, $names) { foreach ($names as $n) if (isset($f[$n])) return $f[$n]; return null; }
+function eh_hcr_field($f, $names) {
+    foreach ($names as $n) if (isset($f[$n])) return $f[$n];
+    /* bilingual or reworded labels, e.g. "चुना गया विकल्प / Chosen Option" */
+    foreach ($names as $n) {
+        $re = '/(^|[^a-z])' . preg_quote(strtolower($n), '/') . '($|[^a-z])/u';
+        foreach ($f as $k => $v) if (preg_match($re, strtolower((string) $k))) return $v;
+    }
+    return null;
+}
 
 function eh_hcr_q($qid, $opts, $chosen, $right, $sec, $status) {
     $qid = ltrim((string) $qid, '0') ?: '0';
     $chosen = trim((string) $chosen); $no = 0; $id = '';
+    if (!preg_match('/^\d+$/', $chosen) && preg_match('/^(?:option\s*)?(\d+)\b/i', $chosen, $cm)) $chosen = $cm[1];
     if (preg_match('/^\d+$/', $chosen)) {
         if ((int) $chosen >= 1 && (int) $chosen <= 6 && strlen($chosen) === 1) { $no = (int) $chosen; $id = $opts[$no] ?? ''; }
         elseif (($k = array_search($chosen, $opts, true)) !== false) { $no = (int) $k; $id = $chosen; }
