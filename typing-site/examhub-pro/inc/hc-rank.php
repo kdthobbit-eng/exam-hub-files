@@ -118,7 +118,12 @@ function eh_hcr_parse_sheet($html) {
     $html = (string) $html;
     if (strlen($html) < 500) return new WP_Error('hcr_empty', 'The page is empty or incomplete.');
     $html = preg_replace('#<(script|style|noscript)\b.*?</\1>#is', '', $html);
-    $html = preg_replace('#<img\b[^>]*>#i', '', $html);
+    /* images become text markers, e.g. " [img:tick] ", because some sheets show the chosen option only by an icon */
+    $html = preg_replace_callback('#<img\b[^>]*>#i', function ($m) {
+        $n = preg_match('#\bsrc\s*=\s*["\']?([^"\'\s>]+)#i', $m[0], $sm) ? strtolower(preg_replace('/\.[a-z0-9]+$/i', '', basename(parse_url($sm[1], PHP_URL_PATH) ?: ''))) : '';
+        $n = preg_replace('/[^a-z0-9_-]/', '', mb_substr($n, 0, 24));
+        return $n !== '' && !preg_match('/^[0-9a-f_-]{12,}$/', $n) ? " [img:$n] " : ' ';
+    }, $html);
 
     $dom = new DOMDocument();
     libxml_use_internal_errors(true);
@@ -138,7 +143,8 @@ function eh_hcr_parse_sheet($html) {
     }
 
     $qs = []; $sections = [];
-    $diag = ['labels' => [], 'chosen' => [], 'classes' => []];
+    $diag = ['labels' => [], 'chosen' => [], 'classes' => [], 'sample' => [], 'imgs' => []];
+    if (preg_match_all('/\[img:([a-z0-9_-]+)\]/', $html, $im)) foreach (array_count_values($im[1]) as $k => $v) if (count($diag['imgs']) < 15) $diag['imgs'][$k] = $v;
     foreach ($xp->query('//*[contains(@class, "Ans") or contains(@class, "ans") or contains(@class, "chosen") or contains(@class, "Chosen")]') as $n) {
         $c = mb_substr(preg_replace('/\s+/', ' ', trim($n->getAttribute('class'))), 0, 40);
         $diag['classes'][$c] = ($diag['classes'][$c] ?? 0) + 1;
@@ -162,16 +168,28 @@ function eh_hcr_parse_sheet($html) {
         $blk = $xp->query('ancestor::*[contains(@class, "question-pnl") or contains(@class, "questionPnlTbl")][1]', $menu)->item(0);
         if ($blk) {
             $ra = $xp->query('.//*[contains(@class, "rightAns")]', $blk)->item(0);
-            if ($ra && preg_match('/^\s*([1-6])\s*[.)]/u', eh_hcr_clean_text($ra->textContent), $mm)) $right = (int) $mm[1];
+            if ($ra && preg_match('/^(?:\s*\[img:[^\]]*\])*\s*([1-6])\s*[.)]/u', eh_hcr_clean_text($ra->textContent), $mm)) $right = (int) $mm[1];
         }
+        $chosen = eh_hcr_field($f, ['Chosen Option', 'Chosen option', 'Chosen Option ID', 'Your Answer', 'Answer Given', 'Candidate Response', 'Response', 'Marked Option', 'Selected Option']);
+        /* fallback 1: "Chosen Option : 3" anywhere in this question's text (one-cell rows, other places) */
+        $btxt = $blk ? eh_hcr_clean_text($blk->textContent) : eh_hcr_clean_text($menu->textContent);
+        if (($chosen === null || $chosen === '') && preg_match('/(?:Chosen|Selected|Marked)\s*Option(?:\s*ID)?\s*[:\-]?\s*(\d+|--|-)/i', $btxt, $cm2)) $chosen = $cm2[1];
+        /* fallback 2: an option row carrying an icon other than the plain right/wrong marks */
+        if (($chosen === null || $chosen === '') && $blk) {
+            foreach ($xp->query('.//*[contains(@class, "rightAns") or contains(@class, "wrngAns")]', $blk) as $oc) {
+                $t = eh_hcr_clean_text($oc->textContent);
+                if (preg_match('/\[img:[^\]]*(chos|select|mark|attempt|your|cand|ans_c|tick_b|blue)[^\]]*\]/i', $t) && preg_match('/(?:^|\])\s*([1-6])\s*[.)]/u', $t, $om2)) { $chosen = $om2[1]; break; }
+            }
+        }
+        if (count($diag['sample']) < 2 && $blk) $diag['sample'][] = preg_replace('/\d{6,}/', '#', mb_substr($btxt, 0, 700));
         $sc = $xp->query('ancestor::*[contains(@class, "section-cntnr")][1]', $menu)->item(0);
         if ($sc) {
             $lbl = $xp->query('.//*[contains(@class, "section-lbl")]', $sc)->item(0);
             if ($lbl) $sec = preg_replace('/^Section\s*:?\s*/i', '', eh_hcr_clean_text($lbl->textContent));
         }
-        $qs[] = eh_hcr_q($q, $opts, eh_hcr_field($f, ['Chosen Option', 'Chosen option', 'Chosen Option ID', 'Your Answer', 'Answer Given', 'Candidate Response', 'Response', 'Marked Option', 'Selected Option']), $right, $sec, (string) eh_hcr_field($f, ['Status', 'Question Status']));
+        $qs[] = eh_hcr_q($q, $opts, $chosen, $right, $sec, (string) eh_hcr_field($f, ['Status', 'Question Status']));
         if (count($diag['labels']) < 40) foreach (array_keys($f) as $lb) { $lb = preg_replace('/\d{3,}/', '#', mb_substr($lb, 0, 30)); if (!in_array($lb, $diag['labels'], true)) $diag['labels'][] = $lb; }
-        if (count($diag['chosen']) < 6) $diag['chosen'][] = mb_substr((string) eh_hcr_field($f, ['Chosen Option', 'Chosen option']), 0, 20) . ' | ' . mb_substr((string) eh_hcr_field($f, ['Status']), 0, 20);
+        if (count($diag['chosen']) < 6) $diag['chosen'][] = mb_substr((string) $chosen, 0, 20) . ' | ' . mb_substr((string) eh_hcr_field($f, ['Status']), 0, 20);
     }
 
     /* other layouts: read the plain text in order */
