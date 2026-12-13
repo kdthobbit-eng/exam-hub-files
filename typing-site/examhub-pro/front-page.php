@@ -83,7 +83,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
   <a class="uh-hcr-in" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>">
     <span class="uh-hcr-tag"><i></i><?php echo eh_t('New', 'नया'); ?></span>
     <span class="uh-hcr-txt"><b><?php echo eh_t('Allahabad High Court RO/ARO 2026: Answer Key and Rank Checker', 'इलाहाबाद हाई कोर्ट RO/ARO 2026: आंसर की और रैंक चेकर'); ?></b>
-      <small><?php echo eh_t('Upload your response sheet, see your marks and rank instantly.', 'अपनी response sheet डालें, अंक और रैंक तुरंत देखें।'); ?></small></span>
+      <small><?php echo eh_t('Paste your response sheet link, see your marks and rank instantly.', 'अपनी response sheet का लिंक डालें, अंक और रैंक तुरंत देखें।'); ?></small></span>
     <span class="uh-hcr-go"><?php echo eh_t('Check rank', 'रैंक देखें'); ?><?php echo $arrow; ?></span>
   </a>
 </div></section>
