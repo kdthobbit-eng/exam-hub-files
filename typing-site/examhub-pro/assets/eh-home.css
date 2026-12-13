@@ -404,4 +404,4 @@ body.home{animation:uhfade .6s ease both}
 .uh-hero .uh-cta{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:560px}
 .uh-hero .uh-cta .uh-btn{justify-content:center;text-align:center}
 @media(max-width:560px){.uh-hero .uh-cta{gap:10px}.uh-hero .uh-cta .uh-btn{padding:13px 10px;font-size:15px;gap:8px}}
-.uh-hx .uh-kick{letter-spacing:.06em}
+

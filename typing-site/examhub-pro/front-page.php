@@ -66,7 +66,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
     <div class="uh-cta">
       <a class="uh-btn" href="<?php echo esc_url(home_url('/mock-test/')); ?>"><?php echo eh_t('Live Mock Test', 'लाइव मॉक टेस्ट'); ?><?php echo $arrow; ?></a>
       <a class="uh-btn uh-btn-o" href="<?php echo esc_url(home_url('/live-typing/')); ?>"><?php echo eh_t('Live Typing', 'लाइव टाइपिंग'); ?><?php echo $arrow; ?></a>
-      <a class="uh-btn uh-btn-o" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>"><?php echo eh_t('HC RO/ARO Rank Checker', 'HC RO/ARO रैंक चेकर'); ?><?php echo $arrow; ?></a>
+      <a class="uh-btn uh-btn-o" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>">HC RO/ARO Rank Checker<?php echo $arrow; ?></a>
       <a class="uh-btn uh-btn-o" href="<?php echo esc_url(home_url('/survey/')); ?>"><?php echo eh_t('Super TET Survey', 'सुपर टेट सर्वे'); ?><?php echo $arrow; ?></a>
     </div>
     <ul class="uh-stats">
@@ -83,35 +83,35 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
 <section class="uh-hx"><div class="wrap">
   <div class="uh-hx-in">
     <div class="uh-hx-txt">
-      <p class="uh-kick"><?php echo eh_t('New · Allahabad High Court', 'नया · इलाहाबाद हाई कोर्ट'); ?></p>
-      <h2 class="uh-h2"><?php echo eh_t('RO/ARO 2026 <em>answer key</em> and rank checker', 'RO/ARO 2026 की <em>आंसर की</em> और रैंक चेकर'); ?></h2>
-      <p class="uh-sub"><?php echo eh_t('Paste your response sheet link and see your marks, shift rank and percentile in seconds. Free, no login.', 'अपनी response sheet का लिंक डालिए, अंक, शिफ़्ट रैंक और परसेंटाइल तुरंत देखिए। बिल्कुल फ्री, लॉगिन नहीं।'); ?></p>
+      <p class="uh-kick">New · Allahabad High Court</p>
+      <h2 class="uh-h2">RO/ARO 2026 <em>answer key</em> and rank checker</h2>
+      <p class="uh-sub">Paste your response sheet link and see your marks, shift rank and percentile in seconds. Free, no login.</p>
       <ul class="uh-list">
-        <li><?php echo eh_t('Right, wrong and skipped questions', 'सही, गलत और छोड़े गए प्रश्न'); ?></li>
-        <li><?php echo eh_t('Overall, shift, category and post rank', 'कुल, शिफ़्ट, कैटेगरी और पद के हिसाब से रैंक'); ?></li>
-        <li><?php echo eh_t('Section-wise marks and every question', 'सेक्शन-वार अंक और हर प्रश्न का नतीजा'); ?></li>
+        <li>Right, wrong and skipped questions</li>
+        <li>Overall, shift, category and post rank</li>
+        <li>Section-wise marks and every question</li>
       </ul>
       <div class="uh-cta">
-        <a class="uh-btn" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>"><?php echo eh_t('Check your rank', 'अपनी रैंक देखें'); ?><?php echo $arrow; ?></a>
-        <a class="uh-btn line" href="<?php echo esc_url(home_url('/mock-test/?x=ahc')); ?>"><?php echo eh_t('AHC test series', 'AHC टेस्ट सीरीज़'); ?></a>
+        <a class="uh-btn" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>">Check your rank<?php echo $arrow; ?></a>
+        <a class="uh-btn line" href="<?php echo esc_url(home_url('/mock-test/?x=ahc')); ?>">AHC test series</a>
       </div>
     </div>
-    <a class="uh-hx-card" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>" aria-label="HC RO/ARO रैंक चेकर खोलें">
-      <span class="uh-hx-top"><span class="uh-hx-live"><i></i><?php echo eh_t('Live', 'लाइव'); ?></span><span class="uh-hx-eg"><?php echo eh_t('Sample result', 'नमूना रिज़ल्ट'); ?></span></span>
+    <a class="uh-hx-card" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>" aria-label="Open the HC RO/ARO rank checker">
+      <span class="uh-hx-top"><span class="uh-hx-live"><i></i>Live</span><span class="uh-hx-eg">Sample result</span></span>
       <span class="uh-hx-score">
-        <span class="uh-hx-ring"><span><b>142</b><small><?php echo eh_t('out of 200', '200 में से'); ?></small></span></span>
+        <span class="uh-hx-ring"><span><b>142</b><small>out of 200</small></span></span>
         <span class="uh-hx-kpi">
-          <span class="ok"><small><?php echo eh_t('Right', 'सही'); ?></small><b>142</b></span>
-          <span class="no"><small><?php echo eh_t('Wrong', 'गलत'); ?></small><b>39</b></span>
-          <span><small><?php echo eh_t('Skipped', 'छोड़े'); ?></small><b>19</b></span>
+          <span class="ok"><small>Right</small><b>142</b></span>
+          <span class="no"><small>Wrong</small><b>39</b></span>
+          <span><small>Skipped</small><b>19</b></span>
         </span>
       </span>
       <span class="uh-hx-rk">
-        <span><small><?php echo eh_t('Shift rank', 'शिफ़्ट रैंक'); ?></small><b>#84</b></span>
-        <span><small><?php echo eh_t('Percentile', 'परसेंटाइल'); ?></small><b>96.4</b></span>
-        <span><small><?php echo eh_t('Category rank', 'कैटेगरी रैंक'); ?></small><b>#31</b></span>
+        <span><small>Shift rank</small><b>#84</b></span>
+        <span><small>Percentile</small><b>96.4</b></span>
+        <span><small>Category rank</small><b>#31</b></span>
       </span>
-      <span class="uh-hx-link"><span class="uh-hx-url">cdn.digialm.com/…/response.html</span><span class="uh-hx-go"><?php echo eh_t('Check', 'देखें'); ?><?php echo $arrow; ?></span></span>
+      <span class="uh-hx-link"><span class="uh-hx-url">cdn.digialm.com/…/response.html</span><span class="uh-hx-go">Check<?php echo $arrow; ?></span></span>
     </a>
   </div>
 </div></section>

@@ -16,8 +16,8 @@ function eh_hcr_cfg() {
     if (!is_array($c)) $c = [];
     return array_merge(['plus' => 1, 'minus' => 0, 'note' => ''], $c);
 }
-function eh_hcr_cats() { return ['UR' => 'सामान्य (UR)', 'OBC' => 'OBC', 'SC' => 'SC', 'ST' => 'ST', 'EWS' => 'EWS']; }
-function eh_hcr_posts() { return ['RO' => 'समीक्षा अधिकारी (RO)', 'ARO' => 'सहायक समीक्षा अधिकारी (ARO)', 'CA' => 'कंप्यूटर असिस्टेंट', 'X' => 'एक से ज़्यादा / बताना नहीं']; }
+function eh_hcr_cats() { return ['UR' => 'General (UR)', 'OBC' => 'OBC', 'SC' => 'SC', 'ST' => 'ST', 'EWS' => 'EWS']; }
+function eh_hcr_posts() { return ['RO' => 'Review Officer (RO)', 'ARO' => 'Asst. Review Officer (ARO)', 'CA' => 'Computer Assistant', 'X' => 'More than one / prefer not to say']; }
 
 add_action('init', function () {
     add_rewrite_rule('^' . EH_HCR_SLUG . '/?$', 'index.php?eh_hcr=1', 'top');
@@ -54,7 +54,7 @@ add_action('init', function () {
 add_filter('query_vars', function ($v) { $v[] = 'eh_hcr'; return $v; });
 add_filter('pre_handle_404', function ($pre) { return get_query_var('eh_hcr') ? true : $pre; });
 add_filter('pre_get_document_title', function ($t) {
-    return get_query_var('eh_hcr') ? 'Allahabad High Court RO/ARO Answer Key 2026 और Rank Checker — ' . eh_opt('brand') : $t;
+    return get_query_var('eh_hcr') ? 'Allahabad High Court RO/ARO Answer Key 2026 and Rank Checker — ' . eh_opt('brand') : $t;
 }, 10000);
 
 add_action('template_redirect', function () {
@@ -116,7 +116,7 @@ function eh_hcr_clean_text($s) {
 /* returns ['info' => [...], 'sections' => [names], 'qs' => [[qid, opts[], chosen_no, chosen_id, right_no, sec, status]]] or WP_Error */
 function eh_hcr_parse_sheet($html) {
     $html = (string) $html;
-    if (strlen($html) < 500) return new WP_Error('hcr_empty', 'फ़ाइल खाली या अधूरी है।');
+    if (strlen($html) < 500) return new WP_Error('hcr_empty', 'The page is empty or incomplete.');
     $html = preg_replace('#<(script|style|noscript)\b.*?</\1>#is', '', $html);
     $html = preg_replace('#<img\b[^>]*>#i', '', $html);
 
@@ -180,7 +180,7 @@ function eh_hcr_parse_sheet($html) {
         }
     }
 
-    if (count($qs) < 20) return new WP_Error('hcr_format', 'इस लिंक पर response sheet नहीं मिली। response sheet वाला पेज खोलकर उसका पूरा लिंक डालें।');
+    if (count($qs) < 20) return new WP_Error('hcr_format', 'No response sheet was found at this link. Open your response sheet and copy its full link.');
 
     foreach ($qs as $x) if ($x['sec'] !== '' && !in_array($x['sec'], $sections, true)) $sections[] = $x['sec'];
     return ['info' => $info, 'sections' => $sections, 'qs' => $qs];
@@ -292,11 +292,11 @@ function eh_hcr_fetch_url($url) {
     $url = trim((string) $url);
     $p = wp_parse_url($url);
     if (!$p || ($p['scheme'] ?? '') !== 'https' || !preg_match('/(^|\.)digialm\.com$/i', $p['host'] ?? '')) {
-        return new WP_Error('hcr_url', 'सिर्फ़ digialm.com वाला response sheet लिंक चलेगा।');
+        return new WP_Error('hcr_url', 'Please use the response sheet link from digialm.com.');
     }
     $r = wp_safe_remote_get($url, ['timeout' => 20, 'redirection' => 3, 'limit_response_size' => 8 * 1024 * 1024, 'user-agent' => 'Mozilla/5.0 (XL Study rank checker)']);
     if (is_wp_error($r) || wp_remote_retrieve_response_code($r) !== 200) {
-        return new WP_Error('hcr_url', 'लिंक नहीं खुला। response sheet खोलकर ऊपर वाला पूरा लिंक दोबारा कॉपी करें, लिंक कुछ समय बाद बंद भी हो जाता है।');
+        return new WP_Error('hcr_url', 'The link could not be opened. Open your response sheet again and copy the full link from the address bar. These links expire after some time.');
     }
     return wp_remote_retrieve_body($r);
 }
@@ -305,7 +305,7 @@ function eh_hcr_submit(WP_REST_Request $req) {
     nocache_headers();
     $ip = substr(sha1(($_SERVER['REMOTE_ADDR'] ?? '') . wp_salt('nonce')), 0, 16);
     $hits = (int) get_transient('eh_hcr_ip_' . $ip);
-    if ($hits >= 15) return new WP_Error('hcr_slow', 'बहुत बार कोशिश हुई। 10 मिनट बाद फिर से डालें।', ['status' => 429]);
+    if ($hits >= 15) return new WP_Error('hcr_slow', 'Too many attempts. Please try again in 10 minutes.', ['status' => 429]);
     set_transient('eh_hcr_ip_' . $ip, $hits + 1, 10 * MINUTE_IN_SECONDS);
 
     $cats = eh_hcr_cats(); $posts = eh_hcr_posts();
@@ -315,16 +315,16 @@ function eh_hcr_submit(WP_REST_Request $req) {
     $src = 'file';
     $html = (string) $req->get_param('html');
     if ($html === '' && $req->get_param('url')) { $src = 'url'; $html = eh_hcr_fetch_url($req->get_param('url')); if (is_wp_error($html)) return $html; }
-    if (strlen($html) > 12 * 1024 * 1024) return new WP_Error('hcr_big', 'यह पेज बहुत बड़ा है, response sheet वाला लिंक डालें।', ['status' => 400]);
+    if (strlen($html) > 12 * 1024 * 1024) return new WP_Error('hcr_big', 'This page is too large. Please use your response sheet link.', ['status' => 400]);
 
     $sheet = eh_hcr_parse_sheet($html);
     if (is_wp_error($sheet)) { $sheet->add_data(['status' => 400]); return $sheet; }
 
     $roll = eh_hcr_info_pick($sheet['info'], ['/roll\s*n/i', '/participant\s*id/i', '/application\s*n/i', '/registration/i', '/user\s*id/i']);
-    if ($roll === '') return new WP_Error('hcr_roll', 'शीट में Roll No नहीं मिला। पूरी response sheet वाले पेज का लिंक डालें।', ['status' => 400]);
+    if ($roll === '') return new WP_Error('hcr_roll', 'Roll number not found in the sheet. Please use the link of the full response sheet page.', ['status' => 400]);
     $date = eh_hcr_info_pick($sheet['info'], ['/test\s*date|exam\s*date|date\s*of\s*exam/i']);
     $time = eh_hcr_info_pick($sheet['info'], ['/test\s*time|exam\s*time|shift|time\s*slot/i']);
-    $shift = trim(preg_replace('/\s+/', ' ', $date . ' ' . $time)) ?: 'शिफ़्ट नहीं मिली';
+    $shift = trim(preg_replace('/\s+/', ' ', $date . ' ' . $time)) ?: 'Shift not found';
     $shift = mb_substr($shift, 0, 80);
 
     /* right options marked in the sheet itself feed the shared key (majority of sheets) */
@@ -368,7 +368,7 @@ function eh_hcr_submit(WP_REST_Request $req) {
     $secs = [];
     foreach ($sheet['sections'] ?: [''] as $i => $name) {
         $x = $s['sec'][$i] ?? ['cor' => 0, 'wrg' => 0, 'na' => 0, 'score' => 0, 'n' => 0];
-        $secs[] = ['name' => $name ?: 'कुल', 'cor' => $x['cor'], 'wrg' => $x['wrg'], 'na' => $x['na'], 'score' => round($x['score'], 2), 'n' => $x['n']];
+        $secs[] = ['name' => $name ?: 'Overall', 'cor' => $x['cor'], 'wrg' => $x['wrg'], 'na' => $x['na'], 'score' => round($x['score'], 2), 'n' => $x['n']];
     }
 
     $out = ['ok' => true, 'shift' => $shift, 'cat' => $cat, 'post' => $post, 'questions' => count($sheet['qs']), 'attempted' => $s['att'],

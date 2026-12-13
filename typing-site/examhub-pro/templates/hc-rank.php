@@ -1,5 +1,5 @@
 <?php
-/* इलाहाबाद हाई कोर्ट RO/ARO 2026 — Answer Key और Rank Checker. Logic: inc/hc-rank.php */
+/* Allahabad High Court RO/ARO 2026 — Answer Key and Rank Checker (English only, per owner). Logic: inc/hc-rank.php */
 if (!defined('ABSPATH')) exit;
 $cfg = eh_hcr_cfg(); $st = eh_hcr_stats();
 $hcr = ['api' => esc_url_raw(rest_url('eh/v1/hcr')), 'nonce' => wp_create_nonce('wp_rest'), 'plus' => (float) $cfg['plus'], 'minus' => (float) $cfg['minus']];
@@ -21,12 +21,12 @@ get_header(); ?>
 .hk-hero{position:relative;overflow:hidden;background:linear-gradient(180deg,var(--cream),#fff 92%);border-bottom:1px solid var(--line);padding:clamp(36px,5vw,72px) 0 clamp(40px,5vw,72px)}
 .hk-hero::before{content:"";position:absolute;width:620px;height:620px;right:-180px;top:-260px;border-radius:50%;background:radial-gradient(circle,rgba(232,89,12,.16),rgba(232,89,12,0) 65%);pointer-events:none}
 .hk-hero-in{position:relative;display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(28px,4vw,60px);align-items:start}
-.hk-kick{display:flex;align-items:center;gap:12px;font-size:13.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--saf);margin:0 0 18px}
+.hk-kick{display:flex;align-items:center;gap:12px;font-size:13.5px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--saf);margin:0 0 18px}
 .hk-kick::before{content:"";width:30px;height:2px;background:currentColor}
 .hk-live{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid #f3cdb0;color:var(--br1);border-radius:999px;padding:5px 12px;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;margin-left:4px}
 .hk-live i{width:8px;height:8px;border-radius:50%;background:var(--saf);animation:hkPulse 1.5s infinite}
 @keyframes hkPulse{0%{box-shadow:0 0 0 0 rgba(232,89,12,.55)}70%{box-shadow:0 0 0 9px rgba(232,89,12,0)}100%{box-shadow:0 0 0 0 rgba(232,89,12,0)}}
-.hk h1{font-weight:800;font-size:clamp(36px,5.2vw,66px);line-height:1.12;letter-spacing:-.02em;margin-bottom:18px}
+.hk h1{font-weight:800;font-size:clamp(36px,5.2vw,66px);line-height:1.04;letter-spacing:-.02em;margin-bottom:18px}
 .hk h1 em{font-size:1.08em}
 .hk-lead{font-size:clamp(17px,1.6vw,20px);color:#2f2f2f;max-width:52ch;margin:0 0 24px}
 .hk-trust{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0 0 30px;padding:0}
@@ -155,39 +155,39 @@ get_header(); ?>
   <section class="hk-hero">
     <div class="hk-w hk-hero-in">
       <div>
-        <p class="hk-kick">इलाहाबाद हाई कोर्ट · 2026 <span class="hk-live"><i></i>लाइव</span></p>
-        <h1>RO/ARO <em>आंसर की</em> और रैंक चेकर</h1>
-        <p class="hk-lead">अपनी response sheet का लिंक डालिए। सही, गलत, छोड़े गए प्रश्न, कुल अंक, शिफ़्ट रैंक और परसेंटाइल, सब एक जगह तुरंत देखिए।</p>
+        <p class="hk-kick">Allahabad High Court · 2026 <span class="hk-live"><i></i>Live</span></p>
+        <h1>RO/ARO <em>answer key</em> and rank checker</h1>
+        <p class="hk-lead">Paste your response sheet link and get your correct, wrong and unattempted questions, total score, shift rank and percentile in one place, in seconds.</p>
         <ul class="hk-trust">
-          <li><?php echo $tick; ?>बिल्कुल फ्री</li>
-          <li><?php echo $tick; ?>लॉगिन की ज़रूरत नहीं</li>
-          <li><?php echo $tick; ?>नाम और फ़ोटो सेव नहीं</li>
+          <li><?php echo $tick; ?>Completely free</li>
+          <li><?php echo $tick; ?>No login needed</li>
+          <li><?php echo $tick; ?>Name and photo never stored</li>
         </ul>
         <div class="hk-stats">
-          <?php if ($st['total'] >= 50): ?><div><b><?php echo esc_html(number_format_i18n($st['total'])); ?></b><span>शीट जमा हुईं</span></div><?php else: ?><div><b>200</b><span>प्रश्नों का पेपर</span></div><?php endif; ?>
-          <div><b><?php echo $st['keyed_q'] ? esc_html($st['keyed_q']) : 'जल्द'; ?></b><span><?php echo $st['keyed_q'] ? 'प्रश्नों की key' : 'आंसर की'; ?></span></div>
-          <div><b><?php echo esc_html($mark); ?></b><span>अंकन (सही / गलत)</span></div>
+          <?php if ($st['total'] >= 50): ?><div><b><?php echo esc_html(number_format_i18n($st['total'])); ?></b><span>sheets checked</span></div><?php else: ?><div><b>200</b><span>questions in the paper</span></div><?php endif; ?>
+          <div><b><?php echo $st['keyed_q'] ? esc_html($st['keyed_q']) : 'Soon'; ?></b><span><?php echo $st['keyed_q'] ? 'questions keyed' : 'answer key'; ?></span></div>
+          <div><b><?php echo esc_html($mark); ?></b><span>marking (right / wrong)</span></div>
         </div>
       </div>
 
       <div class="hk-card hk-form" id="hcrForm">
-        <h2>अपना स्कोर देखें</h2>
-        <p>सिर्फ़ लिंक चिपकाइए, बाकी हम निकाल देंगे।</p>
+        <h2>Check your score</h2>
+        <p>Just add your response sheet link. We do the rest.</p>
         <?php if ($cfg['note'] !== ''): ?><p class="hk-note"><?php echo esc_html($cfg['note']); ?></p><?php endif; ?>
-        <?php if (!$st['keyed_q']): ?><p class="hk-note"><b>आंसर की अभी नहीं आई है।</b> आप लिंक अभी डाल सकते हैं, शीट सेव रहेगी। key आते ही वही लिंक फिर से डालें, अंक और रैंक दिख जाएँगे।</p><?php endif; ?>
-        <label class="hk-lbl" for="hcrUrl">Response sheet का लिंक</label>
+        <?php if (!$st['keyed_q']): ?><p class="hk-note"><b>The official answer key is not out yet.</b> You can submit your link now and your sheet will be saved. Once the key is released, submit the same link again to see your score and rank.</p><?php endif; ?>
+        <label class="hk-lbl" for="hcrUrl">Response sheet link</label>
         <div class="hk-in">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
           <input type="url" id="hcrUrl" placeholder="https://cdn.digialm.com/...html" inputmode="url" autocomplete="off" spellcheck="false">
         </div>
-        <p class="hk-help">हाई कोर्ट की साइट पर response sheet खोलें, ऊपर address bar वाला पूरा लिंक कॉपी करके यहाँ चिपकाएँ।</p>
+        <p class="hk-help">Open your response sheet on the High Court portal and copy the full link from the address bar.</p>
         <div class="hk-row">
-          <div><label class="hk-lbl" for="hcrCat">कैटेगरी</label><select id="hcrCat"><?php foreach (eh_hcr_cats() as $k => $v) echo '<option value="' . esc_attr($k) . '">' . esc_html($v) . '</option>'; ?></select></div>
-          <div><label class="hk-lbl" for="hcrPost">पद</label><select id="hcrPost"><?php foreach (eh_hcr_posts() as $k => $v) echo '<option value="' . esc_attr($k) . '">' . esc_html($v) . '</option>'; ?></select></div>
+          <div><label class="hk-lbl" for="hcrCat">Category</label><select id="hcrCat"><?php foreach (eh_hcr_cats() as $k => $v) echo '<option value="' . esc_attr($k) . '">' . esc_html($v) . '</option>'; ?></select></div>
+          <div><label class="hk-lbl" for="hcrPost">Post</label><select id="hcrPost"><?php foreach (eh_hcr_posts() as $k => $v) echo '<option value="' . esc_attr($k) . '">' . esc_html($v) . '</option>'; ?></select></div>
         </div>
-        <button type="button" class="hk-go" id="hcrGo"><span id="hcrGoT">अंक और रैंक देखें</span><i class="hk-spin"></i><?php echo $ar; ?></button>
+        <button type="button" class="hk-go" id="hcrGo"><span id="hcrGoT">Check score and rank</span><i class="hk-spin"></i><?php echo $ar; ?></button>
         <p class="hk-err" id="hcrErr" hidden></p>
-        <p class="hk-safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>आपका नाम, फ़ोटो और Roll No सेव नहीं होते।</p>
+        <p class="hk-safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>Your name, photo and roll number are never stored.</p>
       </div>
     </div>
   </section>
@@ -199,13 +199,13 @@ get_header(); ?>
   <section class="hk-sec alt">
     <div class="hk-w">
       <div class="hk-head">
-        <p class="hk-kick">कैसे काम करता है</p>
-        <h2>तीन कदम, और <em>आपका स्कोर</em> सामने।</h2>
+        <p class="hk-kick">How it works</p>
+        <h2>Three steps to <em>your score.</em></h2>
       </div>
       <ol class="hk-steps">
-        <li><b>01</b><h3>Response sheet खोलें</h3><p>हाई कोर्ट की वेबसाइट पर RO/ARO भर्ती वाले लिंक से लॉगिन करके अपनी response sheet खोलें।</p></li>
-        <li><b>02</b><h3>लिंक कॉपी करें</h3><p>ब्राउज़र के ऊपर address bar में जो पूरा लिंक है, उसे कॉपी करें।</p></li>
-        <li><b>03</b><h3>चिपकाएँ और देखें</h3><p>ऊपर लिंक चिपकाएँ, कैटेगरी और पद चुनें। अंक, सेक्शन-वार नतीजा और रैंक तुरंत दिखेंगे।</p></li>
+        <li><b>01</b><h3>Open your response sheet</h3><p>Log in through the RO/ARO recruitment link on the High Court website and open your response sheet.</p></li>
+        <li><b>02</b><h3>Copy the link</h3><p>Copy the full link shown in your browser's address bar.</p></li>
+        <li><b>03</b><h3>Submit and see results</h3><p>Add the link above and pick your category and post. Your score, section-wise result and rank appear instantly.</p></li>
       </ol>
     </div>
   </section>
@@ -213,11 +213,11 @@ get_header(); ?>
   <section class="hk-sec">
     <div class="hk-w">
       <div class="hk-info">
-        <div><h3>अंकन</h3><p>हर सही उत्तर पर +<?php echo esc_html($cfg['plus'] + 0); ?><?php echo $cfg['minus'] > 0 ? ', हर गलत पर −' . esc_html($cfg['minus'] + 0) : '। गलत उत्तर पर कोई कटौती नहीं'; ?>। बोनस और हटाए गए प्रश्न आधिकारिक key के अनुसार गिने जाते हैं।</p></div>
-        <div><h3>रैंक कैसे बनती है</h3><p>हर शिफ़्ट का पेपर अलग है, इसलिए शिफ़्ट रैंक और परसेंटाइल सबसे सही तुलना देते हैं। रैंक यहाँ शीट डालने वालों के बीच की और अनुमानित है।</p></div>
-        <div><h3>आपकी जानकारी</h3><p>सिर्फ़ आपके चुने विकल्प, शिफ़्ट, कैटेगरी और अंक रखे जाते हैं। Roll No का एक छिपा कोड रहता है ताकि एक शीट दो बार न गिने।</p></div>
+        <div><h3>Marking scheme</h3><p>+<?php echo esc_html($cfg['plus'] + 0); ?> for each correct answer<?php echo $cfg['minus'] > 0 ? ', −' . esc_html($cfg['minus'] + 0) . ' for each wrong answer' : ', no negative marking'; ?>. Bonus and dropped questions follow the official answer key.</p></div>
+        <div><h3>How rank is calculated</h3><p>Each shift has a different paper, so shift rank and percentile give the fairest comparison. Ranks are estimates among candidates who submitted their sheets here.</p></div>
+        <div><h3>Your data</h3><p>Only your chosen options, shift, category and score are kept. Your roll number is stored as a one-way code so a sheet is never counted twice.</p></div>
       </div>
-      <p class="hk-disc">यह पेज इलाहाबाद हाई कोर्ट से जुड़ा नहीं है। आधिकारिक अंक और परिणाम के लिए हाई कोर्ट की वेबसाइट ही मानें।</p>
+      <p class="hk-disc">This tool is not affiliated with the Allahabad High Court. For official marks and results, refer to the High Court website only.</p>
     </div>
   </section>
 </main>
@@ -231,70 +231,70 @@ get_header(); ?>
   $('hcrGo').onclick = function () {
     err('');
     var body = { cat: $('hcrCat').value, post: $('hcrPost').value };
-    var u = $('hcrUrl').value.trim(); if (!u) return err('पहले response sheet का लिंक डालें।'); body.url = u;
-    var btn = $('hcrGo'); btn.disabled = true; $('hcrGoT').textContent = 'जाँच हो रही है…';
+    var u = $('hcrUrl').value.trim(); if (!u) return err('Please enter your response sheet link first.'); body.url = u;
+    var btn = $('hcrGo'); btn.disabled = true; $('hcrGoT').textContent = 'Checking…';
     fetch(C.api, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': C.nonce }, body: JSON.stringify(body), credentials: 'same-origin' })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-      .then(function (x) { if (!x.ok || !x.j.ok) throw new Error((x.j && x.j.message) || 'कुछ गड़बड़ हुई, फिर से कोशिश करें।'); show(x.j); })
+      .then(function (x) { if (!x.ok || !x.j.ok) throw new Error((x.j && x.j.message) || 'Something went wrong. Please try again.'); show(x.j); })
       .catch(function (e) { err(e.message); })
-      .then(function () { btn.disabled = false; $('hcrGoT').textContent = 'अंक और रैंक देखें'; });
+      .then(function () { btn.disabled = false; $('hcrGoT').textContent = 'Check score and rank'; });
   };
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
   function kv(cls, label, val, sub) { var t = el('div', cls); t.appendChild(el('small', '', label)); t.appendChild(el('b', '', String(val))); if (sub) t.appendChild(el('span', '', sub)); return t; }
   function show(d) {
     var o = $('hcrOut'); o.innerHTML = ''; $('hcrOutWrap').hidden = false;
     var m = el('div', 'hk-meta');
-    if (d.shift) m.appendChild(el('span', '', 'शिफ़्ट: ' + d.shift));
-    m.appendChild(el('span', '', 'प्रश्न: ' + d.questions)); m.appendChild(el('span', '', 'हल किए: ' + d.attempted));
+    if (d.shift) m.appendChild(el('span', '', 'Shift: ' + d.shift));
+    m.appendChild(el('span', '', 'Questions: ' + d.questions)); m.appendChild(el('span', '', 'Attempted: ' + d.attempted));
     if (d.cat) m.appendChild(el('span', '', d.cat)); if (d.post) m.appendChild(el('span', '', d.post));
     o.appendChild(m);
     if (!d.keyed) {
       var w = el('div', 'hk-wait'), ic = el('i');
       ic.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
-      var tx = el('div'); tx.appendChild(el('b', '', 'आपकी शीट सेव हो गई')); tx.appendChild(el('p', '', 'इस शिफ़्ट की आंसर की अभी नहीं डली है। key आते ही यही लिंक फिर से डालें, अंक और रैंक दिख जाएँगे।'));
+      var tx = el('div'); tx.appendChild(el('b', '', 'Your sheet has been saved')); tx.appendChild(el('p', '', 'The answer key for this shift is not available yet. Submit the same link again once the key is out to see your score and rank.'));
       w.appendChild(ic); w.appendChild(tx); o.appendChild(w);
     } else {
       var top = el('div', 'hk-top'), ring = el('div', 'hk-ring'), rin = el('div');
       ring.style.setProperty('--p', d.max ? Math.max(0, Math.min(100, d.score / d.max * 100)).toFixed(1) : 0);
-      rin.appendChild(el('b', '', String(d.score))); rin.appendChild(el('small', '', 'कुल ' + d.max + ' में से')); ring.appendChild(rin);
+      rin.appendChild(el('b', '', String(d.score))); rin.appendChild(el('small', '', 'out of ' + d.max)); ring.appendChild(rin);
       var k = el('div', 'hk-kpi');
-      k.appendChild(kv('hk-k ok', 'सही', d.cor)); k.appendChild(kv('hk-k no', 'गलत', d.wrg)); k.appendChild(kv('hk-k sk', 'छोड़े', d.skip));
+      k.appendChild(kv('hk-k ok', 'Correct', d.cor)); k.appendChild(kv('hk-k no', 'Wrong', d.wrg)); k.appendChild(kv('hk-k sk', 'Unattempted', d.skip));
       top.appendChild(ring); top.appendChild(k); o.appendChild(top);
       if (d.rank) {
         var rk = el('div', 'hk-ranks');
-        rk.appendChild(kv('hk-rk', 'कुल रैंक', d.rank.all.rank, d.rank.all.of + ' में से'));
-        rk.appendChild(kv('hk-rk', 'शिफ़्ट रैंक', d.rank.shift.rank, d.rank.shift.of + ' में से'));
-        rk.appendChild(kv('hk-rk', 'शिफ़्ट परसेंटाइल', d.rank.shift.pct, 'आपकी शिफ़्ट में'));
-        rk.appendChild(kv('hk-rk', d.cat + ' रैंक', d.rank.cat.rank, d.rank.cat.of + ' में से'));
-        if (d.rank.post) rk.appendChild(kv('hk-rk', d.post + ' रैंक', d.rank.post.rank, d.rank.post.of + ' में से'));
-        rk.appendChild(kv('hk-rk', 'शिफ़्ट औसत', d.shift_avg, 'सबसे ज़्यादा ' + d.shift_top));
+        rk.appendChild(kv('hk-rk', 'Overall rank', d.rank.all.rank, 'out of ' + d.rank.all.of));
+        rk.appendChild(kv('hk-rk', 'Shift rank', d.rank.shift.rank, 'out of ' + d.rank.shift.of));
+        rk.appendChild(kv('hk-rk', 'Shift percentile', d.rank.shift.pct, 'within your shift'));
+        rk.appendChild(kv('hk-rk', d.cat + ' rank', d.rank.cat.rank, 'out of ' + d.rank.cat.of));
+        if (d.rank.post) rk.appendChild(kv('hk-rk', d.post + ' rank', d.rank.post.rank, 'out of ' + d.rank.post.of));
+        rk.appendChild(kv('hk-rk', 'Shift average', d.shift_avg, 'Highest: ' + d.shift_top));
         o.appendChild(rk);
       }
-      if (d.keyed < d.questions) o.appendChild(el('p', 'hk-sub2', d.questions + ' में से ' + d.keyed + ' प्रश्नों की key मिली है, अंक उन्हीं पर हैं।'));
-      if (d.auto) o.appendChild(el('p', 'hk-sub2', 'कुछ प्रश्नों की key response sheets में दिखे सही उत्तर से ली गई है। आधिकारिक key डलने पर अंक बदल सकते हैं।'));
+      if (d.keyed < d.questions) o.appendChild(el('p', 'hk-sub2', 'Answer key available for ' + d.keyed + ' of ' + d.questions + ' questions. Your score is based on these.'));
+      if (d.auto) o.appendChild(el('p', 'hk-sub2', 'Some answers are taken from the correct options shown in response sheets. Your score may change once the official key is added.'));
       if (d.sections.length > 1) {
-        o.appendChild(el('h3', 'hk-h3', 'सेक्शन के हिसाब से'));
+        o.appendChild(el('h3', 'hk-h3', 'Section-wise performance'));
         var sw = el('div', 'hk-secs');
         d.sections.forEach(function (s) {
           var tot = (+s.cor) + (+s.wrg) + (+s.na) || 1, r = el('div', 'hk-sr'), bar = el('div', 'hk-bar'), c = el('i', 'c'), w2 = el('i', 'w'), sp = el('span');
           c.style.width = (s.cor / tot * 100) + '%'; w2.style.width = (s.wrg / tot * 100) + '%'; bar.appendChild(c); bar.appendChild(w2);
-          sp.appendChild(document.createTextNode(s.cor + ' सही · ' + s.wrg + ' गलत · ')); sp.appendChild(el('em', '', String(s.score))); sp.appendChild(document.createTextNode(' अंक'));
+          sp.appendChild(document.createTextNode(s.cor + ' correct · ' + s.wrg + ' wrong · ')); sp.appendChild(el('em', '', String(s.score))); sp.appendChild(document.createTextNode(' marks'));
           r.appendChild(el('b', '', s.name)); r.appendChild(bar); r.appendChild(sp); sw.appendChild(r);
         });
         o.appendChild(sw);
       }
     }
-    var lab = { right: 'सही', wrong: 'गलत', skip: 'छोड़ा', nokey: 'key नहीं', drop: 'हटाया गया', bonus: 'बोनस' };
-    o.appendChild(el('h3', 'hk-h3', 'हर प्रश्न का नतीजा'));
+    var lab = { right: 'Correct', wrong: 'Wrong', skip: 'Unattempted', nokey: 'No key', drop: 'Dropped', bonus: 'Bonus' };
+    o.appendChild(el('h3', 'hk-h3', 'Question-wise result'));
     var f = el('div', 'hk-flt'), rows = [];
     var tw = el('div', 'hk-tbl'), t2 = el('table'), h2 = el('tr');
-    ['प्र.', 'सेक्शन', 'आपका विकल्प', 'सही विकल्प', 'नतीजा'].forEach(function (x) { h2.appendChild(el('th', '', x)); }); t2.appendChild(h2);
+    ['Q.', 'Section', 'Your answer', 'Correct answer', 'Result'].forEach(function (x) { h2.appendChild(el('th', '', x)); }); t2.appendChild(h2);
     d.list.forEach(function (q) {
       var r = el('tr'); r.setAttribute('data-res', q.res);
       [q.n, q.sec || '—', q.you || '—', q.key.length ? q.key.join(', ') : '—'].forEach(function (x) { r.appendChild(el('td', '', String(x))); });
       var td = el('td'); td.appendChild(el('span', 'pill p-' + q.res, lab[q.res] || q.res)); r.appendChild(td); t2.appendChild(r); rows.push(r);
     });
-    [['all', 'सभी'], ['right', 'सही'], ['wrong', 'गलत'], ['skip', 'छोड़े']].forEach(function (x, i) {
+    [['all', 'All'], ['right', 'Correct'], ['wrong', 'Wrong'], ['skip', 'Unattempted']].forEach(function (x, i) {
       var b = el('button', i ? '' : 'on', x[1]); b.type = 'button';
       b.onclick = function () {
         [].forEach.call(f.children, function (y) { y.className = ''; }); b.className = 'on';
