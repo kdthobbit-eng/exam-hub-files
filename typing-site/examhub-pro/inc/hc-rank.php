@@ -311,6 +311,25 @@ function eh_hcr_stats() {
     return $s;
 }
 
+/* one-time cleanup (owner asked, 13 Dec 2026): a Supreme Court JCA sheet was checked here by mistake.
+ * Remove only sheets whose sections are the JCA paper's, and their question IDs from the auto key. */
+add_action('init', function () {
+    if (get_option('eh_hcr_clean_jca1')) return;
+    global $wpdb; $t = eh_hcr_table();
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) !== $t) return;
+    $ak = eh_hcr_autokey(); $gone = 0;
+    foreach ($wpdb->get_results("SELECT id, resp FROM $t", ARRAY_A) ?: [] as $r) {
+        $resp = json_decode($r['resp'], true) ?: [];
+        if (!in_array('Supreme Court Rules 2013', (array) ($resp['s'] ?? []), true)) continue;
+        foreach (array_keys((array) ($resp['q'] ?? [])) as $q) unset($ak[(string) $q]);
+        $wpdb->delete($t, ['id' => (int) $r['id']]); $gone++;
+    }
+    update_option('eh_hcr_autokey', $ak, false);
+    delete_option('eh_hcr_lastdiag');
+    delete_transient('eh_hcr_stats');
+    update_option('eh_hcr_clean_jca1', $gone ?: -1, false);
+});
+
 /* ---------- REST ---------- */
 
 add_action('rest_api_init', function () {
