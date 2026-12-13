@@ -138,6 +138,12 @@ function eh_hcr_parse_sheet($html) {
     }
 
     $qs = []; $sections = [];
+    $diag = ['labels' => [], 'chosen' => [], 'classes' => []];
+    foreach ($xp->query('//*[contains(@class, "Ans") or contains(@class, "ans") or contains(@class, "chosen") or contains(@class, "Chosen")]') as $n) {
+        $c = mb_substr(preg_replace('/\s+/', ' ', trim($n->getAttribute('class'))), 0, 40);
+        $diag['classes'][$c] = ($diag['classes'][$c] ?? 0) + 1;
+        if (count($diag['classes']) > 20) break;
+    }
     $menus = $xp->query('//table[contains(concat(" ", normalize-space(@class), " "), " menu-tbl ")]');
     foreach ($menus as $menu) {
         $f = [];
@@ -163,7 +169,9 @@ function eh_hcr_parse_sheet($html) {
             $lbl = $xp->query('.//*[contains(@class, "section-lbl")]', $sc)->item(0);
             if ($lbl) $sec = preg_replace('/^Section\s*:?\s*/i', '', eh_hcr_clean_text($lbl->textContent));
         }
-        $qs[] = eh_hcr_q($q, $opts, eh_hcr_field($f, ['Chosen Option', 'Chosen option']), $right, $sec, (string) eh_hcr_field($f, ['Status']));
+        $qs[] = eh_hcr_q($q, $opts, eh_hcr_field($f, ['Chosen Option', 'Chosen option', 'Chosen Option ID', 'Your Answer', 'Answer Given', 'Candidate Response', 'Response', 'Marked Option', 'Selected Option']), $right, $sec, (string) eh_hcr_field($f, ['Status', 'Question Status']));
+        if (count($diag['labels']) < 40) foreach (array_keys($f) as $lb) { $lb = preg_replace('/\d{3,}/', '#', mb_substr($lb, 0, 30)); if (!in_array($lb, $diag['labels'], true)) $diag['labels'][] = $lb; }
+        if (count($diag['chosen']) < 6) $diag['chosen'][] = mb_substr((string) eh_hcr_field($f, ['Chosen Option', 'Chosen option']), 0, 20) . ' | ' . mb_substr((string) eh_hcr_field($f, ['Status']), 0, 20);
     }
 
     /* other layouts: read the plain text in order */
@@ -183,7 +191,10 @@ function eh_hcr_parse_sheet($html) {
     if (count($qs) < 20) return new WP_Error('hcr_format', 'No response sheet was found at this link. Open your response sheet and copy its full link.');
 
     foreach ($qs as $x) if ($x['sec'] !== '' && !in_array($x['sec'], $sections, true)) $sections[] = $x['sec'];
-    return ['info' => $info, 'sections' => $sections, 'qs' => $qs];
+    $diag['menus'] = $menus->length; $diag['qs'] = count($qs);
+    $diag['answered'] = count(array_filter($qs, function ($x) { return $x['no'] || $x['id'] !== ''; }));
+    $diag['right'] = count(array_filter($qs, function ($x) { return $x['right'] > 0; }));
+    return ['info' => $info, 'sections' => $sections, 'qs' => $qs, 'diag' => $diag];
 }
 
 function eh_hcr_field($f, $names) { foreach ($names as $n) if (isset($f[$n])) return $f[$n]; return null; }
@@ -286,6 +297,22 @@ add_action('rest_api_init', function () {
         'permission_callback' => '__return_true',
         'callback' => function () { return eh_hcr_stats(); },
     ]);
+    /* layout check for fixing the sheet reader: counts and labels only, no roll number or name */
+    register_rest_route('eh/v1', '/hcr/diag', [
+        'methods' => 'GET',
+        'permission_callback' => '__return_true',
+        'callback' => function () {
+            global $wpdb; $t = eh_hcr_table(); $rows = [];
+            foreach ($wpdb->get_results("SELECT id, shift, resp, score, cor, wrg, att, keyed FROM $t ORDER BY id DESC LIMIT 5", ARRAY_A) ?: [] as $r) {
+                $q = (array) ((json_decode($r['resp'], true) ?: [])['q'] ?? []);
+                $nos = []; foreach ($q as $x) { $k = (string) ($x[1] ?? 0); $nos[$k] = ($nos[$k] ?? 0) + 1; }
+                $ids = count(array_filter($q, function ($x) { return ($x[0] ?? '') !== ''; }));
+                $rows[] = ['shift' => $r['shift'], 'nq' => count($q), 'chosen_no' => $nos, 'with_id' => $ids, 'score' => $r['score'], 'cor' => $r['cor'], 'wrg' => $r['wrg'], 'att' => $r['att'], 'keyed' => $r['keyed']];
+            }
+            $ak = eh_hcr_autokey(); $votes = 0; foreach ($ak as $v) $votes = max($votes, is_array($v) ? max($v ?: [0]) : 0);
+            return ['rows' => $rows, 'autokey_q' => count($ak), 'autokey_maxvotes' => $votes, 'official_q' => count(eh_hcr_key()), 'last' => get_option('eh_hcr_lastdiag', null)];
+        },
+    ]);
 });
 
 function eh_hcr_fetch_url($url) {
@@ -319,6 +346,12 @@ function eh_hcr_submit(WP_REST_Request $req) {
 
     $sheet = eh_hcr_parse_sheet($html);
     if (is_wp_error($sheet)) { $sheet->add_data(['status' => 400]); return $sheet; }
+
+    /* layout check without personal data: labels, class names, counts only */
+    update_option('eh_hcr_lastdiag', ['at' => current_time('mysql'), 'd' => $sheet['diag']], false);
+    if (!$sheet['diag']['answered']) {
+        return new WP_Error('hcr_noans', 'We read ' . count($sheet['qs']) . ' questions from your sheet but could not read the answers you marked, so no score is shown. We are fixing this for this sheet format. Please try again a little later.', ['status' => 422]);
+    }
 
     $roll = eh_hcr_info_pick($sheet['info'], ['/roll\s*n/i', '/participant\s*id/i', '/application\s*n/i', '/registration/i', '/user\s*id/i']);
     if ($roll === '') return new WP_Error('hcr_roll', 'Roll number not found in the sheet. Please use the link of the full response sheet page.', ['status' => 400]);
