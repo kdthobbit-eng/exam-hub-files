@@ -79,6 +79,15 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
   </div>
 </section>
 
+<section class="uh-hcr"><div class="wrap">
+  <a class="uh-hcr-in" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>">
+    <span class="uh-hcr-tag"><i></i><?php echo eh_t('New', 'नया'); ?></span>
+    <span class="uh-hcr-txt"><b><?php echo eh_t('Allahabad High Court RO/ARO 2026: Answer Key and Rank Checker', 'इलाहाबाद हाई कोर्ट RO/ARO 2026: आंसर की और रैंक चेकर'); ?></b>
+      <small><?php echo eh_t('Upload your response sheet, see your marks and rank instantly.', 'अपनी response sheet डालें, अंक और रैंक तुरंत देखें।'); ?></small></span>
+    <span class="uh-hcr-go"><?php echo eh_t('Check rank', 'रैंक देखें'); ?><?php echo $arrow; ?></span>
+  </a>
+</div></section>
+
 <?php if (function_exists('eh_mock_cards')): ?>
 <section class="mx mx-home"><div class="mx-wrap">
   <div class="mx-head"><div><span class="mx-kick"><i></i>Live Mock Test</span><h2>UP Super TET · <em>TGT</em> · <em>PGT</em> — लाइव मॉक</h2><p>असली परीक्षा जैसा टेस्ट, तुरंत स्कोर, रैंक और परसेंटाइल। बिल्कुल फ्री।</p></div><a class="mx-all" href="<?php echo esc_url(home_url('/mock-test/')); ?>">सभी मॉक देखें →</a></div>

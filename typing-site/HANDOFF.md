@@ -74,6 +74,8 @@ Last update: 14 Nov 2026.
 - **Polity PYQ page** `/polity-pyq/` (30 Nov): chhupa page, sirf login (`inc/polity-pyq.php`, `templates/polity-pyq.html`, `data/polity-pyq.json` = 2866 Q&A, 21 adhyay). ★/yaad/hataya user meta `eh_ppyq_state` me (har device par same). Keyboard: ↑↓, Enter agla, S star, Y yaad, Delete hatao, Ctrl+Z wapas.
 - **Science PYQ page** `/science-pyq/` (30 Nov): polity jaisa hi chhupa login page (`inc/science-pyq.php`, `templates/science-pyq.html`, `data/science-pyq.json` = 4617 Q&A, 48 adhyay: bhautiki/rasayan/jeev vigyan/praudyogiki). State user meta `eh_spyq_state`, REST `eh/v1/spyq`.
 
+- **HC RO/ARO Rank Checker** `/ahc-ro-aro-rank/` (alias `/hc-ro-rank/`, 13 Dec 2026): `inc/hc-rank.php`, `templates/hc-rank.php`. Candidate TCS iON (digialm) response sheet ki HTML file ya digialm link deta hai; parser `menu-tbl` (Question ID, Option N ID, Chosen Option) padhta hai, na mile to plain text se. Table `wp_eh_hcrank` (roll no sirf hash `rh`, naam/photo nahi), options `eh_hcr_key` (admin key), `eh_hcr_autokey` (sheets me `rightAns` se, majority), `eh_hcr_cfg` (+/- ank, note). Admin: UPSSSC Alert → **HC RO Rank** me key paste ("QuestionID OptionID", "QID B" bonus, "QID D" drop, "QID #2" option number); save par sab sheets dobara score. REST `eh/v1/hcr` (POST, 15 baar/10 min per IP), `eh/v1/hcr/stats`. Home par hero ke neeche band `.uh-hcr`. Asli sheet se abhi test nahi hua (synthetic sheet se hua).
+
 ## 8. Baaki / aage
 - Tablet hardware keyboard Hindi fix bana tha (commit f4495e0), user ne "abhi rahne do" bola — maange to wapas lagao.
 - Home par "Upcoming Exams (4)" list khaali dikhi thi — user se confirm karna.

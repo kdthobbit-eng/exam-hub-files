@@ -35,6 +35,7 @@ require EH_DIR . '/inc/science-pyq.php';
 require EH_DIR . '/inc/history-pyq.php';
 require EH_DIR . '/inc/ecology-pyq.php';
 require EH_DIR . '/inc/economics-pyq.php';
+require EH_DIR . '/inc/hc-rank.php';
 
 /* ---------- setup ---------- */
 add_action('after_setup_theme', function () {

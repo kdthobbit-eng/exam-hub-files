@@ -1,0 +1,465 @@
+<?php
+/* इलाहाबाद हाई कोर्ट RO/ARO — response sheet से अंक और रैंक (/ahc-ro-aro-rank/).
+ * Candidate अपनी TCS iON (digialm) response sheet का लिंक या सेव की हुई HTML फ़ाइल देता है.
+ * Answer key admin पेज (UPSSSC Alert → HC RO Rank) से डलती है; Question ID हर शिफ़्ट में अलग होते हैं,
+ * इसलिए एक ही key सारी शिफ़्टों के लिए काम करती है. नाम, फ़ोटो, roll no सेव नहीं होते —
+ * roll no का सिर्फ़ hash (दोबारा डालने पर पुरानी एंट्री बदलती है). */
+if (!defined('ABSPATH')) exit;
+
+define('EH_HCR_VER', '1');
+define('EH_HCR_SLUG', 'ahc-ro-aro-rank');
+
+function eh_hcr_table() { global $wpdb; return $wpdb->prefix . 'eh_hcrank'; }
+
+function eh_hcr_cfg() {
+    $c = get_option('eh_hcr_cfg', []);
+    if (!is_array($c)) $c = [];
+    return array_merge(['plus' => 1, 'minus' => 0, 'note' => ''], $c);
+}
+function eh_hcr_cats() { return ['UR' => 'सामान्य (UR)', 'OBC' => 'OBC', 'SC' => 'SC', 'ST' => 'ST', 'EWS' => 'EWS']; }
+function eh_hcr_posts() { return ['RO' => 'समीक्षा अधिकारी (RO)', 'ARO' => 'सहायक समीक्षा अधिकारी (ARO)', 'CA' => 'कंप्यूटर असिस्टेंट', 'X' => 'एक से ज़्यादा / बताना नहीं']; }
+
+add_action('init', function () {
+    add_rewrite_rule('^' . EH_HCR_SLUG . '/?$', 'index.php?eh_hcr=1', 'top');
+    add_rewrite_rule('^hc-ro-rank/?$', 'index.php?eh_hcr=1', 'top');
+    if (get_option('eh_hcr_rw') !== EH_HCR_VER) { flush_rewrite_rules(false); update_option('eh_hcr_rw', EH_HCR_VER); }
+
+    if (get_option('eh_hcr_db') === EH_HCR_VER) return;
+    global $wpdb;
+    require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+    $t = eh_hcr_table();
+    $c = $wpdb->get_charset_collate();
+    dbDelta("CREATE TABLE $t (
+        id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+        rh char(40) NOT NULL DEFAULT '',
+        shift varchar(80) NOT NULL DEFAULT '',
+        cat varchar(8) NOT NULL DEFAULT '',
+        post varchar(8) NOT NULL DEFAULT '',
+        src varchar(8) NOT NULL DEFAULT '',
+        resp longtext NOT NULL,
+        score decimal(8,2) NOT NULL DEFAULT 0,
+        cor smallint(5) NOT NULL DEFAULT 0,
+        wrg smallint(5) NOT NULL DEFAULT 0,
+        att smallint(5) NOT NULL DEFAULT 0,
+        keyed smallint(5) NOT NULL DEFAULT 0,
+        created datetime NOT NULL DEFAULT '1970-01-01 00:00:00',
+        updated datetime NOT NULL DEFAULT '1970-01-01 00:00:00',
+        PRIMARY KEY  (id),
+        UNIQUE KEY rh (rh),
+        KEY shift (shift),
+        KEY score (score)
+    ) $c;");
+    update_option('eh_hcr_db', EH_HCR_VER);
+});
+add_filter('query_vars', function ($v) { $v[] = 'eh_hcr'; return $v; });
+add_filter('pre_handle_404', function ($pre) { return get_query_var('eh_hcr') ? true : $pre; });
+add_filter('pre_get_document_title', function ($t) {
+    return get_query_var('eh_hcr') ? 'Allahabad High Court RO/ARO Answer Key 2026 और Rank Checker — ' . eh_opt('brand') : $t;
+}, 10000);
+
+add_action('template_redirect', function () {
+    if (!get_query_var('eh_hcr')) return;
+    global $wp_query;
+    $wp_query->is_404 = false; $wp_query->is_home = false; $wp_query->is_page = false; $wp_query->is_singular = false;
+    status_header(200);
+    include EH_DIR . '/templates/hc-rank.php';
+    exit;
+}, 0);
+
+/* ---------- answer key ---------- */
+
+/* official key pasted by admin: qid => ['o' => [option ids]] | ['n' => option number] | ['b' => 1] bonus | ['d' => 1] dropped */
+function eh_hcr_key() { $k = get_option('eh_hcr_key', []); return is_array($k) ? $k : []; }
+/* key read from response sheets that mark the right option: qid => [optid => count] */
+function eh_hcr_autokey() { $k = get_option('eh_hcr_autokey', []); return is_array($k) ? $k : []; }
+
+/* qid => key entry; the official key wins, otherwise the option most sheets mark as right */
+function eh_hcr_effective_key() {
+    $key = eh_hcr_key();
+    foreach (eh_hcr_autokey() as $q => $votes) {
+        if (isset($key[$q]) || !is_array($votes) || !$votes) continue;
+        arsort($votes);
+        $key[$q] = ['o' => [(string) array_key_first($votes)], 'auto' => 1];
+    }
+    return $key;
+}
+
+/* text pasted from the answer key PDF: one question per line — "QuestionID OptionID [OptionID…]",
+ * "QuestionID #2" (option number), "QuestionID B" (bonus to all), "QuestionID D" (dropped) */
+function eh_hcr_parse_key_text($txt) {
+    $out = []; $bad = 0;
+    foreach (preg_split('/\R/u', (string) $txt) as $line) {
+        $line = trim($line);
+        if ($line === '') continue;
+        preg_match_all('/\d{5,}/', $line, $m);
+        $nums = $m[0];
+        if (!$nums) { $bad++; continue; }
+        $q = ltrim($nums[0], '0') ?: '0';
+        $rest = trim(substr($line, strpos($line, $nums[0]) + strlen($nums[0])));
+        if (preg_match('/\b(bonus|b)\b/i', $rest)) { $out[$q] = ['b' => 1]; continue; }
+        if (preg_match('/\b(drop|dropped|d|delete|deleted)\b/i', $rest)) { $out[$q] = ['d' => 1]; continue; }
+        if (count($nums) > 1) { $out[$q] = ['o' => array_values(array_unique(array_map(function ($x) { return ltrim($x, '0'); }, array_slice($nums, 1))))]; continue; }
+        if (preg_match('/(?:^|[\s,#:|-])([1-4])(?:\s*$|[\s,])/', $rest, $mm)) { $out[$q] = ['n' => (int) $mm[1]]; continue; }
+        $bad++;
+    }
+    return [$out, $bad];
+}
+
+/* ---------- response sheet reader (TCS iON / digialm) ---------- */
+
+function eh_hcr_clean_text($s) {
+    $s = html_entity_decode((string) $s, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    $s = str_replace("\xC2\xA0", ' ', $s);
+    return trim(preg_replace('/\s+/u', ' ', $s));
+}
+
+/* returns ['info' => [...], 'sections' => [names], 'qs' => [[qid, opts[], chosen_no, chosen_id, right_no, sec, status]]] or WP_Error */
+function eh_hcr_parse_sheet($html) {
+    $html = (string) $html;
+    if (strlen($html) < 500) return new WP_Error('hcr_empty', 'फ़ाइल खाली या अधूरी है।');
+    $html = preg_replace('#<(script|style|noscript)\b.*?</\1>#is', '', $html);
+    $html = preg_replace('#<img\b[^>]*>#i', '', $html);
+
+    $dom = new DOMDocument();
+    libxml_use_internal_errors(true);
+    $dom->loadHTML('<?xml encoding="UTF-8">' . $html, LIBXML_NOWARNING | LIBXML_NOERROR | LIBXML_COMPACT);
+    libxml_clear_errors();
+    $xp = new DOMXPath($dom);
+
+    /* candidate details: two-cell rows "Label | Value" */
+    $info = [];
+    foreach ($xp->query('//tr') as $tr) {
+        $tds = $xp->query('./td|./th', $tr);
+        if ($tds->length !== 2) continue;
+        $label = rtrim(eh_hcr_clean_text($tds->item(0)->textContent), " :");
+        $val = eh_hcr_clean_text($tds->item(1)->textContent);
+        if ($label === '' || mb_strlen($label) > 40 || isset($info[$label])) continue;
+        $info[$label] = $val;
+    }
+
+    $qs = []; $sections = [];
+    $menus = $xp->query('//table[contains(concat(" ", normalize-space(@class), " "), " menu-tbl ")]');
+    foreach ($menus as $menu) {
+        $f = [];
+        foreach ($xp->query('.//tr', $menu) as $tr) {
+            $tds = $xp->query('./td', $tr);
+            if ($tds->length < 2) continue;
+            $f[rtrim(eh_hcr_clean_text($tds->item(0)->textContent), " :")] = eh_hcr_clean_text($tds->item(1)->textContent);
+        }
+        $q = eh_hcr_field($f, ['Question ID', 'QuestionID', 'Question Id']);
+        if (!preg_match('/^\d{3,}$/', (string) $q)) continue;
+        $opts = [];
+        for ($i = 1; $i <= 6; $i++) { $o = eh_hcr_field($f, ["Option $i ID", "Option $i Id"]); if ($o !== null && preg_match('/^\d+$/', $o)) $opts[$i] = $o; }
+
+        /* question block that holds this menu table: right option is marked with class rightAns */
+        $right = 0; $sec = '';
+        $blk = $xp->query('ancestor::*[contains(@class, "question-pnl") or contains(@class, "questionPnlTbl")][1]', $menu)->item(0);
+        if ($blk) {
+            $ra = $xp->query('.//*[contains(@class, "rightAns")]', $blk)->item(0);
+            if ($ra && preg_match('/^\s*([1-6])\s*[.)]/u', eh_hcr_clean_text($ra->textContent), $mm)) $right = (int) $mm[1];
+        }
+        $sc = $xp->query('ancestor::*[contains(@class, "section-cntnr")][1]', $menu)->item(0);
+        if ($sc) {
+            $lbl = $xp->query('.//*[contains(@class, "section-lbl")]', $sc)->item(0);
+            if ($lbl) $sec = preg_replace('/^Section\s*:?\s*/i', '', eh_hcr_clean_text($lbl->textContent));
+        }
+        $qs[] = eh_hcr_q($q, $opts, eh_hcr_field($f, ['Chosen Option', 'Chosen option']), $right, $sec, (string) eh_hcr_field($f, ['Status']));
+    }
+
+    /* other layouts: read the plain text in order */
+    if (!$qs) {
+        $txt = eh_hcr_clean_text($dom->textContent);
+        $parts = preg_split('/(?=Question\s*ID\s*:)/i', $txt);
+        foreach ($parts as $p) {
+            if (!preg_match('/^Question\s*ID\s*:\s*(\d{3,})/i', $p, $m)) continue;
+            $opts = [];
+            if (preg_match_all('/Option\s*([1-6])\s*ID\s*:\s*(\d+)/i', $p, $om, PREG_SET_ORDER)) foreach ($om as $o) $opts[(int) $o[1]] = $o[2];
+            $ch = preg_match('/Chosen\s*Option\s*:\s*([0-9]+|--|-)/i', $p, $cm) ? $cm[1] : '';
+            $st = preg_match('/Status\s*:\s*([A-Za-z ]+?)(?:\s+Chosen|$)/i', $p, $sm) ? $sm[1] : '';
+            $qs[] = eh_hcr_q($m[1], $opts, $ch, 0, '', $st);
+        }
+    }
+
+    if (count($qs) < 20) return new WP_Error('hcr_format', 'यह फ़ाइल response sheet नहीं लगती। HC की साइट पर response sheet खोलकर Ctrl+S से "Webpage, Complete" या "HTML only" के रूप में सेव करें और वही फ़ाइल डालें।');
+
+    foreach ($qs as $x) if ($x['sec'] !== '' && !in_array($x['sec'], $sections, true)) $sections[] = $x['sec'];
+    return ['info' => $info, 'sections' => $sections, 'qs' => $qs];
+}
+
+function eh_hcr_field($f, $names) { foreach ($names as $n) if (isset($f[$n])) return $f[$n]; return null; }
+
+function eh_hcr_q($qid, $opts, $chosen, $right, $sec, $status) {
+    $qid = ltrim((string) $qid, '0') ?: '0';
+    $chosen = trim((string) $chosen); $no = 0; $id = '';
+    if (preg_match('/^\d+$/', $chosen)) {
+        if ((int) $chosen >= 1 && (int) $chosen <= 6 && strlen($chosen) === 1) { $no = (int) $chosen; $id = $opts[$no] ?? ''; }
+        elseif (($k = array_search($chosen, $opts, true)) !== false) { $no = (int) $k; $id = $chosen; }
+    }
+    return ['qid' => $qid, 'opts' => $opts, 'no' => $no, 'id' => ltrim($id, '0'), 'right' => (int) $right, 'sec' => (string) $sec, 'status' => (string) $status];
+}
+
+function eh_hcr_info_pick($info, $patterns) {
+    foreach ($info as $k => $v) foreach ($patterns as $p) if (preg_match($p, $k) && $v !== '') return $v;
+    return '';
+}
+
+/* ---------- scoring ---------- */
+
+/* $q: ['id' => chosen option id, 'no' => chosen number]; returns 1 right, -1 wrong, 0 not attempted, null no key / dropped */
+function eh_hcr_judge($q, $k) {
+    if (!$k || !empty($k['d'])) return null;
+    if (!empty($k['b'])) return 1;
+    if (empty($q['no']) && ($q['id'] ?? '') === '') return 0;
+    if (!empty($k['o'])) return in_array((string) ($q['id'] ?? ''), array_map('strval', $k['o']), true) ? 1 : -1;
+    if (!empty($k['n'])) return (int) $q['no'] === (int) $k['n'] ? 1 : -1;
+    return null;
+}
+
+/* stored responses: ['s' => [section names], 'q' => [qid => [chosen id, chosen no, section index]]] */
+function eh_hcr_score($resp, $key = null, $cfg = null) {
+    $key = $key ?? eh_hcr_effective_key(); $cfg = $cfg ?? eh_hcr_cfg();
+    $out = ['score' => 0.0, 'cor' => 0, 'wrg' => 0, 'att' => 0, 'keyed' => 0, 'sec' => []];
+    foreach ((array) ($resp['q'] ?? []) as $qid => $r) {
+        $q = ['id' => (string) $r[0], 'no' => (int) $r[1]];
+        if ($q['no'] || $q['id'] !== '') $out['att']++;
+        $j = eh_hcr_judge($q, $key[(string) $qid] ?? null);
+        $si = (int) ($r[2] ?? 0);
+        if (!isset($out['sec'][$si])) $out['sec'][$si] = ['cor' => 0, 'wrg' => 0, 'na' => 0, 'score' => 0.0, 'n' => 0];
+        if ($j === null) continue;
+        $out['keyed']++; $out['sec'][$si]['n']++;
+        if ($j === 1) { $out['cor']++; $out['sec'][$si]['cor']++; $out['score'] += $cfg['plus']; $out['sec'][$si]['score'] += $cfg['plus']; }
+        elseif ($j === -1) { $out['wrg']++; $out['sec'][$si]['wrg']++; $out['score'] -= $cfg['minus']; $out['sec'][$si]['score'] -= $cfg['minus']; }
+        else $out['sec'][$si]['na']++;
+    }
+    $out['score'] = round($out['score'], 2);
+    return $out;
+}
+
+/* re-score every saved sheet, e.g. after the answer key changes */
+function eh_hcr_rescore_all() {
+    global $wpdb; $t = eh_hcr_table();
+    $key = eh_hcr_effective_key(); $cfg = eh_hcr_cfg(); $n = 0; $last = 0;
+    while (true) {
+        $rows = $wpdb->get_results($wpdb->prepare("SELECT id, resp FROM $t WHERE id > %d ORDER BY id LIMIT 500", $last), ARRAY_A);
+        if (!$rows) break;
+        foreach ($rows as $r) {
+            $last = (int) $r['id'];
+            $s = eh_hcr_score(json_decode($r['resp'], true) ?: [], $key, $cfg);
+            $wpdb->update($t, ['score' => $s['score'], 'cor' => $s['cor'], 'wrg' => $s['wrg'], 'att' => $s['att'], 'keyed' => $s['keyed']], ['id' => $last]);
+            $n++;
+        }
+    }
+    delete_transient('eh_hcr_stats');
+    return $n;
+}
+
+function eh_hcr_rank($score, $where = '', $args = []) {
+    global $wpdb; $t = eh_hcr_table();
+    $w = 'keyed > 0' . ($where ? " AND $where" : '');
+    $above = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE $w AND score > %f", array_merge($args, [$score])));
+    $below = (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE $w AND score < %f", array_merge($args, [$score])));
+    $all = (int) ($args ? $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE $w", $args)) : $wpdb->get_var("SELECT COUNT(*) FROM $t WHERE $w"));
+    return ['rank' => $above + 1, 'of' => $all, 'pct' => $all > 1 ? round($below * 100 / ($all - 1), 2) : 100];
+}
+
+function eh_hcr_stats() {
+    $s = get_transient('eh_hcr_stats');
+    if (is_array($s)) return $s;
+    global $wpdb; $t = eh_hcr_table();
+    $rows = $wpdb->get_results("SELECT shift, COUNT(*) n, ROUND(AVG(score), 2) avg, MAX(score) top FROM $t WHERE keyed > 0 GROUP BY shift ORDER BY shift", ARRAY_A) ?: [];
+    $s = ['total' => (int) $wpdb->get_var("SELECT COUNT(*) FROM $t"), 'scored' => (int) $wpdb->get_var("SELECT COUNT(*) FROM $t WHERE keyed > 0"), 'shifts' => $rows,
+        'keyed_q' => count(eh_hcr_effective_key())];
+    set_transient('eh_hcr_stats', $s, 120);
+    return $s;
+}
+
+/* ---------- REST ---------- */
+
+add_action('rest_api_init', function () {
+    register_rest_route('eh/v1', '/hcr', [
+        'methods' => 'POST',
+        'permission_callback' => '__return_true',
+        'callback' => 'eh_hcr_submit',
+    ]);
+    register_rest_route('eh/v1', '/hcr/stats', [
+        'methods' => 'GET',
+        'permission_callback' => '__return_true',
+        'callback' => function () { return eh_hcr_stats(); },
+    ]);
+});
+
+function eh_hcr_fetch_url($url) {
+    $url = trim((string) $url);
+    $p = wp_parse_url($url);
+    if (!$p || ($p['scheme'] ?? '') !== 'https' || !preg_match('/(^|\.)digialm\.com$/i', $p['host'] ?? '')) {
+        return new WP_Error('hcr_url', 'सिर्फ़ digialm.com वाला response sheet लिंक चलेगा। अगर लिंक नहीं खुल रहा तो पेज सेव करके फ़ाइल डालें।');
+    }
+    $r = wp_safe_remote_get($url, ['timeout' => 20, 'redirection' => 3, 'limit_response_size' => 8 * 1024 * 1024, 'user-agent' => 'Mozilla/5.0 (XL Study rank checker)']);
+    if (is_wp_error($r) || wp_remote_retrieve_response_code($r) !== 200) {
+        return new WP_Error('hcr_url', 'लिंक नहीं खुला (शायद लॉगिन के बिना नहीं खुलता)। response sheet का पेज Ctrl+S से सेव करके फ़ाइल डालें।');
+    }
+    return wp_remote_retrieve_body($r);
+}
+
+function eh_hcr_submit(WP_REST_Request $req) {
+    nocache_headers();
+    $ip = substr(sha1(($_SERVER['REMOTE_ADDR'] ?? '') . wp_salt('nonce')), 0, 16);
+    $hits = (int) get_transient('eh_hcr_ip_' . $ip);
+    if ($hits >= 15) return new WP_Error('hcr_slow', 'बहुत बार कोशिश हुई। 10 मिनट बाद फिर से डालें।', ['status' => 429]);
+    set_transient('eh_hcr_ip_' . $ip, $hits + 1, 10 * MINUTE_IN_SECONDS);
+
+    $cats = eh_hcr_cats(); $posts = eh_hcr_posts();
+    $cat = strtoupper((string) $req->get_param('cat')); if (!isset($cats[$cat])) $cat = 'UR';
+    $post = strtoupper((string) $req->get_param('post')); if (!isset($posts[$post])) $post = 'X';
+
+    $src = 'file';
+    $html = (string) $req->get_param('html');
+    if ($html === '' && $req->get_param('url')) { $src = 'url'; $html = eh_hcr_fetch_url($req->get_param('url')); if (is_wp_error($html)) return $html; }
+    if (strlen($html) > 12 * 1024 * 1024) return new WP_Error('hcr_big', 'फ़ाइल बहुत बड़ी है। "HTML only" के रूप में सेव करके डालें।', ['status' => 400]);
+
+    $sheet = eh_hcr_parse_sheet($html);
+    if (is_wp_error($sheet)) { $sheet->add_data(['status' => 400]); return $sheet; }
+
+    $roll = eh_hcr_info_pick($sheet['info'], ['/roll\s*n/i', '/participant\s*id/i', '/application\s*n/i', '/registration/i', '/user\s*id/i']);
+    if ($roll === '') return new WP_Error('hcr_roll', 'शीट में Roll No नहीं मिला। पूरी response sheet वाला पेज सेव करके डालें।', ['status' => 400]);
+    $date = eh_hcr_info_pick($sheet['info'], ['/test\s*date|exam\s*date|date\s*of\s*exam/i']);
+    $time = eh_hcr_info_pick($sheet['info'], ['/test\s*time|exam\s*time|shift|time\s*slot/i']);
+    $shift = trim(preg_replace('/\s+/', ' ', $date . ' ' . $time)) ?: 'शिफ़्ट नहीं मिली';
+    $shift = mb_substr($shift, 0, 80);
+
+    /* right options marked in the sheet itself feed the shared key (majority of sheets) */
+    $auto = eh_hcr_autokey(); $changed = false;
+    foreach ($sheet['qs'] as $q) {
+        if ($q['right'] && isset($q['opts'][$q['right']])) {
+            $oid = ltrim($q['opts'][$q['right']], '0');
+            $auto[$q['qid']][$oid] = ($auto[$q['qid']][$oid] ?? 0) + 1; $changed = true;
+        }
+    }
+    if ($changed) update_option('eh_hcr_autokey', $auto, false);
+
+    $resp = ['s' => $sheet['sections'], 'q' => []];
+    foreach ($sheet['qs'] as $q) $resp['q'][$q['qid']] = [$q['id'], $q['no'], (int) array_search($q['sec'], $sheet['sections'], true)];
+
+    $key = eh_hcr_effective_key(); $cfg = eh_hcr_cfg();
+    $s = eh_hcr_score($resp, $key, $cfg);
+
+    global $wpdb; $t = eh_hcr_table();
+    $rh = sha1(wp_salt('auth') . '|hcr|' . strtolower(preg_replace('/\s+/', '', $roll)));
+    $now = current_time('mysql');
+    $row = ['shift' => $shift, 'cat' => $cat, 'post' => $post, 'src' => $src, 'resp' => wp_json_encode($resp),
+        'score' => $s['score'], 'cor' => $s['cor'], 'wrg' => $s['wrg'], 'att' => $s['att'], 'keyed' => $s['keyed'], 'updated' => $now];
+    $id = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM $t WHERE rh = %s", $rh));
+    if ($id) $wpdb->update($t, $row, ['id' => $id]);
+    else $wpdb->insert($t, $row + ['rh' => $rh, 'created' => $now]);
+    delete_transient('eh_hcr_stats');
+
+    /* question-wise list for the candidate (not stored) */
+    $list = []; $n = 0;
+    foreach ($sheet['qs'] as $q) {
+        $n++;
+        $k = $key[$q['qid']] ?? null; $right = [];
+        if ($k && !empty($k['o'])) foreach ($q['opts'] as $no => $oid) { if (in_array(ltrim($oid, '0'), array_map('strval', $k['o']), true)) $right[] = $no; }
+        elseif ($k && !empty($k['n'])) $right[] = (int) $k['n'];
+        $j = eh_hcr_judge(['id' => $q['id'], 'no' => $q['no']], $k);
+        $list[] = ['n' => $n, 'sec' => $q['sec'], 'qid' => $q['qid'], 'you' => $q['no'], 'key' => $right,
+            'res' => $j === null ? (!empty($k['d']) ? 'drop' : 'nokey') : ($j === 1 ? (!empty($k['b']) ? 'bonus' : 'right') : ($j === -1 ? 'wrong' : 'skip'))];
+    }
+
+    $secs = [];
+    foreach ($sheet['sections'] ?: [''] as $i => $name) {
+        $x = $s['sec'][$i] ?? ['cor' => 0, 'wrg' => 0, 'na' => 0, 'score' => 0, 'n' => 0];
+        $secs[] = ['name' => $name ?: 'कुल', 'cor' => $x['cor'], 'wrg' => $x['wrg'], 'na' => $x['na'], 'score' => round($x['score'], 2), 'n' => $x['n']];
+    }
+
+    $out = ['ok' => true, 'shift' => $shift, 'cat' => $cat, 'post' => $post, 'questions' => count($sheet['qs']), 'attempted' => $s['att'],
+        'keyed' => $s['keyed'], 'cor' => $s['cor'], 'wrg' => $s['wrg'], 'skip' => max(0, $s['keyed'] - $s['cor'] - $s['wrg']),
+        'score' => $s['score'], 'max' => $s['keyed'] * $cfg['plus'], 'plus' => $cfg['plus'], 'minus' => $cfg['minus'],
+        'sections' => $secs, 'list' => $list, 'auto' => (bool) array_filter(array_intersect_key($key, $resp['q']), function ($k) { return !empty($k['auto']); })];
+    if ($s['keyed'] > 0) {
+        $out['rank'] = [
+            'all' => eh_hcr_rank($s['score']),
+            'shift' => eh_hcr_rank($s['score'], 'shift = %s', [$shift]),
+            'cat' => eh_hcr_rank($s['score'], 'cat = %s', [$cat]),
+        ];
+        if ($post !== 'X') $out['rank']['post'] = eh_hcr_rank($s['score'], 'post = %s', [$post]);
+        $sh = $wpdb->get_row($wpdb->prepare("SELECT ROUND(AVG(score), 2) avg, MAX(score) top FROM $t WHERE keyed > 0 AND shift = %s", $shift), ARRAY_A);
+        $out['shift_avg'] = (float) ($sh['avg'] ?? 0); $out['shift_top'] = (float) ($sh['top'] ?? 0);
+    }
+    return $out;
+}
+
+/* ---------- admin: answer key ---------- */
+
+add_action('admin_menu', function () {
+    add_submenu_page('eh-settings', 'HC RO Rank', 'HC RO Rank', 'manage_options', 'eh-hcr', 'eh_hcr_admin_page');
+});
+
+function eh_hcr_admin_page() {
+    if (!current_user_can('manage_options')) return;
+    $msg = '';
+    if (!empty($_POST['eh_hcr_do']) && check_admin_referer('eh_hcr_admin')) {
+        $do = sanitize_key($_POST['eh_hcr_do']);
+        if ($do === 'cfg') {
+            update_option('eh_hcr_cfg', ['plus' => max(0, (float) $_POST['plus']), 'minus' => max(0, (float) $_POST['minus']),
+                'note' => sanitize_text_field(wp_unslash($_POST['note'] ?? ''))]);
+            $msg = 'अंकन सेव हुआ। ' . eh_hcr_rescore_all() . ' शीट फिर से जाँची गईं।';
+        } elseif ($do === 'key_add' || $do === 'key_replace') {
+            [$k, $bad] = eh_hcr_parse_key_text(wp_unslash($_POST['keytext'] ?? ''));
+            $cur = $do === 'key_add' ? eh_hcr_key() : [];
+            foreach ($k as $q => $v) $cur[$q] = $v;
+            update_option('eh_hcr_key', $cur, false);
+            $msg = count($k) . ' प्रश्नों की key सेव हुई' . ($bad ? ", $bad लाइनें समझ नहीं आईं" : '') . '। ' . eh_hcr_rescore_all() . ' शीट फिर से जाँची गईं।';
+        } elseif ($do === 'key_clear') {
+            update_option('eh_hcr_key', [], false);
+            $msg = 'Official key हटाई। ' . eh_hcr_rescore_all() . ' शीट फिर से जाँची गईं।';
+        } elseif ($do === 'auto_clear') {
+            update_option('eh_hcr_autokey', [], false);
+            $msg = 'शीट से बनी key हटाई। ' . eh_hcr_rescore_all() . ' शीट फिर से जाँची गईं।';
+        } elseif ($do === 'rescore') {
+            $msg = eh_hcr_rescore_all() . ' शीट फिर से जाँची गईं।';
+        }
+    }
+    $cfg = eh_hcr_cfg(); $key = eh_hcr_key(); $auto = eh_hcr_autokey(); $st = eh_hcr_stats();
+    $bonus = count(array_filter($key, function ($v) { return !empty($v['b']); }));
+    $drop = count(array_filter($key, function ($v) { return !empty($v['d']); }));
+    ?>
+    <div class="wrap">
+      <h1>HC RO/ARO Rank Checker</h1>
+      <p>पेज: <a href="<?php echo esc_url(home_url('/' . EH_HCR_SLUG . '/')); ?>" target="_blank"><?php echo esc_html(home_url('/' . EH_HCR_SLUG . '/')); ?></a></p>
+      <?php if ($msg) echo '<div class="notice notice-success"><p>' . esc_html($msg) . '</p></div>'; ?>
+      <p><b>कुल शीट:</b> <?php echo (int) $st['total']; ?> · <b>अंक वाली:</b> <?php echo (int) $st['scored']; ?> ·
+        <b>Official key:</b> <?php echo count($key); ?> प्रश्न (bonus <?php echo $bonus; ?>, drop <?php echo $drop; ?>) ·
+        <b>शीट से बनी key:</b> <?php echo count($auto); ?> प्रश्न</p>
+      <?php if ($st['shifts']): ?>
+      <table class="widefat striped" style="max-width:720px"><thead><tr><th>शिफ़्ट</th><th>शीट</th><th>औसत</th><th>सबसे ज़्यादा</th></tr></thead><tbody>
+        <?php foreach ($st['shifts'] as $s) echo '<tr><td>' . esc_html($s['shift']) . '</td><td>' . (int) $s['n'] . '</td><td>' . esc_html($s['avg']) . '</td><td>' . esc_html($s['top']) . '</td></tr>'; ?>
+      </tbody></table>
+      <?php endif; ?>
+
+      <h2>Answer key डालें</h2>
+      <p>Answer key PDF से टेक्स्ट कॉपी करके नीचे चिपकाएँ। हर लाइन में: <code>QuestionID OptionID</code>. एक से ज़्यादा सही विकल्प हों तो सारे OptionID उसी लाइन में।
+        Bonus: <code>QuestionID B</code> (सबको अंक) · हटाया गया प्रश्न: <code>QuestionID D</code> · अगर key में Option ID की जगह विकल्प नंबर हो: <code>QuestionID #2</code>.
+        Question ID हर शिफ़्ट में अलग होते हैं, इसलिए सारी शिफ़्टों की key एक साथ या बारी-बारी डाल सकते हैं।</p>
+      <form method="post"><?php wp_nonce_field('eh_hcr_admin'); ?>
+        <textarea name="keytext" rows="12" style="width:100%;max-width:720px;font-family:monospace"></textarea><br>
+        <button class="button button-primary" name="eh_hcr_do" value="key_add">जोड़ें / बदलें</button>
+        <button class="button" name="eh_hcr_do" value="key_replace" onclick="return confirm('पुरानी official key पूरी हटकर यही रहेगी। ठीक?')">पूरी key इसी से बदलें</button>
+      </form>
+
+      <h2>अंकन</h2>
+      <form method="post"><?php wp_nonce_field('eh_hcr_admin'); ?>
+        <p>सही पर <input name="plus" type="number" step="0.01" value="<?php echo esc_attr($cfg['plus']); ?>" style="width:80px">
+          · गलत पर कटेगा <input name="minus" type="number" step="0.01" value="<?php echo esc_attr($cfg['minus']); ?>" style="width:80px"></p>
+        <p>पेज पर सूचना (खाली छोड़ सकते हैं): <input name="note" type="text" value="<?php echo esc_attr($cfg['note']); ?>" style="width:100%;max-width:720px"></p>
+        <button class="button button-primary" name="eh_hcr_do" value="cfg">सेव करें</button>
+      </form>
+
+      <h2>बाकी</h2>
+      <form method="post" style="display:flex;gap:8px;flex-wrap:wrap"><?php wp_nonce_field('eh_hcr_admin'); ?>
+        <button class="button" name="eh_hcr_do" value="rescore">सारी शीट फिर से जाँचें</button>
+        <button class="button" name="eh_hcr_do" value="key_clear" onclick="return confirm('Official key हटाएँ?')">Official key हटाएँ</button>
+        <button class="button" name="eh_hcr_do" value="auto_clear" onclick="return confirm('शीट से बनी key हटाएँ?')">शीट से बनी key हटाएँ</button>
+      </form>
+    </div>
+    <?php
+}

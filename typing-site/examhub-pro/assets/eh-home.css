@@ -360,3 +360,16 @@ body.home{animation:uhfade .6s ease both}
 /* stats: 6 items — 3 per row on desktop, 2 per row on mobile */
 @media(min-width:901px){.uh-stats li:nth-child(3){padding-left:22px;border-left:1px solid var(--line);border-top:0}.uh-stats li:nth-child(4){padding-left:0;border-left:0}.uh-stats li:nth-child(n+4){border-top:1px solid var(--line)}}
 @media(max-width:900px){.uh-stats li:nth-child(odd){padding-left:0;border-left:0}.uh-stats li:nth-child(even){padding-left:12px;border-left:1px solid var(--line)}}
+
+/* HC RO/ARO rank checker band */
+.uh-hcr{padding:18px 0 6px}
+.uh-hcr-in{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#fff8ec;border:1.5px solid #f3d2ad;border-radius:20px;padding:16px 20px;text-decoration:none;color:#3f3125;box-shadow:0 12px 30px rgba(60,40,20,.07);transition:transform .2s,box-shadow .2s}
+.uh-hcr-in:hover{transform:translateY(-2px);box-shadow:0 16px 36px rgba(60,40,20,.12)}
+.uh-hcr-tag{display:inline-flex;align-items:center;gap:6px;background:#e8590c;color:#fff;border-radius:999px;padding:4px 12px;font-weight:700;font-size:13px}
+.uh-hcr-tag i{width:8px;height:8px;border-radius:50%;background:#fff;animation:uhHcrPulse 1.4s infinite}
+@keyframes uhHcrPulse{0%,100%{opacity:1}50%{opacity:.3}}
+.uh-hcr-txt{flex:1;min-width:220px;display:flex;flex-direction:column;gap:3px}
+.uh-hcr-txt b{font-size:clamp(17px,2.3vw,22px);color:#1f160e;line-height:1.3}
+.uh-hcr-txt small{font-size:14px;color:#7a6a5b}
+.uh-hcr-go{display:inline-flex;align-items:center;gap:8px;background:#1f160e0d;border:1.5px solid #1f160e;border-radius:12px;padding:9px 16px;font-weight:700;color:#1f160e;white-space:nowrap}
+.uh-hcr-go .uh-ar{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2}
