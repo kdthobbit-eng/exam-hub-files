@@ -49,11 +49,12 @@ add_action('after_setup_theme', function () {
 add_action('wp_enqueue_scripts', function () {
     /* one combined Google Fonts request per page (was 2–3 separate render-blocking requests) */
     $mock = is_front_page() || in_array(get_query_var('eh_view'), ['mockhub', 'dashboard'], true);
+    $hcrp = (bool) get_query_var('eh_hcr');
     $fam = ['Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700', 'Inter:wght@400;500;600;700;800', 'Noto+Sans+Devanagari:wght@400;500;600;700;800'];
-    $fam[] = $mock ? 'Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800' : 'Bricolage+Grotesque:opsz,wght@12..96,800';
+    $fam[] = ($mock || $hcrp) ? 'Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800' : 'Bricolage+Grotesque:opsz,wght@12..96,800';
     $fam[] = is_front_page() ? 'Instrument+Serif:ital@0;1' : 'Instrument+Serif:ital@1';
-    if ($mock) $fam[] = 'Mukta:wght@400;500;600;700;800';
-    if (is_front_page()) $fam[] = 'Tiro+Devanagari+Hindi:ital@0;1';
+    if ($mock || $hcrp) $fam[] = 'Mukta:wght@400;500;600;700;800';
+    if (is_front_page() || $hcrp) $fam[] = 'Tiro+Devanagari+Hindi:ital@0;1';
     wp_enqueue_style('eh-fonts', 'https://fonts.googleapis.com/css2?family=' . implode('&family=', $fam) . '&display=swap', [], null);
     wp_enqueue_style('eh-style', get_stylesheet_uri(), [], EH_VER);
     wp_enqueue_script('eh-site', EH_URI . '/assets/eh-site.js', [], EH_VER, true);
