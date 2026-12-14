@@ -5,7 +5,6 @@ if (!defined('ABSPATH')) exit;
 $cfg = eh_hcr_cfg(); $st = eh_hcr_stats();
 $hcr = ['api' => esc_url_raw(rest_url('eh/v1/hcr')), 'nonce' => wp_create_nonce('wp_rest'), 'plus' => (float) $cfg['plus'], 'minus' => (float) $cfg['minus']];
 $ar = '<svg class="hk-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
-$mark = $cfg['minus'] > 0 ? '+' . ($cfg['plus'] + 0) . ' / −' . ($cfg['minus'] + 0) : '+' . ($cfg['plus'] + 0) . ' / 0';
 get_header(); ?>
 <style>
 .eh-totop{display:none!important}
@@ -16,36 +15,21 @@ get_header(); ?>
 .hk a{color:inherit;text-decoration:none}
 .hk-w{max-width:1180px;margin:0 auto;padding:0 18px}
 .hk h1,.hk h2,.hk h3{font-family:var(--fd);margin:0;color:var(--ink);letter-spacing:-.01em}
-.hk em{font-style:normal;color:var(--saf)}
 .hk-ar{width:18px;height:18px;flex:none;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
 @keyframes hkDot{0%{box-shadow:0 0 0 0 rgba(225,29,72,.5)}70%{box-shadow:0 0 0 7px rgba(225,29,72,0)}100%{box-shadow:0 0 0 0 rgba(225,29,72,0)}}
 
-/* hero (mobile first) */
-.hk-hero{background:var(--ivory);border-bottom:1px solid var(--line);padding:26px 0 24px}
-.hk-kick{display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--saf)}
-.hk-kick i{width:8px;height:8px;border-radius:50%;background:var(--red);animation:hkDot 1.6s infinite}
-.hk h1{font-size:30px;line-height:1.1;font-weight:800;margin:10px 0 10px}
-.hk-lead{margin:0;font-size:16.5px;color:#333;max-width:640px}
-.hk-facts{display:grid;grid-template-columns:repeat(4,1fr);margin-top:20px;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden;max-width:560px}
-.hk-facts div{padding:10px 6px;text-align:center;border-right:1px solid var(--line)}
-.hk-facts div:last-child{border-right:0}
-.hk-facts b{display:block;font:800 19px/1.15 var(--fd);white-space:nowrap}
-.hk-facts span{display:block;font-size:12.5px;color:var(--mute);white-space:nowrap}
 
 /* main grid */
-.hk-main{padding:22px 0 8px}
+.hk-main{padding:28px 0 8px;background:linear-gradient(var(--ivory),#fff 320px)}
 .hk-grid{display:grid;gap:22px;max-width:620px;margin:0 auto}
-.hk-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 18px 40px -30px rgba(0,0,0,.35)}
-.hk-card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--saf)}
-.hk-form{padding:20px 18px 18px}
-.hk-ctop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
-.hk-tag{font-size:12.5px;font-weight:600;color:var(--mute);background:var(--ivory);border:1px solid var(--line);border-radius:999px;padding:3px 11px;white-space:nowrap}
-.hk-live{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--red);background:#fff1f2;border-radius:999px;padding:3px 10px}
-.hk-live i{width:7px;height:7px;border-radius:50%;background:var(--red);animation:hkDot 1.6s infinite}
-.hk-form h2{font-size:24px;font-weight:800;margin:0 0 14px}
-.hk-note{display:flex;gap:10px;align-items:flex-start;background:var(--saf2);border:1px solid #f6d3b8;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;color:#4a2a12;margin:0 0 16px}
+.hk-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -18px rgba(60,40,20,.25)}
+.hk-org{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mute)}
+.hk h1{font-size:24px;line-height:1.2;font-weight:700;margin:0 0 6px}
+.hk-meta1{margin:0 0 18px;padding-bottom:16px;border-bottom:1px solid #efeae1;font-size:13.5px;color:var(--mute)}
+.hk-form{padding:22px 18px 18px}
+.hk-note{display:flex;gap:9px;align-items:center;background:var(--alt);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px;line-height:1.4;color:#444;margin:0 0 18px}
 .hk-note svg{flex:none;width:18px;height:18px;margin-top:1px;fill:none;stroke:var(--saf);stroke-width:2.2;stroke-linecap:round}
-.hk-note b{color:var(--br1)}
+.hk-note b{color:var(--ink);font-weight:700}
 .hk-lbl{display:block;font-weight:700;font-size:14px;margin:0 0 6px;color:#222}
 .hk-in{position:relative}
 .hk-in svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:none;stroke:var(--br1);stroke-width:2;stroke-linecap:round}
@@ -65,15 +49,13 @@ get_header(); ?>
 .hk-safe{display:flex;align-items:center;justify-content:center;gap:7px;margin:12px 0 0;font-size:12.5px;color:var(--mute);text-align:center}
 .hk-safe svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--ok);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
-/* side: how it works */
-
 /* info */
 .hk-sec{padding:6px 0 26px}
 .hk-disc{margin:0;font-size:12.5px;color:var(--mute);text-align:center}
 
 /* result */
 .hk-out{scroll-margin-top:80px;padding:8px 0 6px}
-.hk-res{padding:20px 18px}
+.hk-res{padding:20px 18px;max-width:760px;margin:0 auto}
 .hk-meta{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:18px}
 .hk-meta span{background:var(--ivory);border:1px solid var(--line);border-radius:999px;padding:3px 11px;font-size:13px;font-weight:600;color:var(--br)}
 .hk-top{display:grid;gap:16px;justify-items:center}
@@ -124,12 +106,6 @@ get_header(); ?>
 /* larger screens */
 @media (min-width:600px){
   .hk-w{padding:0 24px}
-  .hk-hero{padding:40px 0 36px}
-  .hk h1{font-size:44px}
-  .hk-lead{font-size:18px}
-  .hk-facts{display:inline-grid;grid-template-columns:repeat(4,auto)}
-  .hk-facts div{padding:12px 22px;text-align:left}
-  .hk-facts b{font-size:23px}.hk-facts span{font-size:13.5px}
   .hk-form,.hk-res{padding:26px 26px 22px}
   .hk-top{grid-template-columns:auto 1fr;justify-items:stretch;align-items:center;gap:26px}
   .hk-ring{width:176px;height:176px}.hk-ring b{font-size:48px}
@@ -137,33 +113,19 @@ get_header(); ?>
   .hk-sr{grid-template-columns:minmax(140px,1.2fr) 2fr auto}.hk-bar{grid-column:auto;grid-row:auto}
 }
 @media (min-width:960px){
-  .hk h1{font-size:54px}
-  .hk-main{padding:34px 0 10px}
-  .hk-form h2{font-size:28px}
+  .hk-main{padding:44px 0 10px}
+  .hk h1{font-size:28px}
 }
 @media (prefers-reduced-motion:reduce){.hk *{animation:none!important;transition:none!important}}
 </style>
 
 <main class="hk">
-  <section class="hk-hero">
-    <div class="hk-w">
-      <span class="hk-kick"><i></i>Allahabad High Court · RO/ARO 2026</span>
-      <h1>Answer Key &amp; <em>Rank Checker</em></h1>
-      <p class="hk-lead">Paste your response sheet link to get your score and rank.</p>
-      <div class="hk-facts">
-        <?php if ($st['total'] >= 50): ?><div><b><?php echo esc_html(number_format_i18n($st['total'])); ?></b><span>Sheets</span></div><?php else: ?><div><b>200</b><span>Questions</span></div><?php endif; ?>
-        <div><b><?php echo $st['keyed_q'] ? esc_html($st['keyed_q']) : 'Soon'; ?></b><span><?php echo $st['keyed_q'] ? 'Keyed' : 'Answer key'; ?></span></div>
-        <div><b><?php echo esc_html($mark); ?></b><span>Marking</span></div>
-        <div><b>₹0</b><span>Free</span></div>
-      </div>
-    </div>
-  </section>
-
   <section class="hk-main">
     <div class="hk-w hk-grid">
       <div class="hk-card hk-form" id="hcrForm">
-        <div class="hk-ctop"><span class="hk-tag">RO · ARO · Computer Assistant</span><span class="hk-live"><i></i>LIVE</span></div>
-        <h2>Check your score</h2>
+        <p class="hk-org">Allahabad High Court · RO/ARO 2026</p>
+        <h1>Answer Key &amp; Rank Checker</h1>
+        <p class="hk-meta1"><?php echo esc_html($cfg['minus'] > 0 ? '+' . ($cfg['plus'] + 0) . ' per correct, −' . ($cfg['minus'] + 0) . ' per wrong' : '+' . ($cfg['plus'] + 0) . ' per correct, no negative marking'); ?> · Free</p>
         <?php if ($cfg['note'] !== ''): ?><p class="hk-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span><?php echo esc_html($cfg['note']); ?></span></p><?php endif; ?>
         <?php if (!$st['keyed_q']): ?><p class="hk-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg><span><b>Answer key awaited.</b> Submit now to save your sheet.</span></p><?php endif; ?>
         <label class="hk-lbl" for="hcrUrl">Response sheet link</label>
@@ -171,7 +133,7 @@ get_header(); ?>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
           <input type="url" id="hcrUrl" placeholder="https://cdn.digialm.com/…" inputmode="url" autocomplete="off" spellcheck="false">
         </div>
-        <p class="hk-help">Copy the full link from the address bar of your response sheet page.</p>
+        <p class="hk-help">Copy it from your browser&#8217;s address bar.</p>
         <div class="hk-row">
           <div><label class="hk-lbl" for="hcrCat">Category</label><select id="hcrCat"><?php foreach (eh_hcr_cats() as $k => $v) echo '<option value="' . esc_attr($k) . '">' . esc_html($v) . '</option>'; ?></select></div>
           <div><label class="hk-lbl" for="hcrPost">Post</label><select id="hcrPost"><?php foreach (eh_hcr_posts() as $k => $v) echo '<option value="' . esc_attr($k) . '">' . esc_html($v) . '</option>'; ?></select></div>
