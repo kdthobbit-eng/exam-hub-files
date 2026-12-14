@@ -186,6 +186,7 @@ function eh_tgb_menu_kb($role) {
     if ($role && function_exists('eh_hcr_bot_text')) $kb[] = [['text' => '⚖️ HC RO/ARO — सबके अंक', 'callback_data' => 'hcr']];
     if ($role && function_exists('eh_hcr_norm_text')) $kb[] = [['text' => '📐 HC — नॉर्मलाइज़ेशन डेटा', 'callback_data' => 'hcn']];
     if ($role && function_exists('eh_hcr_normcat_text')) $kb[] = [['text' => '🧮 HC — नॉर्मलाइज़्ड रैंक (श्रेणी)', 'callback_data' => 'hcc']];
+    if ($role === 'owner' && function_exists('eh_hcr_merit_csv') && function_exists('eh_tgapp_send_doc')) $kb[] = [['text' => '📄 HC — मेरिट CSV (सिर्फ़ owner)', 'callback_data' => 'hcx']];
     if ($role && function_exists('eh_sv_bot_text')) $kb[] = [['text' => '📋 Super TET सर्वे — पाली-वार रिजल्ट', 'callback_data' => 'svy']];
     if ($role && function_exists('eh_stm_pyq_rounds') && eh_stet_on() && eh_stm_pyq_rounds()) $kb[] = [['text' => '🗂️ Super TET ऑफिशियल पेपर — रिजल्ट', 'callback_data' => 'pyq']];
     return ['inline_keyboard' => $kb];
@@ -315,6 +316,10 @@ function eh_tgb_hook(WP_REST_Request $req) {
                 $text .= str_pad(preg_replace('/^SUPER TET - FULL LENGTH /', '', $r['name']), 8) . "\n  छात्र " . (int) ($c['u'] ?? 0) . ' · सबमिट ' . (int) ($c['s'] ?? 0) . ' · अभी ' . (int) ($c['w'] ?? 0) . ' · टॉप ' . (isset($c['mx']) ? round((float) $c['mx'], 2) : '-') . "\n"; }
             $text .= '</pre>पूरी मेरिट: 🛠️ Admin Panel → Super TET → 📘 Full Length Mock';
             $kb = eh_tgb_back_kb('flm');
+        } elseif ($data === 'hcx' && $role === 'owner' && function_exists('eh_hcr_merit_csv') && function_exists('eh_tgapp_send_doc')) {
+            [$csv, $n] = eh_hcr_merit_csv();
+            $ok = eh_tgapp_send_doc($chat, 'hc-merit-' . wp_date('Ymd-Hi') . '.csv', $csv, 'HC RO/ARO मेरिट CSV · ' . $n . ' शीट · सिर्फ़ admin के लिए');
+            $text = $ok ? '📄 मेरिट CSV भेज दी (' . $n . ' शीट)।' : '⚠️ CSV नहीं भेज पाए।'; $kb = eh_tgb_back_kb('hcx');
         } elseif ($data === 'hcc' && $role && function_exists('eh_hcr_normcat_text')) {
             $text = eh_hcr_normcat_text(); $kb = eh_tgb_back_kb('hcc');
         } elseif ($data === 'hcn' && $role && function_exists('eh_hcr_norm_text')) {

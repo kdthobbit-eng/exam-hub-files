@@ -632,6 +632,15 @@ function eh_hcr_normcat_text() {
         $o .= "\n$c top 60 (norm): " . implode(' ', array_map(function ($v) { return number_format($v, 1, '.', ''); }, array_slice($nc[$c], 0, 60))); }
     return $o . '</pre>';
 }
+/* owner-only CSV of scored sheets for the merit-list PDF: name, shift, category, score. No roll number or sheet link. */
+function eh_hcr_merit_csv() {
+    global $wpdb; $t = eh_hcr_table();
+    $rows = $wpdb->get_results("SELECT name, shift, cat, score FROM $t WHERE keyed > 0 ORDER BY score DESC", ARRAY_A) ?: [];
+    $f = fopen('php://temp', 'w+'); fputcsv($f, ['name', 'shift', 'cat', 'score']);
+    foreach ($rows as $r) fputcsv($f, [(string) $r['name'], $r['shift'], $r['cat'], 0 + $r['score']]);
+    rewind($f); $csv = stream_get_contents($f); fclose($f);
+    return [$csv, count($rows)];
+}
 function eh_hcr_pad($s, $n) { return $s . str_repeat(' ', max(0, $n - mb_strlen($s))); }
 function eh_hcr_bot_text() {
     $d = eh_hcr_report(); $a = $d['all'];
