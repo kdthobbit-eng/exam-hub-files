@@ -49,6 +49,8 @@ $batches = [
     ['Previous year questions (PYQ)', 'पिछले वर्षों के प्रश्न (PYQ)'],
   ]],
 ];
+/* hidden on 14 Dec 2026 at the owner's request: the Super TET "Acharya 2.0" batch card (kept above, just not shown) */
+$batches = array_values(array_filter($batches, function ($b) { return $b[2][0] !== 'Acharya 2.0'; }));
 $join = eh_opt('tg_join');
 $wa = function ($b) { return eh_wa_url('Hello, I want to join the ' . $b . ' batch.'); };
 $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
