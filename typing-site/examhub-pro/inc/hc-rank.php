@@ -555,6 +555,29 @@ function eh_hcr_report() {
     set_transient('eh_hcr_rep2', $c, 120);
     return $c;
 }
+/* Normalisation data for the owner's estimate (bot button "📐 HC — नॉर्मलाइज़ेशन डेटा"): aggregate numbers only, no names or single scores beyond the shift top. */
+function eh_hcr_norm_text() {
+    global $wpdb; $t = eh_hcr_table();
+    $rows = $wpdb->get_results("SELECT shift, cat, score, cor, wrg, att FROM $t WHERE keyed > 0", ARRAY_A) ?: [];
+    $sh = []; $mx = []; $all = [];
+    foreach ($rows as $r) { $v = (float) $r['score']; $sh[$r['shift']][] = $v; $mx[$r['shift']][$r['cat']][] = $v; $all[] = $v; }
+    uksort($sh, 'strnatcmp');
+    $st = function ($a) { $n = count($a); $m = $n ? array_sum($a) / $n : 0; $s = 0; foreach ($a as $v) $s += ($v - $m) * ($v - $m); return [$n, round($m, 2), $n > 1 ? round(sqrt($s / $n), 2) : 0]; };
+    $o = "📐 <b>HC RO/ARO — नॉर्मलाइज़ेशन डेटा</b>\nअंक वाली शीट: <b>" . count($all) . "</b>\n<pre>";
+    $o .= "S|shift|n|mean|sd(pop)|max|min|top% 1,5,10,20,30,40,50,60,70,80,90\n";
+    $i = 0; $keys = [];
+    foreach ($sh as $k => $a) { $i++; $keys[$k] = $i; rsort($a, SORT_NUMERIC); [$n, $m, $s] = $st($a);
+        $p = []; foreach ([1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90] as $q) $p[] = eh_hcr_pctl($a, $q);
+        $o .= "S$i|$k|$n|$m|$s|" . $a[0] . '|' . end($a) . '|' . implode(',', $p) . "\n"; }
+    $o .= "\nBANDS 10-mark (S: 190,180,...,60,<60)\n";
+    foreach ($sh as $k => $a) { $b = []; for ($x = 190; $x >= 60; $x -= 10) $b[] = count(array_filter($a, function ($v) use ($x) { return $v >= $x && $v < $x + 10; }));
+        $b[] = count(array_filter($a, function ($v) { return $v < 60; })); $o .= 'S' . $keys[$k] . ' ' . implode(',', $b) . "\n"; }
+    $o .= "\nCAT n/mean per shift\n";
+    foreach ($sh as $k => $a) { $o .= 'S' . $keys[$k]; foreach (array_keys(eh_hcr_cats()) as $c) if (!empty($mx[$k][$c])) { [$n, $m] = $st($mx[$k][$c]); $o .= " $c $n/$m"; } $o .= "\n"; }
+    $cu = []; foreach ($rows as $r) $cu[$r['cat']] = ($cu[$r['cat']] ?? 0) + 1;
+    $o .= "\nCAT total: "; foreach ($cu as $c => $n) $o .= "$c $n  ";
+    return $o . '</pre>';
+}
 function eh_hcr_pad($s, $n) { return $s . str_repeat(' ', max(0, $n - mb_strlen($s))); }
 function eh_hcr_bot_text() {
     $d = eh_hcr_report(); $a = $d['all'];
