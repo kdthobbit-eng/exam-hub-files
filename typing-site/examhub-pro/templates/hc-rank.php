@@ -3,7 +3,7 @@
  * Visual language follows the Live Mock hub (eh-mock.css): ivory hero, kicker with live dot, solid orange accent, white cards with a 4px top bar. Logic: inc/hc-rank.php */
 if (!defined('ABSPATH')) exit;
 $cfg = eh_hcr_cfg(); $st = eh_hcr_stats();
-$hcr = ['api' => esc_url_raw(rest_url('eh/v1/hcr')), 'nonce' => wp_create_nonce('wp_rest'), 'plus' => (float) $cfg['plus'], 'minus' => (float) $cfg['minus']];
+$hcr = ['api' => esc_url_raw(rest_url('eh/v1/hcr')), 'me' => esc_url_raw(rest_url('eh/v1/hcr/me')), 'nonce' => wp_create_nonce('wp_rest'), 'plus' => (float) $cfg['plus'], 'minus' => (float) $cfg['minus']];
 $ar = '<svg class="hk-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
 get_header(); ?>
 <style>
@@ -112,6 +112,10 @@ get_header(); ?>
 .hk-wait i{flex:none;width:38px;height:38px;border-radius:50%;background:var(--saf);display:grid;place-items:center}
 .hk-wait i svg{width:20px;height:20px;fill:none;stroke:#fff;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 .hk-sub2{color:var(--mute);font-size:13.5px;margin:10px 0 0}
+.hk-saved{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:16px;font-size:13.5px;color:var(--mute)}
+.hk-saved b{color:var(--br);font-weight:700}
+.hk-saved button{border:1.5px solid var(--line);background:#fff;color:var(--br);border-radius:999px;padding:6px 14px;font:700 13.5px var(--fb);cursor:pointer}
+.hk-saved button:hover{border-color:var(--br)}
 
 /* larger screens */
 @media (min-width:600px){
@@ -187,14 +191,33 @@ get_header(); ?>
     var btn = $('hcrGo'); btn.disabled = true; $('hcrGoT').textContent = 'Checking…';
     fetch(C.api, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': C.nonce }, body: JSON.stringify(body), credentials: 'same-origin' })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
-      .then(function (x) { if (!x.ok || !x.j.ok) throw new Error((x.j && x.j.message) || 'Something went wrong. Please try again.'); show(x.j); })
+      .then(function (x) { if (!x.ok || !x.j.ok) throw new Error((x.j && x.j.message) || 'Something went wrong. Please try again.'); save(x.j.token); $('hcrUrl').value = ''; show(x.j); })
       .catch(function (e) { err(e.message); })
       .then(function () { btn.disabled = false; $('hcrGoT').textContent = 'Check score and rank'; });
   };
+  var TK = 'ehHcrTok';
+  function save(t) { try { if (t) localStorage.setItem(TK, t); } catch (e) {} }
+  function saved() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
+  function forget() { try { localStorage.removeItem(TK); } catch (e) {} }
+  (function () {
+    var t = saved(); if (!t) return;
+    fetch(C.me + (C.me.indexOf('?') < 0 ? '?' : '&') + 't=' + encodeURIComponent(t), { credentials: 'same-origin', cache: 'no-store' })
+      .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, s: r.status, j: j }; }); })
+      .then(function (x) { if (x.ok && x.j.ok) show(x.j, true); else if (x.s === 404 || x.s === 409) forget(); })
+      .catch(function () {});
+  })();
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
   function kv(cls, label, val, sub) { var t = el('div', cls); t.appendChild(el('small', '', label)); t.appendChild(el('b', '', String(val))); if (sub) t.appendChild(el('span', '', sub)); return t; }
-  function show(d) {
+  function show(d, back) {
     var o = $('hcrOut'); o.innerHTML = ''; $('hcrOutWrap').hidden = false;
+    if (d.token) {
+      var sv = el('div', 'hk-saved'), st = el('span'), ab = el('button', '', 'Check another sheet');
+      st.appendChild(el('b', '', back ? 'Your saved result' : 'Saved on this device'));
+      st.appendChild(document.createTextNode(back ? ' · updated with the latest key and ranks' : ' · it will open here next time, no link needed'));
+      ab.type = 'button';
+      ab.onclick = function () { forget(); o.innerHTML = ''; $('hcrOutWrap').hidden = true; $('hcrForm').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('hcrUrl').focus(); };
+      sv.appendChild(st); sv.appendChild(ab); o.appendChild(sv);
+    }
     var m = el('div', 'hk-meta');
     if (d.shift) m.appendChild(el('span', '', 'Shift: ' + d.shift));
     m.appendChild(el('span', '', 'Questions: ' + d.questions)); m.appendChild(el('span', '', 'Attempted: ' + d.attempted));
@@ -254,7 +277,7 @@ get_header(); ?>
       f.appendChild(b);
     });
     o.appendChild(f); tw.appendChild(t2); o.appendChild(tw);
-    $('hcrOutWrap').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $('hcrOutWrap').scrollIntoView({ behavior: back ? 'auto' : 'smooth', block: 'start' });
   }
 })();
 </script>

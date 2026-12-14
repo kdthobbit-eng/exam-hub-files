@@ -183,6 +183,7 @@ function eh_tgb_menu_kb($role) {
     if ($role === 'owner') $kb[] = [['text' => '➕ Add admin', 'callback_data' => 'add'], ['text' => '🔄 Update theme', 'callback_data' => 'upd']];
     if ($role === 'owner' && function_exists('eh_stm_bot_view')) $kb[] = [['text' => '📝 Super TET Mock (चालू / बंद)', 'callback_data' => 'mock']];
     if ($role && function_exists('eh_stm_rounds')) $kb[] = [['text' => '📘 Super TET Full Length Mock', 'callback_data' => 'flm']];
+    if ($role && function_exists('eh_hcr_bot_text')) $kb[] = [['text' => '⚖️ HC RO/ARO — सबके अंक', 'callback_data' => 'hcr']];
     if ($role && function_exists('eh_sv_bot_text')) $kb[] = [['text' => '📋 Super TET सर्वे — पाली-वार रिजल्ट', 'callback_data' => 'svy']];
     if ($role && function_exists('eh_stm_pyq_rounds') && eh_stm_pyq_rounds()) $kb[] = [['text' => '🗂️ Super TET ऑफिशियल पेपर — रिजल्ट', 'callback_data' => 'pyq']];
     return ['inline_keyboard' => $kb];
@@ -312,6 +313,8 @@ function eh_tgb_hook(WP_REST_Request $req) {
                 $text .= str_pad(preg_replace('/^SUPER TET - FULL LENGTH /', '', $r['name']), 8) . "\n  छात्र " . (int) ($c['u'] ?? 0) . ' · सबमिट ' . (int) ($c['s'] ?? 0) . ' · अभी ' . (int) ($c['w'] ?? 0) . ' · टॉप ' . (isset($c['mx']) ? round((float) $c['mx'], 2) : '-') . "\n"; }
             $text .= '</pre>पूरी मेरिट: 🛠️ Admin Panel → Super TET → 📘 Full Length Mock';
             $kb = eh_tgb_back_kb('flm');
+        } elseif ($data === 'hcr' && $role && function_exists('eh_hcr_bot_text')) {
+            $text = eh_hcr_bot_text(); $kb = eh_tgb_back_kb('hcr');
         } elseif ($data === 'svy' && $role && function_exists('eh_sv_bot_text')) {
             $text = eh_sv_bot_text(); $kb = eh_tgb_back_kb('svy');
         } elseif ($data === 'pyq' && $role && function_exists('eh_stm_pyq_rounds')) {
