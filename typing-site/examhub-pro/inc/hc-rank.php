@@ -548,6 +548,7 @@ function eh_hcr_report() {
     set_transient('eh_hcr_report', $c, 120);
     return $c;
 }
+function eh_hcr_pad($s, $n) { return $s . str_repeat(' ', max(0, $n - mb_strlen($s))); }
 function eh_hcr_bot_text() {
     $d = eh_hcr_report(); $a = $d['all'];
     $o = '📊 <b>HC RO/ARO — सबके अंक</b>' . "
@@ -563,7 +564,7 @@ function eh_hcr_bot_text() {
 
 <b>शिफ़्ट-वार</b> (शीट · औसत · टॉप · टॉप10%)
 <pre>";
-        foreach ($d['shift'] as $k => $x) $o .= str_pad(mb_substr($k, 0, 17), 17) . ' ' . str_pad($x['n'], 4, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['avg'], 7, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['top'], 6, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['p10'], 6, ' ', STR_PAD_LEFT) . "
+        foreach ($d['shift'] as $k => $x) $o .= eh_hcr_pad(mb_substr($k, 0, 17), 17) . ' ' . str_pad($x['n'], 4, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['avg'], 7, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['top'], 6, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['p10'], 6, ' ', STR_PAD_LEFT) . "
 ";
         $o .= '</pre>';
     }
@@ -586,7 +587,7 @@ function eh_hcr_bot_text() {
     $o .= "
 <b>हाल की 10 शीट</b>
 <pre>";
-    foreach (array_slice($d['recent'], 0, 10) as $r) $o .= substr($r['at'], 5, 11) . ' ' . str_pad(mb_substr($r['shift'], 0, 15), 15) . ' ' . str_pad($r['cat'], 4) . str_pad($r['score'], 6, ' ', STR_PAD_LEFT) . ' #' . $r['rank'] . "
+    foreach (array_slice($d['recent'], 0, 10) as $r) $o .= substr($r['at'], 5, 11) . ' ' . eh_hcr_pad(mb_substr(str_replace(' · Shift ', ' S', $r['shift']), 0, 12), 12) . ' ' . str_pad($r['cat'], 4) . str_pad($r['score'], 6, ' ', STR_PAD_LEFT) . ' #' . $r['rank'] . "
 ";
     $o .= '</pre>पूरी लिस्ट: वेबसाइट admin → UPSSSC Alert → HC RO Rank';
     return $o;
