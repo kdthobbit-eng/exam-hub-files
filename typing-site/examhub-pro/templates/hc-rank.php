@@ -34,7 +34,7 @@ get_header(); ?>
 
 /* main grid */
 .hk-main{padding:22px 0 8px}
-.hk-grid{display:grid;gap:22px}
+.hk-grid{display:grid;gap:22px;max-width:620px;margin:0 auto}
 .hk-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:18px;overflow:hidden;box-shadow:0 18px 40px -30px rgba(0,0,0,.35)}
 .hk-card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--saf)}
 .hk-form{padding:20px 18px 18px}
@@ -42,8 +42,7 @@ get_header(); ?>
 .hk-tag{font-size:12.5px;font-weight:600;color:var(--mute);background:var(--ivory);border:1px solid var(--line);border-radius:999px;padding:3px 11px;white-space:nowrap}
 .hk-live{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:800;letter-spacing:.08em;color:var(--red);background:#fff1f2;border-radius:999px;padding:3px 10px}
 .hk-live i{width:7px;height:7px;border-radius:50%;background:var(--red);animation:hkDot 1.6s infinite}
-.hk-form h2{font-size:24px;font-weight:800;margin:0 0 2px}
-.hk-form>p.hk-s{margin:0 0 14px;color:var(--mute);font-size:15px}
+.hk-form h2{font-size:24px;font-weight:800;margin:0 0 14px}
 .hk-note{display:flex;gap:10px;align-items:flex-start;background:var(--saf2);border:1px solid #f6d3b8;border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.45;color:#4a2a12;margin:0 0 16px}
 .hk-note svg{flex:none;width:18px;height:18px;margin-top:1px;fill:none;stroke:var(--saf);stroke-width:2.2;stroke-linecap:round}
 .hk-note b{color:var(--br1)}
@@ -67,24 +66,10 @@ get_header(); ?>
 .hk-safe svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--ok);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* side: how it works */
-.hk-side{display:grid;gap:14px;align-content:start}
-.hk-blk{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px}
-.hk-blk h3{font-size:18px;font-weight:800;margin:0 0 12px}
-.hk-steps{list-style:none;margin:0;padding:0;display:grid;gap:12px;counter-reset:s}
-.hk-steps li{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;font-size:14.5px;color:#333;line-height:1.45}
-.hk-steps li::before{counter-increment:s;content:counter(s);display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--saf2);color:var(--saf);font:800 14px var(--fd)}
-.hk-steps b{display:block;color:var(--ink);font-size:15px}
-.hk-pts{list-style:none;margin:0;padding:0;display:grid;gap:8px;font-size:14.5px;color:#333}
-.hk-pts li{display:flex;gap:9px;align-items:flex-start}
-.hk-pts li::before{content:"";flex:none;width:6px;height:6px;border-radius:50%;background:var(--saf);margin-top:9px}
 
 /* info */
-.hk-sec{padding:26px 0}
-.hk-info{display:grid;gap:12px}
-.hk-info div{background:var(--ivory);border:1px solid var(--line);border-radius:16px;padding:16px}
-.hk-info h3{font-size:16px;font-weight:800;margin:0 0 4px}
-.hk-info p{margin:0;color:var(--mute);font-size:14.5px;line-height:1.5}
-.hk-disc{margin:16px 0 8px;font-size:13px;color:var(--mute)}
+.hk-sec{padding:6px 0 26px}
+.hk-disc{margin:0;font-size:12.5px;color:var(--mute);text-align:center}
 
 /* result */
 .hk-out{scroll-margin-top:80px;padding:8px 0 6px}
@@ -150,14 +135,11 @@ get_header(); ?>
   .hk-ring{width:176px;height:176px}.hk-ring b{font-size:48px}
   .hk-ranks{grid-template-columns:repeat(3,1fr)}
   .hk-sr{grid-template-columns:minmax(140px,1.2fr) 2fr auto}.hk-bar{grid-column:auto;grid-row:auto}
-  .hk-info{grid-template-columns:repeat(3,1fr)}
 }
 @media (min-width:960px){
   .hk h1{font-size:54px}
   .hk-main{padding:34px 0 10px}
-  .hk-grid{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:26px;align-items:start}
   .hk-form h2{font-size:28px}
-  .hk-sec{padding:36px 0}
 }
 @media (prefers-reduced-motion:reduce){.hk *{animation:none!important;transition:none!important}}
 </style>
@@ -167,7 +149,7 @@ get_header(); ?>
     <div class="hk-w">
       <span class="hk-kick"><i></i>Allahabad High Court · RO/ARO 2026</span>
       <h1>Answer Key &amp; <em>Rank Checker</em></h1>
-      <p class="hk-lead">Paste your response sheet link to see your score, section-wise result, shift rank and percentile.</p>
+      <p class="hk-lead">Paste your response sheet link to get your score and rank.</p>
       <div class="hk-facts">
         <?php if ($st['total'] >= 50): ?><div><b><?php echo esc_html(number_format_i18n($st['total'])); ?></b><span>Sheets</span></div><?php else: ?><div><b>200</b><span>Questions</span></div><?php endif; ?>
         <div><b><?php echo $st['keyed_q'] ? esc_html($st['keyed_q']) : 'Soon'; ?></b><span><?php echo $st['keyed_q'] ? 'Keyed' : 'Answer key'; ?></span></div>
@@ -182,9 +164,8 @@ get_header(); ?>
       <div class="hk-card hk-form" id="hcrForm">
         <div class="hk-ctop"><span class="hk-tag">RO · ARO · Computer Assistant</span><span class="hk-live"><i></i>LIVE</span></div>
         <h2>Check your score</h2>
-        <p class="hk-s">Free, no login, results in seconds.</p>
         <?php if ($cfg['note'] !== ''): ?><p class="hk-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span><?php echo esc_html($cfg['note']); ?></span></p><?php endif; ?>
-        <?php if (!$st['keyed_q']): ?><p class="hk-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg><span><b>Answer key awaited.</b> Submit your link now to save your sheet. Your score and rank appear once the key is out.</span></p><?php endif; ?>
+        <?php if (!$st['keyed_q']): ?><p class="hk-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg><span><b>Answer key awaited.</b> Submit now to save your sheet.</span></p><?php endif; ?>
         <label class="hk-lbl" for="hcrUrl">Response sheet link</label>
         <div class="hk-in">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
@@ -200,25 +181,6 @@ get_header(); ?>
         <p class="hk-safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>Your name, photo and roll number are never stored.</p>
       </div>
 
-      <aside class="hk-side">
-        <div class="hk-blk">
-          <h3>How it works</h3>
-          <ol class="hk-steps">
-            <li><span><b>Open your response sheet</b>Log in on the High Court recruitment portal.</span></li>
-            <li><span><b>Copy the link</b>Copy the full address from your browser.</span></li>
-            <li><span><b>Paste and check</b>Pick category and post, then tap Check.</span></li>
-          </ol>
-        </div>
-        <div class="hk-blk">
-          <h3>What you get</h3>
-          <ul class="hk-pts">
-            <li>Total score with correct, wrong and unattempted count</li>
-            <li>Section-wise performance</li>
-            <li>Overall, shift, category and post rank</li>
-            <li>Question-wise answer comparison</li>
-          </ul>
-        </div>
-      </aside>
     </div>
   </section>
 
@@ -227,14 +189,7 @@ get_header(); ?>
   </section>
 
   <section class="hk-sec">
-    <div class="hk-w">
-      <div class="hk-info">
-        <div><h3>Marking scheme</h3><p>+<?php echo esc_html($cfg['plus'] + 0); ?> for each correct answer<?php echo $cfg['minus'] > 0 ? ', −' . esc_html($cfg['minus'] + 0) . ' for each wrong answer' : ', no negative marking'; ?>. Bonus and dropped questions follow the official key.</p></div>
-        <div><h3>How rank is calculated</h3><p>Each shift has a different paper, so shift rank and percentile are the fairest comparison. Ranks are estimates among candidates who checked here.</p></div>
-        <div><h3>Your privacy</h3><p>Only your answers, shift, category and score are kept. Your roll number is stored as a one-way code so no sheet is counted twice.</p></div>
-      </div>
-      <p class="hk-disc">This tool is not affiliated with the Allahabad High Court. For official marks and results, refer to the High Court website.</p>
-    </div>
+    <div class="hk-w"><p class="hk-disc">Not affiliated with the Allahabad High Court. Ranks are estimates among candidates who checked here.</p></div>
   </section>
 </main>
 
