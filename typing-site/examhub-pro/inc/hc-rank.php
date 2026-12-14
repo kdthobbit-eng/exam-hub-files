@@ -525,10 +525,10 @@ function eh_hcr_report() {
     $c = get_transient('eh_hcr_report'); if (is_array($c)) return $c;
     global $wpdb; $t = eh_hcr_table();
     $rows = $wpdb->get_results("SELECT id, shift, cat, score, cor, wrg, att, keyed, created, updated FROM $t ORDER BY id DESC", ARRAY_A) ?: [];
-    $all = []; $sh = []; $ct = [];
+    $all = []; $sh = []; $ct = []; $mx = [];
     foreach ($rows as $r) {
         if ((int) $r['keyed'] <= 0) continue;
-        $sc = (float) $r['score']; $all[] = $sc; $sh[$r['shift']][] = $sc; $ct[$r['cat']][] = $sc;
+        $sc = (float) $r['score']; $all[] = $sc; $sh[$r['shift']][] = $sc; $ct[$r['cat']][] = $sc; $mx[$r['shift']][$r['cat']][] = $sc;
     }
     $sum = function ($a) { rsort($a, SORT_NUMERIC); $n = count($a);
         return ['n' => $n, 'avg' => $n ? round(array_sum($a) / $n, 2) : 0, 'top' => $n ? $a[0] : 0, 'low' => $n ? $a[$n - 1] : 0, 'med' => eh_hcr_pctl($a, 50),
@@ -536,6 +536,7 @@ function eh_hcr_report() {
     uksort($sh, function ($a, $b) { return strnatcmp($a, $b); });
     $by_shift = []; foreach ($sh as $k => $a) $by_shift[$k] = $sum($a);
     $by_cat = []; foreach (array_keys(eh_hcr_cats()) as $k) if (!empty($ct[$k])) $by_cat[$k] = $sum($ct[$k]);
+    $matrix = []; foreach (array_keys($by_shift) as $k) foreach (array_keys(eh_hcr_cats()) as $c) if (!empty($mx[$k][$c])) $matrix[$k][$c] = $sum($mx[$k][$c]);
     $dist = []; foreach ($all as $v) { $b = (int) floor(max(0, $v) / 20) * 20; $dist[$b] = ($dist[$b] ?? 0) + 1; } krsort($dist);
     $today = current_time('Y-m-d'); $tc = 0; foreach ($rows as $r) if (strpos((string) $r['created'], $today) === 0) $tc++;
     $recent = [];
@@ -544,7 +545,7 @@ function eh_hcr_report() {
         $recent[] = ['at' => $r['updated'] ?: $r['created'], 'shift' => $r['shift'], 'cat' => $r['cat'], 'score' => (float) $r['score'], 'cor' => (int) $r['cor'], 'wrg' => (int) $r['wrg'],
             'att' => (int) $r['att'], 'keyed' => (int) $r['keyed'], 'rank' => $rk ? $rk['rank'] . '/' . $rk['of'] : '-'];
     }
-    $c = ['total' => count($rows), 'scored' => count($all), 'today' => $tc, 'all' => $sum($all), 'shift' => $by_shift, 'cat' => $by_cat, 'dist' => $dist, 'recent' => $recent, 'at' => current_time('mysql')];
+    $c = ['total' => count($rows), 'scored' => count($all), 'today' => $tc, 'all' => $sum($all), 'shift' => $by_shift, 'cat' => $by_cat, 'matrix' => $matrix, 'dist' => $dist, 'recent' => $recent, 'at' => current_time('mysql')];
     set_transient('eh_hcr_report', $c, 120);
     return $c;
 }
@@ -650,6 +651,11 @@ function eh_hcr_admin_page() {
       <h3>कैटेगरी-वार</h3>
       <table class="widefat striped" style="max-width:900px"><thead><tr><th>कैटेगरी</th><th>शीट</th><th>औसत</th><th>मीडियन</th><th>सबसे ज़्यादा</th><th>टॉप 10%</th><th>टॉप 25%</th></tr></thead><tbody>
         <?php foreach ($rp['cat'] as $k => $x) echo '<tr>' . $cell($k) . $cell($x['n']) . $cell($x['avg']) . $cell($x['med']) . $cell($x['top']) . $cell($x['p10']) . $cell($x['p25']) . '</tr>'; ?>
+      </tbody></table>
+      <?php endif; if (!empty($rp['matrix'])): ?>
+      <h3>शिफ़्ट × कैटेगरी</h3>
+      <table class="widefat striped" style="max-width:900px"><thead><tr><th>शिफ़्ट</th><th>कैटेगरी</th><th>शीट</th><th>औसत</th><th>मीडियन</th><th>सबसे ज़्यादा</th><th>सबसे कम</th><th>टॉप 10%</th></tr></thead><tbody>
+        <?php foreach ($rp['matrix'] as $k => $cs) { $first = true; foreach ($cs as $c => $x) { echo '<tr>' . ($first ? '<td rowspan="' . count($cs) . '"><b>' . esc_html($k) . '</b></td>' : '') . $cell($c) . $cell($x['n']) . $cell($x['avg']) . $cell($x['med']) . $cell($x['top']) . $cell($x['low']) . $cell($x['p10']) . '</tr>'; $first = false; } } ?>
       </tbody></table>
       <?php endif; if ($rp['dist']): ?>
       <h3>अंक-वितरण</h3>
