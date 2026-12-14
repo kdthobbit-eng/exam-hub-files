@@ -100,6 +100,8 @@ function eh_sv_admin_data() {
         return ['n' => $n, 'avg' => round(array_sum($sc) / $n, 2), 'max' => max($sc), 'min' => min($sc),
             'med' => $n % 2 ? $so[intdiv($n, 2)] : ($so[$n / 2 - 1] + $so[$n / 2]) / 2,
             'att' => round(array_sum(array_column($rs, 'att')) / $n, 1), 'c' => round(array_sum(array_column($rs, 'cor')) / $n, 1), 'w' => round(array_sum(array_column($rs, 'wro')) / $n, 1),
+            'sd' => round(sqrt(array_sum(array_map(function ($v) use ($sc, $n) { return pow($v - array_sum($sc) / $n, 2); }, $sc)) / $n), 2),
+            'pt' => (function () use ($so, $n) { $d = array_reverse($so); $o = []; foreach ([1, 5, 10, 20, 30, 50, 70, 90] as $p) $o[$p] = $d[max(0, (int) ceil($n * $p / 100) - 1)]; return $o; })(),
             'dist' => $b, 'cut' => [300 => $ab(300), 270 => $ab(270), 240 => $ab(240), 210 => $ab(210), 180 => $ab(180), 150 => $ab(150)]];
     };
     $out = ['all' => $st($rows), 'shift' => [], 'rows' => []];
@@ -133,5 +135,11 @@ function eh_sv_bot_text() {
         $t .= "\n\n<b>" . $v . '</b> — ' . (int) $s['n'] . ' फ़ॉर्म';
         if (!empty($s['n'])) $t .= "\nऔसत <b>" . $s['avg'] . '</b> · मीडियन ' . $s['med'] . ' · टॉप ' . $s['max'] . ' · न्यूनतम ' . $s['min'] . "\nऔसत प्रयास " . $s['att'] . ' · सही ' . $s['c'] . ' · गलत ' . $s['w']
             . "\n240+ : " . $s['cut'][240] . ' · 210+ : ' . $s['cut'][210] . ' · 180+ : ' . $s['cut'][180] . ' · 150+ : ' . $s['cut'][150]; }
+    $t .= "\n\n<b>विस्तृत (PDF हेतु)</b>";
+    foreach ($g['shifts'] as $k => $v) { $s = $d['shift'][$k]; if (empty($s['n'])) continue;
+        $t .= "\n" . $v . ': SD ' . $s['sd'] . ' · 300+ ' . $s['cut'][300] . ' · 270+ ' . $s['cut'][270]
+            . "\nटॉप% 1,5,10,20,30,50,70,90: " . implode(',', $s['pt'])
+            . "\n30-बैंड: " . implode(', ', array_map(function ($b, $c) { return $b . '=' . $c; }, array_keys($s['dist']), $s['dist'])); }
+    $t .= "\nज़िले (फ़ॉर्म/औसत): " . implode(', ', array_map(function ($x) { return $x['d'] . ' ' . $x['n'] . '/' . $x['avg']; }, array_slice($d['dist'], 0, 15)));
     return $t . "\n\nपूरी मेरिट: " . home_url('/survey/?admin=1');
 }
