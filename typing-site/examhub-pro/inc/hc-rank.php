@@ -2,11 +2,12 @@
 /* इलाहाबाद हाई कोर्ट RO/ARO — response sheet से अंक और रैंक (/ahc-ro-aro-rank/).
  * Candidate अपनी TCS iON (digialm) response sheet का लिंक देता है (सिर्फ़ लिंक, फ़ाइल नहीं — user का फ़ैसला).
  * Answer key admin पेज (UPSSSC Alert → HC RO Rank) से डलती है; Question ID हर शिफ़्ट में अलग होते हैं,
- * इसलिए एक ही key सारी शिफ़्टों के लिए काम करती है. नाम, फ़ोटो, roll no सेव नहीं होते —
- * roll no का सिर्फ़ hash (दोबारा डालने पर पुरानी एंट्री बदलती है). */
+ * इसलिए एक ही key सारी शिफ़्टों के लिए काम करती है. Roll no सेव नहीं होता, सिर्फ़ hash (दोबारा डालने पर पुरानी एंट्री बदलती है).
+ * 14 Dec 2026 से (owner का फ़ैसला) शीट पर लिखा उम्मीदवार का नाम सेव होता है; सिर्फ़ admin (WP admin, Telegram bot, Mini App) को दिखता है,
+ * उम्मीदवारों को कभी नहीं. इससे पहले की शीटों का नाम नहीं भरा गया. Privacy Policy (inc/info.php) में लिखा है. */
 if (!defined('ABSPATH')) exit;
 
-define('EH_HCR_VER', '1');
+define('EH_HCR_VER', '2');
 define('EH_HCR_SLUG', 'ahc-ro-aro-rank');
 
 function eh_hcr_table() { global $wpdb; return $wpdb->prefix . 'eh_hcrank'; }
@@ -35,6 +36,7 @@ add_action('init', function () {
         shift varchar(80) NOT NULL DEFAULT '',
         cat varchar(8) NOT NULL DEFAULT '',
         post varchar(8) NOT NULL DEFAULT '',
+        name varchar(120) NOT NULL DEFAULT '',
         src varchar(8) NOT NULL DEFAULT '',
         resp longtext NOT NULL,
         score decimal(8,2) NOT NULL DEFAULT 0,
@@ -300,7 +302,7 @@ function eh_hcr_rescore_all() {
             $n++;
         }
     }
-    delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_report');
+    delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_rep2');
     return $n;
 }
 
@@ -339,7 +341,7 @@ add_action('init', function () {
     }
     update_option('eh_hcr_autokey', $ak, false);
     delete_option('eh_hcr_lastdiag');
-    delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_report');
+    delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_rep2');
     update_option('eh_hcr_clean_jca1', $gone ?: -1, false);
 });
 
@@ -419,6 +421,8 @@ function eh_hcr_submit(WP_REST_Request $req) {
 
     $roll = eh_hcr_info_pick($sheet['info'], ['/roll\s*n/i', '/participant\s*id/i', '/application\s*n/i', '/registration/i', '/user\s*id/i']);
     if ($roll === '') return new WP_Error('hcr_roll', 'Roll number not found in the sheet. Please use the link of the full response sheet page.', ['status' => 400]);
+    $name = eh_hcr_info_pick($sheet['info'], ['/(candidate|participant|applicant)\s*\'?s?\s*name/i', '/^name$/i', '/^name\b(?!.*(cent|venue|exam|test|father|mother|post|school|guardian))/i']);
+    $name = mb_substr(trim(preg_replace('/\s+/u', ' ', wp_strip_all_tags((string) $name))), 0, 120);
     $date = eh_hcr_info_pick($sheet['info'], ['/test\s*date|exam\s*date|date\s*of\s*exam/i']);
     $time = eh_hcr_info_pick($sheet['info'], ['/test\s*time|exam\s*time|shift|time\s*slot/i']);
     $shift = eh_hcr_shift_label($date, $time);
@@ -447,13 +451,13 @@ function eh_hcr_submit(WP_REST_Request $req) {
     global $wpdb; $t = eh_hcr_table();
     $rh = sha1(wp_salt('auth') . '|hcr|' . strtolower(preg_replace('/\s+/', '', $roll)));
     $now = current_time('mysql');
-    $row = ['shift' => $shift, 'cat' => $cat, 'post' => $post, 'src' => $src, 'resp' => wp_json_encode($resp),
+    $row = ['shift' => $shift, 'cat' => $cat, 'post' => $post, 'name' => $name, 'src' => $src, 'resp' => wp_json_encode($resp),
         'score' => $s['score'], 'cor' => $s['cor'], 'wrg' => $s['wrg'], 'att' => $s['att'], 'keyed' => $s['keyed'], 'updated' => $now];
     $id = (int) $wpdb->get_var($wpdb->prepare("SELECT id FROM $t WHERE rh = %s", $rh));
     if ($id) $wpdb->update($t, $row, ['id' => $id]);
     else $wpdb->insert($t, $row + ['rh' => $rh, 'created' => $now]);
     if (!$id) $id = (int) $wpdb->insert_id;
-    delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_report');
+    delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_rep2');
 
     $out = eh_hcr_build($resp, $shift, $cat, $post, $key, $cfg);
     $out['token'] = $id ? eh_hcr_token($id) : '';
@@ -522,9 +526,9 @@ function eh_hcr_me(WP_REST_Request $req) {
 /* all saved marks for the owner: per shift, per category, cut-off style scores, recent sheets. No roll number or name is kept. */
 function eh_hcr_pctl($sorted_desc, $p) { $n = count($sorted_desc); if (!$n) return '-'; return $sorted_desc[max(0, (int) ceil($n * $p / 100) - 1)]; }
 function eh_hcr_report() {
-    $c = get_transient('eh_hcr_report'); if (is_array($c)) return $c;
+    $c = get_transient('eh_hcr_rep2'); if (is_array($c)) return $c;
     global $wpdb; $t = eh_hcr_table();
-    $rows = $wpdb->get_results("SELECT id, shift, cat, score, cor, wrg, att, keyed, created, updated FROM $t ORDER BY id DESC", ARRAY_A) ?: [];
+    $rows = $wpdb->get_results("SELECT id, name, shift, cat, score, cor, wrg, att, keyed, created, updated FROM $t ORDER BY id DESC", ARRAY_A) ?: [];
     $all = []; $sh = []; $ct = []; $mx = [];
     foreach ($rows as $r) {
         if ((int) $r['keyed'] <= 0) continue;
@@ -540,59 +544,43 @@ function eh_hcr_report() {
     $dist = []; foreach ($all as $v) { $b = (int) floor(max(0, $v) / 20) * 20; $dist[$b] = ($dist[$b] ?? 0) + 1; } krsort($dist);
     $today = current_time('Y-m-d'); $tc = 0; foreach ($rows as $r) if (strpos((string) $r['created'], $today) === 0) $tc++;
     $recent = [];
-    foreach (array_slice($rows, 0, 100) as $r) {
+    foreach ($rows as $r) {
         $rk = (int) $r['keyed'] > 0 ? eh_hcr_rank((float) $r['score'], 'shift = %s', [$r['shift']]) : null;
-        $recent[] = ['at' => $r['updated'] ?: $r['created'], 'shift' => $r['shift'], 'cat' => $r['cat'], 'score' => (float) $r['score'], 'cor' => (int) $r['cor'], 'wrg' => (int) $r['wrg'],
+        $recent[] = ['at' => $r['updated'] ?: $r['created'], 'name' => (string) $r['name'], 'shift' => $r['shift'], 'cat' => $r['cat'], 'score' => (float) $r['score'], 'cor' => (int) $r['cor'], 'wrg' => (int) $r['wrg'],
             'att' => (int) $r['att'], 'keyed' => (int) $r['keyed'], 'rank' => $rk ? $rk['rank'] . '/' . $rk['of'] : '-'];
     }
-    $c = ['total' => count($rows), 'scored' => count($all), 'today' => $tc, 'all' => $sum($all), 'shift' => $by_shift, 'cat' => $by_cat, 'matrix' => $matrix, 'dist' => $dist, 'recent' => $recent, 'at' => current_time('mysql')];
-    set_transient('eh_hcr_report', $c, 120);
+    $named = 0; foreach ($rows as $r) if ($r['name'] !== '') $named++;
+    $c = ['total' => count($rows), 'named' => $named, 'scored' => count($all), 'today' => $tc, 'all' => $sum($all), 'shift' => $by_shift, 'cat' => $by_cat, 'matrix' => $matrix, 'dist' => $dist, 'recent' => $recent, 'at' => current_time('mysql')];
+    set_transient('eh_hcr_rep2', $c, 120);
     return $c;
 }
 function eh_hcr_pad($s, $n) { return $s . str_repeat(' ', max(0, $n - mb_strlen($s))); }
 function eh_hcr_bot_text() {
     $d = eh_hcr_report(); $a = $d['all'];
-    $o = '📊 <b>HC RO/ARO — सबके अंक</b>' . "
-
-कुल शीट: <b>" . $d['total'] . '</b> · आज: ' . $d['today'] . "
-अंक वाली: " . $d['scored']
-        . "
-औसत <b>" . $a['avg'] . '</b> · टॉप <b>' . $a['top'] . '</b> · मीडियन ' . $a['med']
-        . "
-टॉप 10% कट-ऑफ़ <b>" . $a['p10'] . '</b> · टॉप 25% ' . $a['p25'] . ' · टॉप 50% ' . $a['p50'];
+    $o = '📊 <b>HC RO/ARO — सबके अंक</b>' . "\n\nकुल शीट: <b>" . $d['total'] . '</b> · आज: ' . $d['today'] . ' · नाम वाली: ' . $d['named'] . "\nअंक वाली: " . $d['scored']
+        . "\nऔसत <b>" . $a['avg'] . '</b> · टॉप <b>' . $a['top'] . '</b> · मीडियन ' . $a['med']
+        . "\nटॉप 10% कट-ऑफ़ <b>" . $a['p10'] . '</b> · टॉप 25% ' . $a['p25'] . ' · टॉप 50% ' . $a['p50'];
     if ($d['shift']) {
-        $o .= "
-
-<b>शिफ़्ट-वार</b> (शीट · औसत · टॉप · टॉप10%)
-<pre>";
-        foreach ($d['shift'] as $k => $x) $o .= eh_hcr_pad(mb_substr($k, 0, 17), 17) . ' ' . str_pad($x['n'], 4, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['avg'], 7, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['top'], 6, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['p10'], 6, ' ', STR_PAD_LEFT) . "
-";
+        $o .= "\n\n<b>शिफ़्ट-वार</b> (शीट · औसत · टॉप · टॉप10%)\n<pre>";
+        foreach ($d['shift'] as $k => $x) $o .= eh_hcr_pad(mb_substr($k, 0, 17), 17) . ' ' . str_pad($x['n'], 4, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['avg'], 7, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['top'], 6, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['p10'], 6, ' ', STR_PAD_LEFT) . "\n";
         $o .= '</pre>';
     }
     if ($d['cat']) {
-        $o .= "
-<b>कैटेगरी-वार</b> (शीट · औसत · टॉप)
-<pre>";
-        foreach ($d['cat'] as $k => $x) $o .= str_pad($k, 5) . str_pad($x['n'], 5, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['avg'], 7, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['top'], 6, ' ', STR_PAD_LEFT) . "
-";
+        $o .= "\n<b>कैटेगरी-वार</b> (शीट · औसत · टॉप)\n<pre>";
+        foreach ($d['cat'] as $k => $x) $o .= str_pad($k, 5) . str_pad($x['n'], 5, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['avg'], 7, ' ', STR_PAD_LEFT) . ' ' . str_pad($x['top'], 6, ' ', STR_PAD_LEFT) . "\n";
         $o .= '</pre>';
     }
     if ($d['dist']) {
-        $o .= "
-<b>अंक-वितरण</b>
-<pre>";
-        foreach ($d['dist'] as $b => $v) $o .= str_pad($b >= 200 ? '200' : $b . '–' . ($b + 19), 8) . str_pad($v, 5, ' ', STR_PAD_LEFT) . "
-";
+        $o .= "\n<b>अंक-वितरण</b>\n<pre>";
+        foreach ($d['dist'] as $b => $v) $o .= str_pad($b >= 200 ? '200' : $b . '–' . ($b + 19), 8) . str_pad($v, 5, ' ', STR_PAD_LEFT) . "\n";
         $o .= '</pre>';
     }
-    $o .= "
-<b>हाल की 10 शीट</b>
-<pre>";
-    foreach (array_slice($d['recent'], 0, 10) as $r) $o .= substr($r['at'], 5, 11) . ' ' . eh_hcr_pad(mb_substr(str_replace(' · Shift ', ' S', $r['shift']), 0, 12), 12) . ' ' . str_pad($r['cat'], 4) . str_pad($r['score'], 6, ' ', STR_PAD_LEFT) . ' #' . $r['rank'] . "
-";
-    $o .= '</pre>पूरी लिस्ट: वेबसाइट admin → UPSSSC Alert → HC RO Rank';
+    $o .= "\n<b>हाल की 15 शीट</b>\n";
+    foreach (array_slice($d['recent'], 0, 15) as $r) $o .= '• ' . esc_html($r['name'] !== '' ? mb_substr($r['name'], 0, 26) : '(नाम नहीं)') . ' — <b>' . ($r['keyed'] ? $r['score'] : '-') . '</b> · ' . esc_html(str_replace(' · Shift ', ' S', $r['shift'])) . ' · ' . esc_html($r['cat']) . ' · #' . $r['rank'] . "\n";
+    $o .= "\nपूरी नाम सहित लिस्ट: Mini App → ⚖️ HC RO, या वेबसाइट admin → UPSSSC Alert → HC RO Rank";
     return $o;
 }
+
 
 /* ---------- admin: answer key ---------- */
 
@@ -663,11 +651,13 @@ function eh_hcr_admin_page() {
         <?php foreach ($rp['dist'] as $b => $v) echo '<tr>' . $cell($b >= 200 ? '200' : $b . '–' . ($b + 19)) . $cell($v) . '</tr>'; ?>
       </tbody></table>
       <?php endif; if ($rp['recent']): ?>
-      <h3>हाल की शीट (नई सबसे ऊपर, 100 तक)</h3>
-      <p><small>उम्मीदवार का नाम या रोल नंबर सेव नहीं होता, इसलिए यहाँ सिर्फ़ अंक दिखते हैं।</small></p>
-      <table class="widefat striped" style="max-width:900px"><thead><tr><th>समय</th><th>शिफ़्ट</th><th>कैटेगरी</th><th>अंक</th><th>सही</th><th>गलत</th><th>छोड़े</th><th>शिफ़्ट रैंक</th></tr></thead><tbody>
-        <?php foreach ($rp['recent'] as $r) echo '<tr>' . $cell(substr($r['at'], 0, 16)) . $cell($r['shift']) . $cell($r['cat']) . '<td><b>' . esc_html($r['keyed'] ? $r['score'] : '-') . '</b></td>' . $cell($r['cor']) . $cell($r['wrg']) . $cell(max(0, $r['keyed'] - $r['cor'] - $r['wrg'])) . $cell($r['rank']) . '</tr>'; ?>
+      <h3>सभी शीट, नाम सहित (नई सबसे ऊपर)</h3>
+      <p>कुल <b><?php echo (int) $rp['total']; ?></b> · नाम वाली <b><?php echo (int) $rp['named']; ?></b> <small>(14 Dec 2026 से पहले की शीटों का नाम सेव नहीं हुआ था)</small> ·
+        <input type="search" id="hcrQ" placeholder="नाम, शिफ़्ट या कैटेगरी खोजें" style="min-width:260px"></p>
+      <table class="widefat striped" id="hcrT" style="max-width:1000px"><thead><tr><th>#</th><th>नाम</th><th>शिफ़्ट</th><th>कैटेगरी</th><th>अंक</th><th>सही</th><th>गलत</th><th>छोड़े</th><th>शिफ़्ट रैंक</th><th>समय</th></tr></thead><tbody>
+        <?php $i = 0; foreach ($rp['recent'] as $r) { $i++; echo '<tr><td>' . $i . '</td><td><b>' . esc_html($r['name'] !== '' ? $r['name'] : '—') . '</b></td>' . $cell($r['shift']) . $cell($r['cat']) . '<td><b>' . esc_html($r['keyed'] ? $r['score'] : '-') . '</b></td>' . $cell($r['cor']) . $cell($r['wrg']) . $cell(max(0, $r['keyed'] - $r['cor'] - $r['wrg'])) . $cell($r['rank']) . $cell(substr($r['at'], 0, 16)) . '</tr>'; } ?>
       </tbody></table>
+      <script>(function(){var q=document.getElementById('hcrQ');if(!q)return;q.oninput=function(){var v=q.value.toLowerCase();[].forEach.call(document.querySelectorAll('#hcrT tbody tr'),function(r){r.style.display=r.textContent.toLowerCase().indexOf(v)>=0?'':'none'})}})();</script>
       <?php endif; ?>
 
       <h2>Answer key डालें</h2>
