@@ -569,7 +569,7 @@ function eh_hcr_norm_text() {
     foreach ($sh as $k => $a) { $i++; $keys[$k] = $i; rsort($a, SORT_NUMERIC); [$n, $m, $s] = $st($a);
         $p = []; foreach ([1, 5, 10, 20, 30, 40, 50, 60, 70, 80, 90] as $q) $p[] = eh_hcr_pctl($a, $q);
         $o .= "S$i|$k|$n|$m|$s|" . $a[0] . '|' . end($a) . '|' . implode(',', $p) . "\n"; }
-    $o .= "\nBANDS 10-mark (S: 190,180,...,60,<60)\n";
+    $o .= "\nBANDS 10-mark (S: 190,180,...,60, below 60)\n";
     foreach ($sh as $k => $a) { $b = []; for ($x = 190; $x >= 60; $x -= 10) $b[] = count(array_filter($a, function ($v) use ($x) { return $v >= $x && $v < $x + 10; }));
         $b[] = count(array_filter($a, function ($v) { return $v < 60; })); $o .= 'S' . $keys[$k] . ' ' . implode(',', $b) . "\n"; }
     $o .= "\nCAT n/mean per shift\n";
