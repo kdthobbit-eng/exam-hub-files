@@ -160,6 +160,7 @@ function eh_stm_mail_pending($limit = 0) {
     return $ids;
 }
 add_action('eh_stm_mail_tick', function () {
+    if (!eh_stet_on()) return;
     $o = eh_stm_mail_opt(); if (!$o['on']) return;
     $c = eh_stm_mail_24h(); if (!eh_stm_mail_acct($o, $c)) return;
     if (get_transient('eh_stm_mail_lock')) return; set_transient('eh_stm_mail_lock', 1, 300);

@@ -3,6 +3,7 @@
 if (!defined('ABSPATH')) exit;
 
 add_action('admin_menu', function () {
+    if (!eh_stet_on()) return;
     add_menu_page('Super TET Mock', 'Super TET Mock', 'manage_options', 'eh-stm', 'eh_stm_admin_page', 'dashicons-welcome-learn-more', 3);
 });
 

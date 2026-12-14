@@ -7,6 +7,25 @@ define('EH_STM_SECS', 7200);
 
 function eh_stm_table() { global $wpdb; return $wpdb->prefix . 'eh_mock'; }
 
+/* Super TET mock switched off by the owner on 14 Dec 2026: hidden from the site, bot and mini app; code, papers and all attempts are kept.
+   To bring it back: update_option('eh_stet_on', '1'). TGT / PGT / AHC mocks run on the same engine and are not affected. */
+function eh_stet_on() { return get_option('eh_stet_on') === '1'; }
+function eh_stet_is($r) { return is_array($r) && ($r['series'] ?? 'stet') === 'stet'; }
+/* a request that is not for a TGT / PGT / AHC round is a Super TET request */
+function eh_stet_req_off() {
+    if (eh_stet_on()) return false;
+    $t = function_exists('eh_tp_req_round') ? eh_tp_req_round() : null;
+    return !$t || eh_stet_is($t);
+}
+add_action('template_redirect', function () {
+    if (!in_array(get_query_var('eh_view'), ['supertet', 'stetmock'], true) || !eh_stet_req_off()) return;
+    wp_safe_redirect(home_url('/mock-test/'), 302); exit;
+}, 0);
+add_filter('rest_pre_dispatch', function ($res, $srv, $req) {
+    if ($res !== null || strpos($req->get_route(), '/eh/v1/stm/') !== 0 || !eh_stet_req_off()) return $res;
+    return new WP_Error('closed', 'यह मॉक अब उपलब्ध नहीं है', ['status' => 403]);
+}, 10, 3);
+
 /* Rounds: times are IST. 't1' = team trial, 'm1' = the real live mock on 22 Nov. */
 /* rounds list is built once per request (it has hundreds of TGT/PGT rounds); rebuilt only if the round options change */
 function eh_stm_rounds_ver() { return md5(serialize([get_option('eh_stm_rounds'), get_option('eh_stm_ctl')])); }
@@ -437,6 +456,7 @@ function eh_stm_pyq_rounds() {
 add_action('template_redirect', function () {
     $p = trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_PATH), '/');
     if (preg_match('#^(?:stet|supertet|stet-shift)-?(\d{1,2})$#', $p, $m)) {
+        if (!eh_stet_on()) { wp_redirect(home_url('/mock-test/'), 302); exit; }
         foreach (eh_stm_pyq_rounds() as $r) if ($r['pno'] == $m[1]) { wp_redirect(home_url('/super-tet-mock/?r=' . $r['id']), 302); exit; }
         wp_redirect(add_query_arg('x', 'stet', home_url('/mock-test/')), 302); exit;
     }

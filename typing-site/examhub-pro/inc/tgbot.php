@@ -181,11 +181,11 @@ function eh_tgb_menu_kb($role) {
     ]);
     if ($role) $kb[] = [['text' => '📝 पैसेज जोड़ें', 'callback_data' => 'pa'], ['text' => '📋 मेरे पैसेज', 'callback_data' => 'pl']];
     if ($role === 'owner') $kb[] = [['text' => '➕ Add admin', 'callback_data' => 'add'], ['text' => '🔄 Update theme', 'callback_data' => 'upd']];
-    if ($role === 'owner' && function_exists('eh_stm_bot_view')) $kb[] = [['text' => '📝 Super TET Mock (चालू / बंद)', 'callback_data' => 'mock']];
-    if ($role && function_exists('eh_stm_rounds')) $kb[] = [['text' => '📘 Super TET Full Length Mock', 'callback_data' => 'flm']];
+    if ($role === 'owner' && function_exists('eh_stm_bot_view') && eh_stet_on()) $kb[] = [['text' => '📝 Super TET Mock (चालू / बंद)', 'callback_data' => 'mock']];
+    if ($role && function_exists('eh_stm_rounds') && eh_stet_on()) $kb[] = [['text' => '📘 Super TET Full Length Mock', 'callback_data' => 'flm']];
     if ($role && function_exists('eh_hcr_bot_text')) $kb[] = [['text' => '⚖️ HC RO/ARO — सबके अंक', 'callback_data' => 'hcr']];
     if ($role && function_exists('eh_sv_bot_text')) $kb[] = [['text' => '📋 Super TET सर्वे — पाली-वार रिजल्ट', 'callback_data' => 'svy']];
-    if ($role && function_exists('eh_stm_pyq_rounds') && eh_stm_pyq_rounds()) $kb[] = [['text' => '🗂️ Super TET ऑफिशियल पेपर — रिजल्ट', 'callback_data' => 'pyq']];
+    if ($role && function_exists('eh_stm_pyq_rounds') && eh_stet_on() && eh_stm_pyq_rounds()) $kb[] = [['text' => '🗂️ Super TET ऑफिशियल पेपर — रिजल्ट', 'callback_data' => 'pyq']];
     return ['inline_keyboard' => $kb];
 }
 function eh_tgb_back_kb($again) {

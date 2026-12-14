@@ -156,7 +156,7 @@ function eh_doc_title($t) {
         case 'examhall': return 'Exam Hall Typing — ' . $b;
         case 'download': return 'Free Typing Passage PDF Download — ' . $b;
         case 'insight': return 'Typing Insight — ' . $b;
-        case 'mockhub': return 'Mock Test — Super TET, TGT, PGT — ' . $b;
+        case 'mockhub': return 'Mock Test — ' . (eh_stet_on() ? 'Super TET, ' : '') . 'TGT, PGT — ' . $b;
         case 'blog': return 'Exam Typing Tips and Rules — ' . $b;
         case 'info': $I = eh_info_pages(); return ($I[$slug]['title'] ?? 'Info') . ' — ' . $b;
     }

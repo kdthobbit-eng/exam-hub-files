@@ -5,6 +5,7 @@ if (!defined('ABSPATH')) exit;
 nocache_headers();
 $x = sanitize_key($_GET['x'] ?? '');
 $stet = $x === 'stet'; $ahc = $x === 'ahc';
+if ($stet && !eh_stet_on()) { wp_safe_redirect(home_url('/mock-test/')); exit; }
 if (!in_array($x, ['tgt', 'pgt'], true)) $x = ''; elseif (empty(eh_tp_subjects()[$x])) $x = '';
 $sub = $x ? sanitize_key($_GET['s'] ?? '') : '';
 if ($sub && !isset(eh_tp_subjects()[$x][$sub])) $sub = '';

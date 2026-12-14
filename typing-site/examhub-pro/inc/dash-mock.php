@@ -7,7 +7,7 @@ function eh_dash_mock_data($uid) {
     $rows = $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . eh_stm_table() . ' WHERE uid = %d AND submitted > 0 ORDER BY submitted ASC', $uid), ARRAY_A);
     $out = []; $sec = [];
     foreach ($rows as $x) {
-        $r = eh_stm_round($x['round']); if (!$r || $r['id'] !== $x['round']) continue;
+        $r = eh_stm_round($x['round']); if (!$r || $r['id'] !== $x['round'] || (eh_stet_is($r) && !eh_stet_on())) continue;
         $nq = function_exists('eh_stm_nq') ? eh_stm_nq($r) : 120; $max = $nq * ($r['mk'][0] ?? 3);
         $Q = eh_stm_paper($r); $a = json_decode($x['ans'] ?: '{}', true) ?: [];
         foreach (eh_stm_secmap($r) as $sm) {
@@ -79,7 +79,7 @@ function eh_dash_render($uid) {
  <nav class="dk-tabs" id="dk-tabs"><button class="on" data-t="m">Mock Test <i><?php echo $n; ?></i></button><button data-t="t">Typing <i><?php echo (int) $tyAgg['n']; ?></i></button></nav>
 
  <div class="dk-p on" data-p="m">
- <?php if (!$n): ?><div class="dk-empty"><b>अभी तक कोई मॉक टेस्ट नहीं दिया</b><p>Super TET, TGT या PGT का फ्री लाइव मॉक दें — यहाँ आपकी पूरी प्रगति दिखेगी।</p><a class="dk-btn" href="<?php echo esc_url($hub); ?>">मॉक टेस्ट दें →</a></div>
+ <?php if (!$n): ?><div class="dk-empty"><b>अभी तक कोई मॉक टेस्ट नहीं दिया</b><p><?php echo eh_stet_on() ? 'Super TET, ' : ''; ?>TGT या PGT का फ्री लाइव मॉक दें — यहाँ आपकी पूरी प्रगति दिखेगी।</p><a class="dk-btn" href="<?php echo esc_url($hub); ?>">मॉक टेस्ट दें →</a></div>
  <?php else: ?>
   <div class="dk-kpi"><div><b><?php echo $n; ?></b><span>टेस्ट दिए</span></div><div><b><?php echo $avg; ?>%</b><span>औसत अंक</span></div><div><b><?php echo $best; ?>%</b><span>सर्वश्रेष्ठ</span></div><div><b><?php echo $acc; ?>%</b><span>सटीकता</span></div><div><b><?php echo $bestRank ? '#' . $bestRank : '—'; ?></b><span>सर्वश्रेष्ठ रैंक</span></div></div>
   <div class="dk-grid">

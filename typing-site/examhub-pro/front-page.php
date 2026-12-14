@@ -113,7 +113,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
 
 <?php if (function_exists('eh_mock_cards')): ?>
 <section class="mx mx-home"><div class="mx-wrap">
-  <div class="mx-head"><div><span class="mx-kick"><i></i>Live Mock Test</span><h2>UP Super TET · <em>TGT</em> · <em>PGT</em> — लाइव मॉक</h2><p>असली परीक्षा जैसा टेस्ट, तुरंत स्कोर, रैंक और परसेंटाइल। बिल्कुल फ्री।</p></div><a class="mx-all" href="<?php echo esc_url(home_url('/mock-test/')); ?>">सभी मॉक देखें →</a></div>
+  <div class="mx-head"><div><span class="mx-kick"><i></i>Live Mock Test</span><h2><?php echo eh_stet_on() ? 'UP Super TET · <em>TGT</em> · <em>PGT</em>' : 'UP <em>TGT</em> · <em>PGT</em> · <em>AHC RO/ARO</em>'; ?> — लाइव मॉक</h2><p>असली परीक्षा जैसा टेस्ट, तुरंत स्कोर, रैंक और परसेंटाइल। बिल्कुल फ्री।</p></div><a class="mx-all" href="<?php echo esc_url(home_url('/mock-test/')); ?>">सभी मॉक देखें →</a></div>
   <?php echo eh_mock_cards(); ?>
 </div></section>
 <?php endif; ?>
