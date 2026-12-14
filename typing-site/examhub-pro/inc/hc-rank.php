@@ -345,6 +345,33 @@ add_action('init', function () {
     update_option('eh_hcr_clean_jca1', $gone ?: -1, false);
 });
 
+/* one-time cleanup (owner asked, 14 Dec 2026): a sheet dated 1/9/2025 (another exam) was checked here.
+ * Remove every sheet whose date is not 8, 9 or 10 Dec 2026; a copy of each removed row is kept in an option.
+ * Its question IDs leave the auto key only when no 2026 sheet has them. */
+function eh_hcr_valid_shift($shift) { return (bool) preg_match('/^(8|9|10) Dec\b/', (string) $shift); }
+add_action('init', function () {
+    if (get_option('eh_hcr_clean_date1')) return;
+    global $wpdb; $t = eh_hcr_table();
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) !== $t) return;
+    $keep = []; $bad = [];
+    foreach ($wpdb->get_results("SELECT * FROM $t", ARRAY_A) ?: [] as $r) {
+        $q = array_keys((array) ((json_decode($r['resp'], true) ?: [])['q'] ?? []));
+        if (eh_hcr_valid_shift($r['shift'])) { foreach ($q as $k) $keep[(string) $k] = 1; } else $bad[] = [$r, $q];
+    }
+    if ($bad) {
+        $ak = eh_hcr_autokey(); $bk = get_option('eh_hcr_removed', []); if (!is_array($bk)) $bk = [];
+        foreach ($bad as [$r, $q]) {
+            foreach ($q as $k) if (!isset($keep[(string) $k])) unset($ak[(string) $k]);
+            $r['rm_at'] = time(); $r['rm_why'] = 'date not 8-10 Dec 2026'; $bk[] = $r;
+            $wpdb->delete($t, ['id' => (int) $r['id']]);
+        }
+        update_option('eh_hcr_removed', $bk, false);
+        update_option('eh_hcr_autokey', $ak, false);
+        delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_rep2'); delete_transient('eh_tgapp_hcr');
+    }
+    update_option('eh_hcr_clean_date1', count($bad) ?: -1, false);
+}, 30);
+
 /* ---------- REST ---------- */
 
 add_action('rest_api_init', function () {
@@ -426,7 +453,7 @@ function eh_hcr_submit(WP_REST_Request $req) {
     $date = eh_hcr_info_pick($sheet['info'], ['/test\s*date|exam\s*date|date\s*of\s*exam/i']);
     $time = eh_hcr_info_pick($sheet['info'], ['/test\s*time|exam\s*time|shift|time\s*slot/i']);
     $shift = eh_hcr_shift_label($date, $time);
-    if ($shift === '') $shift = trim(preg_replace('/\s+/', ' ', $date . ' ' . $time)) ?: 'Shift not found';
+    if ($shift === '') return new WP_Error('hcr_exam', 'This checker is only for the Allahabad High Court RO/ARO/CA 2026 exam held on 8, 9 and 10 December 2026. The exam date in this sheet' . ($date !== '' ? ' (' . mb_substr(wp_strip_all_tags($date), 0, 30) . ')' : '') . ' does not match. Please paste the link of your AHC RO/ARO 2026 response sheet.', ['status' => 400]);
     $shift = mb_substr($shift, 0, 80);
 
     /* right options marked in the sheet itself feed the shared key (majority of sheets) */
@@ -563,7 +590,9 @@ function eh_hcr_norm_text() {
     foreach ($rows as $r) { $v = (float) $r['score']; $sh[$r['shift']][] = $v; $mx[$r['shift']][$r['cat']][] = $v; $all[] = $v; }
     uksort($sh, 'strnatcmp');
     $st = function ($a) { $n = count($a); $m = $n ? array_sum($a) / $n : 0; $s = 0; foreach ($a as $v) $s += ($v - $m) * ($v - $m); return [$n, round($m, 2), $n > 1 ? round(sqrt($s / $n), 2) : 0]; };
-    $o = "📐 <b>HC RO/ARO — नॉर्मलाइज़ेशन डेटा</b>\nअंक वाली शीट: <b>" . count($all) . "</b>\n<pre>";
+    $o = "📐 <b>HC RO/ARO — नॉर्मलाइज़ेशन डेटा</b>\nअंक वाली शीट: <b>" . count($all) . "</b>";
+    if (($rm = (int) get_option('eh_hcr_clean_date1')) > 0) $o .= "\nहटाई गई शीट (गलत तारीख): <b>" . $rm . "</b>";
+    $o .= "\n<pre>";
     $o .= "S|shift|n|mean|sd(pop)|max|min|top% 1,5,10,20,30,40,50,60,70,80,90\n";
     $i = 0; $keys = [];
     foreach ($sh as $k => $a) { $i++; $keys[$k] = $i; rsort($a, SORT_NUMERIC); [$n, $m, $s] = $st($a);
