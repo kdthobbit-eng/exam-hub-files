@@ -605,6 +605,9 @@ function eh_hcr_norm_text() {
     foreach ($sh as $k => $a) { $o .= 'S' . $keys[$k]; foreach (array_keys(eh_hcr_cats()) as $c) if (!empty($mx[$k][$c])) { [$n, $m] = $st($mx[$k][$c]); $o .= " $c $n/$m"; } $o .= "\n"; }
     $cu = []; foreach ($rows as $r) $cu[$r['cat']] = ($cu[$r['cat']] ?? 0) + 1;
     $o .= "\nCAT total: "; foreach ($cu as $c => $n) $o .= "$c $n  ";
+    $o .= "\n\nSCORE COUNT 150+ (score x count)";
+    foreach ($sh as $k => $a) { $h = []; foreach ($a as $v) if ($v >= 150) { $kk = (string) (0 + $v); $h[$kk] = ($h[$kk] ?? 0) + 1; } krsort($h, SORT_NUMERIC);
+        $o .= "\nS" . $keys[$k] . ' ' . implode(' ', array_map(function ($x, $c) { return $x . 'x' . $c; }, array_keys($h), $h)); }
     return $o . '</pre>';
 }
 function eh_hcr_pad($s, $n) { return $s . str_repeat(' ', max(0, $n - mb_strlen($s))); }
