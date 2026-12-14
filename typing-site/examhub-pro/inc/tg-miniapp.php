@@ -99,12 +99,14 @@ add_action('rest_api_init', function () {
     /* HC RO/ARO rank checker: scores only, no roll number or name is kept */
     register_rest_route('eh/v1', '/tgapp/hcr', ['methods' => 'GET', 'permission_callback' => $ok, 'callback' => function () {
         if (!function_exists('eh_hcr_table')) return ['none' => 1];
+        $c = get_transient('eh_tgapp_hcr'); if (is_array($c)) return $c;
         global $wpdb; $t = eh_hcr_table();
         $rows = $wpdb->get_results("SELECT shift, cat, score, cor, wrg, att, keyed, created, name FROM $t ORDER BY id DESC", ARRAY_A) ?: [];
         $out = []; foreach ($rows as $r) $out[] = [$r['shift'], $r['cat'], (float) $r['score'], (int) $r['cor'], (int) $r['wrg'], (int) $r['att'], (int) $r['keyed'], substr((string) $r['created'], 0, 16), (string) $r['name']];
         $cfg = eh_hcr_cfg();
-        return ['rows' => $out, 'today' => current_time('Y-m-d'), 'hour' => wp_date('Y-m-d H:i', time() - 3600), 'plus' => $cfg['plus'], 'minus' => $cfg['minus'],
-            'official' => count(eh_hcr_key()), 'auto' => count(eh_hcr_autokey()), 'page' => home_url('/' . EH_HCR_SLUG . '/')];
+        $res = ['rows' => $out, 'today' => current_time('Y-m-d'), 'hour' => wp_date('Y-m-d H:i', time() - 3600), 'plus' => $cfg['plus'], 'minus' => $cfg['minus'],
+            'official' => count(eh_hcr_key()), 'auto' => count(eh_hcr_autokey()), 'page' => home_url('/' . EH_HCR_SLUG . '/'), 'at' => wp_date('h:i A')];
+        set_transient('eh_tgapp_hcr', $out2 = $res, 30); return $out2;
     }]);
     register_rest_route('eh/v1', '/tgapp/survey', ['methods' => 'GET', 'permission_callback' => $ok, 'callback' => function () {
         if (!function_exists('eh_sv_admin_data')) return ['none' => 1];
@@ -265,8 +267,9 @@ $('app').innerHTML=h;
 var q=$('q');if(q){q.oninput=function(){Q=q.value.trim().toLowerCase();var p=q.selectionStart;drawS();var n=$('q');n.focus();try{n.setSelectionRange(p,p)}catch(e){}}}
 [].forEach.call(document.querySelectorAll('[data-svm]'),function(b){b.onclick=function(){b.disabled=true;$('svn').textContent='भेज रहे हैं…';api('svsend',{masked:b.dataset.svm==='1'}).then(function(j){$('svn').textContent=j.ok?'✅ भेज दी — बॉट चैट देखें।':'❌ नहीं भेज पाए।'}).catch(function(){$('svn').textContent='❌ नहीं भेज पाए।'}).then(function(){b.disabled=false})}});
 var w=$('svw');if(w)w.onclick=function(){var u=SURL;if(T)T.openLink(u);else location.href=u}}
-var HC=null,HS='0',HT='sum',HQ='';
-function loadH(){api('hcr').then(function(d){HC=d;drawH()}).catch(function(){$('app').innerHTML='<div class="msg">HC RO के आँकड़े लोड नहीं हुए — दोबारा खोलें।</div>'})}
+var HC=null,HS='0',HT='sum',HQ='',HN=50,HLT=0,HQT=0;
+function hrank(d){var all=[],sh={};d.rows.forEach(function(r){if(r[6]>0){all.push(r[2]);(sh[r[0]]=sh[r[0]]||[]).push(r[2])}});var gt=function(a){a.sort(function(x,y){return y-x});var m={};a.forEach(function(v,i){if(!(v in m))m[v]=i});return m};var ga=gt(all),gs={};Object.keys(sh).forEach(function(k){gs[k]=gt(sh[k])});d.rows.forEach(function(r){r[9]=r[6]>0?ga[r[2]]+1:'–';r[10]=r[6]>0?gs[r[0]][r[2]]+1:'–'})}
+function loadH(){HLT=Date.now();api('hcr').then(function(d){hrank(d);HC=d;drawH()}).catch(function(){$('app').innerHTML='<div class="msg">HC RO के आँकड़े लोड नहीं हुए — दोबारा खोलें।</div>'})}
 function hst(a){a=a.slice().sort(function(x,y){return y-x});var n=a.length,p=function(q){return n?a[Math.max(0,Math.ceil(n*q/100)-1)]:'-'};return {n:n,avg:n?Math.round(a.reduce(function(s,v){return s+v},0)*100/n)/100:'-',top:n?a[0]:'-',low:n?a[n-1]:'-',med:p(50),p10:p(10),p25:p(25),p50:p(50)}}
 function drawH(){var d=HC;$('who').textContent='Allahabad HC RO/ARO — रैंक चेकर';$('rs').innerHTML=srH('hcr');$('st').style.display='none';
 [].forEach.call($('rs').querySelectorAll('[data-s]'),function(b){b.onclick=function(){if(b.dataset.s==='hcr'){loadH();return}if(b.dataset.s==='svy'){MODE='svy';loadS();return}MODE='mock';TAB='merit';if(b.dataset.s==='stet'){RID='';load()}else{api('report').then(function(x){D=x;var l=x.rounds.filter(function(r){return r.series===b.dataset.s}),y=l.filter(function(r){return r.ready})[0]||l[0];RID=y?y.id:x.round.id;load()})}}});
@@ -289,17 +292,17 @@ else if(HT==='sh'){h+='<div class="card"><b>शिफ़्ट-वार</b>'+sk
 else if(HT==='cat'){var CO=['UR','OBC','EWS','SC','ST'],cb=function(rs,t){var cc={};rs.forEach(function(r){(cc[r[1]]=cc[r[1]]||[]).push(r[2])});return '<div class="card"><b>'+t+'</b>'+CO.filter(function(c){return cc[c]}).map(function(c){var x=hst(cc[c]);return '<div class="su"><b>'+c+'</b><div><span><b>'+x.n+'</b>शीट</span><span><b>'+x.avg+'</b>औसत</span><span><b>'+x.top+'</b>सबसे ज़्यादा</span><span><b>'+x.low+'</b>सबसे कम</span></div></div>'}).join('')+'</div>'};
 h+=cb(cur,'कैटेगरी-वार'+(HS==='0'?' · सभी शिफ़्ट':' · '+esc(HS)));if(HS==='0')sk.forEach(function(k){h+=cb(SH[k],'🕘 '+esc(k))})}
 else{var nm=R.filter(function(r){return r[8]}).length,rs=(HS==='0'?R:R.filter(function(r){return r[0]===HS})).filter(function(r){return !HQ||(r[8]+' '+r[0]+' '+r[1]).toLowerCase().indexOf(HQ)>=0});
-h+='<div class="card"><p class="note tip">नई सबसे ऊपर · नाम वाली शीट '+nm+' / '+R.length+' (14 Dec से पहले की शीट में नाम नहीं)</p><input type="search" id="hq" placeholder="नाम, शिफ़्ट या कैटेगरी खोजें" value="'+esc(HQ)+'">'+(rs.length?rs.slice(0,300).map(function(r){var rk=r[6]>0?(HS==='0'?K:SH[r[0]]||[]).filter(function(x){return x[2]>r[2]}).length+1:'–';return '<div class="row"><div class="rk">'+rk+'</div><div class="nm"><b>'+esc(r[8]||'(नाम नहीं)')+'</b><small>'+esc(r[0])+' · '+esc(r[1])+' · '+r[3]+'✓ '+r[4]+'✗ · '+esc(r[7].slice(5))+'</small></div><div class="sc"><b>'+(r[6]>0?r[2]:'–')+'</b><small>अंक</small></div></div>'}).join(''):'<div class="msg">कोई नहीं</div>')+'</div>'+(rs.length>300?'<p class="note">पहले 300 दिखाए गए, खोज से ढूँढें।</p>':'')}
+h+='<div class="card"><p class="note tip">नई सबसे ऊपर · नाम वाली शीट '+nm+' / '+R.length+' (14 Dec से पहले की शीट में नाम नहीं)</p><input type="search" id="hq" placeholder="नाम, शिफ़्ट या कैटेगरी खोजें" value="'+esc(HQ)+'">'+(rs.length?rs.slice(0,HN).map(function(r){var rk=HS==='0'?r[9]:r[10];return '<div class="row"><div class="rk">'+rk+'</div><div class="nm"><b>'+esc(r[8]||'(नाम नहीं)')+'</b><small>'+esc(r[0])+' · '+esc(r[1])+' · '+r[3]+'✓ '+r[4]+'✗ · '+esc(r[7].slice(5))+'</small></div><div class="sc"><b>'+(r[6]>0?r[2]:'–')+'</b><small>अंक</small></div></div>'}).join(''):'<div class="msg">कोई नहीं</div>')+'</div>'+(rs.length>HN?'<button class="btn ln" id="hmore">और दिखाएँ ('+(rs.length-HN)+' बाकी)</button>':'')}
 h+='<div class="card"><b>Answer key</b><p class="note">Official key: '+d.official+' प्रश्न · शीट से बनी key: '+d.auto+' प्रश्न</p><button class="btn ln" id="hcw">🌐 रैंक चेकर पेज खोलें</button></div>';
 $('app').innerHTML=h;bindH()}
-function bindH(){var hq=$('hq');if(hq){hq.oninput=function(){HQ=hq.value.trim().toLowerCase();var p=hq.selectionStart;drawH();var n=$('hq');n.focus();try{n.setSelectionRange(p,p)}catch(e){}}}[].forEach.call(document.querySelectorAll('[data-hs]'),function(b){b.onclick=function(){HS=b.dataset.hs;drawH()}});
+function bindH(){var hm=$('hmore');if(hm)hm.onclick=function(){var y=window.scrollY;HN+=100;drawH();window.scrollTo(0,y)};var hq=$('hq');if(hq){hq.oninput=function(){clearTimeout(HQT);HQT=setTimeout(function(){HQ=hq.value.trim().toLowerCase();HN=50;var p=hq.selectionStart;drawH();var n=$('hq');n.focus();try{n.setSelectionRange(p,p)}catch(e){}},300)}}[].forEach.call(document.querySelectorAll('[data-hs]'),function(b){b.onclick=function(){HS=b.dataset.hs;HN=50;drawH()}});
 [].forEach.call(document.querySelectorAll('[data-ht]'),function(b){b.onclick=function(){HT=b.dataset.ht;drawH()}});
 var w=$('hcw');if(w)w.onclick=function(){if(T)T.openLink(HC.page);else location.href=HC.page}}
 function liv(){api('live').then(function(d){if(d.total==null)return;$('lvn').textContent=d.total;
 var c=function(ic,l,v,cl){return '<div class="lvc'+(cl?' '+cl:'')+'"><span>'+ic+'</span><b>'+v+'</b><small>'+l+'</small></div>'};
 $('lvd').innerHTML='<div class="lvg">'+c('📝','पेपर दे रहे',d.exam,'hl')+c('⌨️','टाइपिंग',d.typing)+c('🌐','बाकी पेज',d.browse)+'</div><div class="lvg">'+c('📘','Super TET',d.ex.supertet)+c('🎓','TGT',d.ex.tgt)+c('🏫','PGT',d.ex.pgt)+'</div><div class="lvv"><div class="lvvh">📈 आज की कुल विज़िट</div><div class="lvg">'+c('👥','विज़िटर',d.today.v,'bl')+c('📄','पेज व्यू',d.today.pv,'bl')+c('🔐','लॉगिन यूज़र',d.today.u,'bl')+'</div><p class="lvt">आज पेपर देने वाले: '+d.today.exam+' · कल: '+d.yday.v+' विज़िटर · '+d.yday.pv+' पेज व्यू</p></div><p class="lvt">अपडेट '+d.at+' · हर 20 सेकंड में ताज़ा</p>'}).catch(function(){})}
 $('lvb').onclick=function(){var h=$('lvd').hidden;$('lvd').hidden=!h;$('lva').textContent=h?'▴':'▾'};liv();setInterval(function(){if(!document.hidden)liv()},20000);
-load();setInterval(function(){if(document.hidden||(document.activeElement&&document.activeElement.id==='q'))return;if(MODE==='hcr'){if(!(document.activeElement&&document.activeElement.id==='hq'))loadH();return}if(MODE==='svy'){if(SVT!=='rep')loadS();return}if(TAB!=='rep'&&OPEN<0)load()},20000);
+load();setInterval(function(){if(document.hidden||(document.activeElement&&document.activeElement.id==='q'))return;if(MODE==='hcr'){if(HT!=='new'&&Date.now()-HLT>55000){var y=window.scrollY;HLT=Date.now();api('hcr').then(function(d){hrank(d);HC=d;drawH();window.scrollTo(0,y)}).catch(function(){})}return}if(MODE==='svy'){if(SVT!=='rep')loadS();return}if(TAB!=='rep'&&OPEN<0)load()},20000);
 })();
 </script></body></html><?php
     exit;

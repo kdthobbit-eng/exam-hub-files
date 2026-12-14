@@ -545,7 +545,8 @@ function eh_hcr_report() {
     $today = current_time('Y-m-d'); $tc = 0; foreach ($rows as $r) if (strpos((string) $r['created'], $today) === 0) $tc++;
     $recent = [];
     foreach ($rows as $r) {
-        $rk = (int) $r['keyed'] > 0 ? eh_hcr_rank((float) $r['score'], 'shift = %s', [$r['shift']]) : null;
+        $rk = null;
+        if ((int) $r['keyed'] > 0) { $sc = (float) $r['score']; $above = 0; foreach ($sh[$r['shift']] as $v) if ($v > $sc) $above++; $rk = ['rank' => $above + 1, 'of' => count($sh[$r['shift']])]; }
         $recent[] = ['at' => $r['updated'] ?: $r['created'], 'name' => (string) $r['name'], 'shift' => $r['shift'], 'cat' => $r['cat'], 'score' => (float) $r['score'], 'cor' => (int) $r['cor'], 'wrg' => (int) $r['wrg'],
             'att' => (int) $r['att'], 'keyed' => (int) $r['keyed'], 'rank' => $rk ? $rk['rank'] . '/' . $rk['of'] : '-'];
     }

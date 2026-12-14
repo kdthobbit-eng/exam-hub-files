@@ -385,7 +385,9 @@ function eh_stm_report_data($rid = '') {
         $Q = eh_stm_paper($r); $S = eh_stm_secmap($r);
         $all = $wpdb->get_results($wpdb->prepare("SELECT uid, att, counted, name, email, started, submitted, last, correct, wrong, score, tabs, dev, ans, used, id FROM $t WHERE round = %s", $r['id']), ARRAY_A);
         /* full re-check: every submitted attempt is scored again from its saved answers; any stored score that does not match is corrected */
-        $fix = 0; foreach ($all as &$x) { if (!$x['submitted']) continue; [$c0, $w0, $s0] = eh_stm_score($r, json_decode($x['ans'] ?: '{}', true) ?: []);
+        /* the full re-check runs at most once in 5 minutes per round: it is heavy and the admin panel asks for this report every 20 seconds */
+        $fix = 0; $doFix = !get_transient('eh_stm_fix_' . $r['id']); if ($doFix) set_transient('eh_stm_fix_' . $r['id'], 1, 300);
+        foreach ($all as &$x) { if (!$doFix) break; if (!$x['submitted']) continue; [$c0, $w0, $s0] = eh_stm_score($r, json_decode($x['ans'] ?: '{}', true) ?: []);
             if ($s0 !== (int) $x['score'] || $c0 !== (int) $x['correct'] || $w0 !== (int) $x['wrong']) { $wpdb->update($t, ['correct' => $c0, 'wrong' => $w0, 'score' => $s0], ['id' => $x['id']]); $x['correct'] = $c0; $x['wrong'] = $w0; $x['score'] = $s0; $fix++; } }
         unset($x);
         $att = []; foreach ($all as $x) if ($x['started']) $att[$x['uid']] = ($att[$x['uid']] ?? 0) + 1;
@@ -393,13 +395,15 @@ function eh_stm_report_data($rid = '') {
         usort($m, function ($a, $b) { return $b['score'] <=> $a['score'] ?: (($a['submitted'] - $a['started']) <=> ($b['submitted'] - $b['started'])); });
         $sc = array_map(function ($x) { return (int) $x['score']; }, $m); $n = count($sc);
         $sorted = $sc; sort($sorted);
+        /* rank and percentile by lookup instead of scanning every score for every row */
+        $gt = []; $le = []; $fq = array_count_values($sc); krsort($fq); $run = 0; foreach ($fq as $v => $c) { $gt[$v] = $run; $run += $c; } foreach ($gt as $v => $g) $le[$v] = $n - $g;
         $secTot = array_fill(0, count($S), 0);
         $rows = [];
         foreach ($m as $x) {
             $s = (int) $x['score']; $a = json_decode($x['ans'] ?: '{}', true) ?: [];
             $ps = []; foreach ($S as $k => $sec) { $c = 0; $w = 0; foreach ($sec[1] as $i) { if (!isset($a[$i])) continue; if ($a[$i] === $Q[$i]['a']) $c++; else $w++; } $secTot[$k] += $c * ($r['mk'][0] ?? 3) - $w * ($r['mk'][1] ?? 1); $ps[] = [$c, $w]; }
-            $rows[] = ['rank' => count(array_filter($sc, function ($v) use ($s) { return $v > $s; })) + 1,
-                'pct' => $n ? round(count(array_filter($sc, function ($v) use ($s) { return $v <= $s; })) * 100 / $n, 2) : 0,
+            $rows[] = ['rank' => ($gt[$s] ?? 0) + 1,
+                'pct' => $n ? round(($le[$s] ?? 0) * 100 / $n, 2) : 0,
                 'uid' => (int) $x['uid'], 'name' => $x['name'], 'email' => $x['email'], 'roll' => eh_stm_roll((int) $x['uid']), 'score' => $s, 'c' => (int) $x['correct'], 'w' => (int) $x['wrong'],
                 'min' => round(((int) $x['used'] ?: min(eh_stm_secs($r), $x['submitted'] - $x['started'])) / 60), 'wall' => round(($x['submitted'] - $x['started']) / 60), 'att' => (int) ($att[$x['uid']] ?? 1), 'tabs' => (int) $x['tabs'], 'dev' => $x['dev'], 'secs' => $ps];
         }
