@@ -610,6 +610,28 @@ function eh_hcr_norm_text() {
         $o .= "\nS" . $keys[$k] . ' ' . implode(' ', array_map(function ($x, $c) { return $x . 'x' . $c; }, array_keys($h), $h)); }
     return $o . '</pre>';
 }
+/* normalized score of every scored sheet (HC Z-score method, base = highest-mean shift with n >= 70% of the largest), category-wise view for the owner */
+function eh_hcr_normcat_text() {
+    global $wpdb; $t = eh_hcr_table();
+    $rows = $wpdb->get_results("SELECT shift, cat, score FROM $t WHERE keyed > 0", ARRAY_A) ?: [];
+    $sh = []; foreach ($rows as $r) $sh[$r['shift']][] = (float) $r['score'];
+    if (!$sh) return 'अभी कोई शीट नहीं।';
+    $st = []; $mx = 0; foreach ($sh as $k => $a) { $n = count($a); $m = array_sum($a) / $n; $v = 0; foreach ($a as $x) $v += ($x - $m) * ($x - $m); $st[$k] = [$n, $m, $n > 1 ? sqrt($v / $n) : 0]; $mx = max($mx, $n); }
+    $base = null; foreach ($st as $k => $x) if ($x[0] >= 0.7 * $mx && $x[2] > 0 && ($base === null || $x[1] > $st[$base][1])) $base = $k;
+    [, $ya, $s2] = $st[$base];
+    $nc = []; $all = [];
+    foreach ($rows as $r) { $x = $st[$r['shift']]; $v = $x[2] > 0 ? round($s2 / $x[2] * ((float) $r['score'] - $x[1]) + $ya, 2) : (float) $r['score']; $nc[$r['cat']][] = $v; $all[] = $v; }
+    rsort($all, SORT_NUMERIC);
+    $o = "🧮 <b>HC — नॉर्मलाइज़्ड अंक (श्रेणी-वार)</b>\nशीट: <b>" . count($all) . "</b> · बेस: " . esc_html($base) . ' (औसत ' . round($ya, 2) . ', SD ' . round($s2, 2) . ")\n<pre>";
+    $th = [175, 170, 167, 165, 163, 160, 157, 155, 150];
+    $o .= "CAT|n|norm>= " . implode(',', $th) . "\n";
+    $f = function ($a) use ($th) { return implode(',', array_map(function ($c) use ($a) { return count(array_filter($a, function ($v) use ($c) { return $v >= $c; })); }, $th)); };
+    $o .= 'ALL|' . count($all) . '|' . $f($all) . "\n";
+    foreach (['UR', 'OBC', 'EWS', 'SC', 'ST'] as $c) { if (empty($nc[$c])) continue; rsort($nc[$c], SORT_NUMERIC); $o .= "$c|" . count($nc[$c]) . '|' . $f($nc[$c]) . "\n"; }
+    foreach (['EWS', 'UR', 'OBC', 'SC'] as $c) { if (empty($nc[$c])) continue;
+        $o .= "\n$c top 60 (norm): " . implode(' ', array_map(function ($v) { return number_format($v, 1, '.', ''); }, array_slice($nc[$c], 0, 60))); }
+    return $o . '</pre>';
+}
 function eh_hcr_pad($s, $n) { return $s . str_repeat(' ', max(0, $n - mb_strlen($s))); }
 function eh_hcr_bot_text() {
     $d = eh_hcr_report(); $a = $d['all'];
