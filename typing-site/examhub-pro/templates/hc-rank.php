@@ -39,6 +39,7 @@ get_header(); ?>
 .hk-pulse{flex:none;width:8px;height:8px;border-radius:50%;background:var(--saf);box-shadow:0 0 0 4px rgba(232,89,12,.15)}
 .hk-lbl{display:block;font-weight:700;font-size:13.5px;margin:0 0 7px;color:#2b1b12}
 .hk-lbl2{margin-top:16px}
+.hk-help{margin:7px 2px 0;font-size:12.5px;color:#7a6b5c;line-height:1.4}
 .hk-in svg{position:absolute;left:15px;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:none;stroke:#9a7b62;stroke-width:2;stroke-linecap:round}
 .hk input[type=url],.hk select{width:100%;height:52px;border:1.5px solid #e6dfd3;border-radius:14px;background-color:#fff;font:500 15.5px var(--fb);color:var(--ink);padding:0 16px;transition:border-color .2s,box-shadow .2s;appearance:none;-webkit-appearance:none}
 .hk input[type=url]{padding-left:44px}
@@ -141,7 +142,7 @@ get_header(); ?>
           <h1>RO/ARO Answer Key<br>&amp; Rank Checker</h1>
           <ul class="hk-chips">
             <li><?php echo esc_html($cfg['minus'] > 0 ? '+' . ($cfg['plus'] + 0) . ' / −' . ($cfg['minus'] + 0) . ' marking' : '+' . ($cfg['plus'] + 0) . ' / 0 marking'); ?></li>
-            <li>Shift-wise rank</li>
+            <li>8, 9, 10 Dec · 6 shifts</li>
             <li>Free</li>
           </ul>
         </div>
@@ -153,6 +154,7 @@ get_header(); ?>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
           <input type="url" id="hcrUrl" placeholder="Paste your response sheet link" inputmode="url" autocomplete="off" spellcheck="false">
         </div>
+        <p class="hk-help">Your exam date and shift are read from the sheet, and rank is shift-wise.</p>
         <label class="hk-lbl hk-lbl2" for="hcrCat">Category</label>
         <select id="hcrCat"><?php foreach (eh_hcr_cats() as $k => $v) echo '<option value="' . esc_attr($k) . '">' . esc_html($v) . '</option>'; ?></select>
         <button type="button" class="hk-go" id="hcrGo"><span id="hcrGoT">Check score and rank</span><i class="hk-spin"></i><?php echo $ar; ?></button>

@@ -68,6 +68,19 @@ add_action('template_redirect', function () {
 
 /* ---------- answer key ---------- */
 
+/* HC RO/ARO 2026 ran on 8, 9 and 10 Dec 2026, two shifts a day (owner, 14 Dec). Map the sheet's date + time to "8 Dec · Shift 1"; anything else keeps its raw text. */
+function eh_hcr_shift_label($date, $time) {
+    $d = trim($date . ' ' . $time); $day = 0;
+    if (preg_match('/\b(0?[89]|10)\s*[\/\-.]\s*12\s*[\/\-.]\s*(2026|26)\b/', $d, $m)) $day = (int) $m[1];
+    elseif (preg_match('/\b(0?[89]|10)\s*[\-\s]?\s*dec(?:ember)?[a-z]*[\s,\-]*(2026|26)\b/i', $d, $m)) $day = (int) $m[1];
+    if (!$day) return '';
+    $hr = -1;
+    if (preg_match('/\b(\d{1,2})[:.](\d{2})\s*([ap])\.?m/i', $time ?: $d, $t)) { $hr = (int) $t[1] % 12; if (strtolower($t[3]) === 'p') $hr += 12; }
+    elseif (preg_match('/\b(\d{1,2})[:.](\d{2})\b/', $time ?: $d, $t)) $hr = (int) $t[1];
+    if ($hr < 0) return $day . ' Dec';
+    return $day . ' Dec · Shift ' . ($hr < 12 ? 1 : 2);
+}
+
 /* official key pasted by admin: qid => ['o' => [option ids]] | ['n' => option number] | ['b' => 1] bonus | ['d' => 1] dropped */
 function eh_hcr_key() { $k = get_option('eh_hcr_key', []); return is_array($k) ? $k : []; }
 /* key read from response sheets that mark the right option: qid => [optid => count] */
@@ -403,7 +416,8 @@ function eh_hcr_submit(WP_REST_Request $req) {
     if ($roll === '') return new WP_Error('hcr_roll', 'Roll number not found in the sheet. Please use the link of the full response sheet page.', ['status' => 400]);
     $date = eh_hcr_info_pick($sheet['info'], ['/test\s*date|exam\s*date|date\s*of\s*exam/i']);
     $time = eh_hcr_info_pick($sheet['info'], ['/test\s*time|exam\s*time|shift|time\s*slot/i']);
-    $shift = trim(preg_replace('/\s+/', ' ', $date . ' ' . $time)) ?: 'Shift not found';
+    $shift = eh_hcr_shift_label($date, $time);
+    if ($shift === '') $shift = trim(preg_replace('/\s+/', ' ', $date . ' ' . $time)) ?: 'Shift not found';
     $shift = mb_substr($shift, 0, 80);
 
     /* right options marked in the sheet itself feed the shared key (majority of sheets) */
