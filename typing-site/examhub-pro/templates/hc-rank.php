@@ -20,34 +20,43 @@ get_header(); ?>
 
 
 /* main grid */
-.hk-main{padding:28px 0 8px;background:linear-gradient(var(--ivory),#fff 320px)}
 .hk-grid{display:grid;gap:22px;max-width:620px;margin:0 auto}
-.hk-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -18px rgba(60,40,20,.25)}
-.hk-org{margin:0 0 6px;font-size:13px;font-weight:600;color:var(--mute)}
-.hk h1{font-size:24px;line-height:1.2;font-weight:700;margin:0 0 6px}
-.hk-meta1{margin:0 0 18px;padding-bottom:16px;border-bottom:1px solid #efeae1;font-size:13.5px;color:var(--mute)}
-.hk-form{padding:22px 18px 18px}
-.hk-note{display:flex;gap:9px;align-items:center;background:var(--alt);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:13.5px;line-height:1.4;color:#444;margin:0 0 18px}
-.hk-note svg{flex:none;width:18px;height:18px;margin-top:1px;fill:none;stroke:var(--saf);stroke-width:2.2;stroke-linecap:round}
+.hk-main{padding:22px 0 8px;background:linear-gradient(#f3ede2,#fff 360px)}
+.hk-card.hk-form{padding:0;border:0;border-radius:22px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 24px 60px -28px rgba(43,27,18,.45),0 2px 6px rgba(43,27,18,.06)}
+.hk-band{position:relative;padding:22px 20px 20px;color:#fff;background:radial-gradient(120% 140% at 100% 0%,#6b3a1c 0%,rgba(107,58,28,0) 55%),linear-gradient(160deg,#2b1b12,#3d2616 70%,#4b311d);overflow:hidden}
+.hk-band::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;border:1px solid rgba(255,255,255,.08);box-shadow:0 0 0 22px rgba(255,255,255,.03)}
+.hk-bt{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.hk-seal{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(232,89,12,.16);border:1px solid rgba(255,160,100,.35)}
+.hk-seal svg{width:18px;height:18px;fill:none;stroke:#ffb27a;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hk-org{font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#ffb27a}
+.hk h1{font-size:25px;line-height:1.18;font-weight:800;margin:0;color:#fff;letter-spacing:-.015em}
+.hk-chips{list-style:none;margin:14px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.hk-chips li{font-size:12.5px;font-weight:600;color:rgba(255,255,255,.88);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:3px 11px}
+.hk-body{padding:20px 20px 18px;background:#fff}
+.hk-note{display:flex;gap:10px;align-items:center;background:#fbf7ef;border:1px solid #efe6d6;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.4;color:#4a3a2c;margin:0 0 18px}
 .hk-note b{color:var(--ink);font-weight:700}
-.hk-lbl{display:block;font-weight:700;font-size:14px;margin:0 0 6px;color:#222}
-.hk-in{position:relative}
-.hk-in svg{position:absolute;left:14px;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:none;stroke:var(--br1);stroke-width:2;stroke-linecap:round}
-.hk input[type=url],.hk select{width:100%;height:50px;border:1.5px solid var(--line);border-radius:12px;background-color:var(--alt);font:500 15.5px var(--fb);color:var(--ink);padding:0 14px;transition:border-color .2s,box-shadow .2s,background-color .2s;appearance:none;-webkit-appearance:none}
-.hk input[type=url]{padding-left:42px}
-.hk select{background-image:linear-gradient(45deg,transparent 50%,var(--br1) 50%),linear-gradient(135deg,var(--br1) 50%,transparent 50%);background-position:calc(100% - 18px) 50%,calc(100% - 12px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:32px;cursor:pointer;text-overflow:ellipsis}
-.hk input[type=url]:focus,.hk select:focus{outline:0;border-color:var(--saf);background-color:#fff;box-shadow:0 0 0 4px rgba(232,89,12,.13)}
-.hk-help{font-size:13px;color:var(--mute);margin:6px 0 14px;line-height:1.45}
-.hk-row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-.hk-go{margin-top:16px;width:100%;height:52px;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:12px;background:var(--saf);color:#fff;font:700 16.5px var(--fb);cursor:pointer;transition:background .2s}
-.hk-go:hover{background:#c94a06}.hk-go:hover .hk-ar{transform:translateX(4px)}
-.hk-go[disabled]{opacity:.8;cursor:wait}
+.hk-note svg{flex:none;width:18px;height:18px;fill:none;stroke:var(--saf);stroke-width:2.2;stroke-linecap:round}
+.hk-pulse{flex:none;width:8px;height:8px;border-radius:50%;background:var(--saf);box-shadow:0 0 0 4px rgba(232,89,12,.15)}
+.hk-lbl{display:block;font-weight:700;font-size:13.5px;margin:0 0 7px;color:#2b1b12}
+.hk-lbl2{margin-top:16px}
+.hk-in svg{position:absolute;left:15px;top:50%;width:18px;height:18px;transform:translateY(-50%);fill:none;stroke:#9a7b62;stroke-width:2;stroke-linecap:round}
+.hk input[type=url],.hk select{width:100%;height:52px;border:1.5px solid #e6dfd3;border-radius:14px;background-color:#fff;font:500 15.5px var(--fb);color:var(--ink);padding:0 16px;transition:border-color .2s,box-shadow .2s;appearance:none;-webkit-appearance:none}
+.hk input[type=url]{padding-left:44px}
+.hk input[type=url]::placeholder{color:#a39684}
+.hk select{background-image:linear-gradient(45deg,transparent 50%,#6b4a32 50%),linear-gradient(135deg,#6b4a32 50%,transparent 50%);background-position:calc(100% - 20px) 50%,calc(100% - 14px) 50%;background-size:6px 6px;background-repeat:no-repeat;padding-right:36px;cursor:pointer}
+.hk input[type=url]:focus,.hk select:focus{outline:0;border-color:var(--saf);box-shadow:0 0 0 4px rgba(232,89,12,.12)}
+.hk-go{margin-top:20px;width:100%;height:54px;display:flex;align-items:center;justify-content:center;gap:10px;border:0;border-radius:999px;background:linear-gradient(180deg,#f06a1d,#e0560b);color:#fff;font:700 16.5px var(--fb);cursor:pointer;box-shadow:0 10px 22px -10px rgba(224,86,11,.7);transition:transform .15s,box-shadow .2s}
+.hk-go:hover{box-shadow:0 14px 26px -10px rgba(224,86,11,.75)}.hk-go:hover .hk-ar{transform:translateX(4px)}
+.hk-go:active{transform:translateY(1px)}
+.hk-go[disabled]{opacity:.85;cursor:wait}
 .hk-go .hk-spin{width:18px;height:18px;border-radius:50%;border:2.5px solid rgba(255,255,255,.4);border-top-color:#fff;animation:hkSpin .8s linear infinite;display:none}
 .hk-go[disabled] .hk-spin{display:inline-block}.hk-go[disabled] .hk-ar{display:none}
+.hk-safe{display:flex;align-items:center;justify-content:center;gap:7px;margin:14px 0 0;font-size:12.5px;color:#7a6b5c;text-align:center}
+.hk-safe svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--ok);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.hk-card{position:relative;background:#fff;border:1px solid var(--line);border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(0,0,0,.04),0 12px 32px -18px rgba(60,40,20,.25)}
+.hk-in{position:relative}
 @keyframes hkSpin{to{transform:rotate(360deg)}}
 .hk-err{margin:12px 0 0;background:#fdecea;border:1px solid #f5c2bd;color:var(--no);border-radius:10px;padding:9px 12px;font-weight:600;font-size:14px}
-.hk-safe{display:flex;align-items:center;justify-content:center;gap:7px;margin:12px 0 0;font-size:12.5px;color:var(--mute);text-align:center}
-.hk-safe svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--ok);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 
 /* info */
 .hk-sec{padding:6px 0 26px}
@@ -106,15 +115,16 @@ get_header(); ?>
 /* larger screens */
 @media (min-width:600px){
   .hk-w{padding:0 24px}
-  .hk-form,.hk-res{padding:26px 26px 22px}
+  .hk-res{padding:26px 26px 22px}
+  .hk-band{padding:28px 28px 24px}.hk-body{padding:24px 28px 22px}
+  .hk h1{font-size:30px}
+  .hk-main{padding:44px 0 10px}
   .hk-top{grid-template-columns:auto 1fr;justify-items:stretch;align-items:center;gap:26px}
   .hk-ring{width:176px;height:176px}.hk-ring b{font-size:48px}
   .hk-ranks{grid-template-columns:repeat(3,1fr)}
   .hk-sr{grid-template-columns:minmax(140px,1.2fr) 2fr auto}.hk-bar{grid-column:auto;grid-row:auto}
 }
 @media (min-width:960px){
-  .hk-main{padding:44px 0 10px}
-  .hk h1{font-size:28px}
 }
 @media (prefers-reduced-motion:reduce){.hk *{animation:none!important;transition:none!important}}
 </style>
@@ -123,26 +133,33 @@ get_header(); ?>
   <section class="hk-main">
     <div class="hk-w hk-grid">
       <div class="hk-card hk-form" id="hcrForm">
-        <p class="hk-org">Allahabad High Court · RO/ARO 2026</p>
-        <h1>Answer Key &amp; Rank Checker</h1>
-        <p class="hk-meta1"><?php echo esc_html($cfg['minus'] > 0 ? '+' . ($cfg['plus'] + 0) . ' per correct, −' . ($cfg['minus'] + 0) . ' per wrong' : '+' . ($cfg['plus'] + 0) . ' per correct, no negative marking'); ?> · Free</p>
+        <div class="hk-band">
+          <div class="hk-bt">
+            <span class="hk-seal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 21h10M4 7h16M6 7l-3 7a3 3 0 0 0 6 0L6 7zM18 7l-3 7a3 3 0 0 0 6 0l-3-7z"/></svg></span>
+            <span class="hk-org">Allahabad High Court · 2026</span>
+          </div>
+          <h1>RO/ARO Answer Key<br>&amp; Rank Checker</h1>
+          <ul class="hk-chips">
+            <li><?php echo esc_html($cfg['minus'] > 0 ? '+' . ($cfg['plus'] + 0) . ' / −' . ($cfg['minus'] + 0) . ' marking' : '+' . ($cfg['plus'] + 0) . ' / 0 marking'); ?></li>
+            <li>Shift-wise rank</li>
+            <li>Free</li>
+          </ul>
+        </div>
+        <div class="hk-body">
         <?php if ($cfg['note'] !== ''): ?><p class="hk-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg><span><?php echo esc_html($cfg['note']); ?></span></p><?php endif; ?>
-        <?php if (!$st['keyed_q']): ?><p class="hk-note"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/></svg><span><b>Answer key awaited.</b> Submit now to save your sheet.</span></p><?php endif; ?>
+        <?php if (!$st['keyed_q']): ?><p class="hk-note"><i class="hk-pulse"></i><span><b>Answer key awaited.</b> Submit now to save your sheet.</span></p><?php endif; ?>
         <label class="hk-lbl" for="hcrUrl">Response sheet link</label>
         <div class="hk-in">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></svg>
-          <input type="url" id="hcrUrl" placeholder="https://cdn.digialm.com/…" inputmode="url" autocomplete="off" spellcheck="false">
+          <input type="url" id="hcrUrl" placeholder="Paste your response sheet link" inputmode="url" autocomplete="off" spellcheck="false">
         </div>
-        <p class="hk-help">Copy it from your browser&#8217;s address bar.</p>
-        <div class="hk-row">
-          <div><label class="hk-lbl" for="hcrCat">Category</label><select id="hcrCat"><?php foreach (eh_hcr_cats() as $k => $v) echo '<option value="' . esc_attr($k) . '">' . esc_html($v) . '</option>'; ?></select></div>
-          <div><label class="hk-lbl" for="hcrPost">Post</label><select id="hcrPost"><?php foreach (eh_hcr_posts() as $k => $v) echo '<option value="' . esc_attr($k) . '">' . esc_html($v) . '</option>'; ?></select></div>
-        </div>
+        <label class="hk-lbl hk-lbl2" for="hcrCat">Category</label>
+        <select id="hcrCat"><?php foreach (eh_hcr_cats() as $k => $v) echo '<option value="' . esc_attr($k) . '">' . esc_html($v) . '</option>'; ?></select>
         <button type="button" class="hk-go" id="hcrGo"><span id="hcrGoT">Check score and rank</span><i class="hk-spin"></i><?php echo $ar; ?></button>
         <p class="hk-err" id="hcrErr" hidden></p>
-        <p class="hk-safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>Your name, photo and roll number are never stored.</p>
+        <p class="hk-safe"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>For RO, ARO and Computer Assistant · Roll number is never stored</p>
+        </div>
       </div>
-
     </div>
   </section>
 
@@ -163,7 +180,7 @@ get_header(); ?>
   $('hcrUrl').addEventListener('keydown', function (e) { if (e.key === 'Enter') $('hcrGo').click(); });
   $('hcrGo').onclick = function () {
     err('');
-    var body = { cat: $('hcrCat').value, post: $('hcrPost').value };
+    var body = { cat: $('hcrCat').value, post: 'X' };
     var u = $('hcrUrl').value.trim(); if (!u) return err('Please enter your response sheet link first.'); body.url = u;
     var btn = $('hcrGo'); btn.disabled = true; $('hcrGoT').textContent = 'Checking…';
     fetch(C.api, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': C.nonce }, body: JSON.stringify(body), credentials: 'same-origin' })
@@ -179,7 +196,7 @@ get_header(); ?>
     var m = el('div', 'hk-meta');
     if (d.shift) m.appendChild(el('span', '', 'Shift: ' + d.shift));
     m.appendChild(el('span', '', 'Questions: ' + d.questions)); m.appendChild(el('span', '', 'Attempted: ' + d.attempted));
-    if (d.cat) m.appendChild(el('span', '', d.cat)); if (d.post) m.appendChild(el('span', '', d.post));
+    if (d.cat) m.appendChild(el('span', '', d.cat));
     o.appendChild(m);
     if (!d.keyed) {
       var w = el('div', 'hk-wait'), ic = el('i');
@@ -199,7 +216,6 @@ get_header(); ?>
         rk.appendChild(kv('hk-rk', 'Shift rank', d.rank.shift.rank, 'out of ' + d.rank.shift.of));
         rk.appendChild(kv('hk-rk', 'Shift percentile', d.rank.shift.pct, 'within your shift'));
         rk.appendChild(kv('hk-rk', d.cat + ' rank', d.rank.cat.rank, 'out of ' + d.rank.cat.of));
-        if (d.rank.post) rk.appendChild(kv('hk-rk', d.post + ' rank', d.rank.post.rank, 'out of ' + d.rank.post.of));
         rk.appendChild(kv('hk-rk', 'Shift average', d.shift_avg, 'Highest: ' + d.shift_top));
         o.appendChild(rk);
       }
