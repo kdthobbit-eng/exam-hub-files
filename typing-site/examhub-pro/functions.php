@@ -28,13 +28,6 @@ require EH_DIR . '/inc/dash-mock.php';
 require EH_DIR . '/inc/tg-miniapp.php';
 require EH_DIR . '/inc/extra-admins.php';
 require EH_DIR . '/inc/survey.php';
-require EH_DIR . '/inc/ca-oneliner.php';
-require EH_DIR . '/inc/polity-pyq.php';
-require EH_DIR . '/inc/geography-pyq.php';
-require EH_DIR . '/inc/science-pyq.php';
-require EH_DIR . '/inc/history-pyq.php';
-require EH_DIR . '/inc/ecology-pyq.php';
-require EH_DIR . '/inc/economics-pyq.php';
 require EH_DIR . '/inc/hc-rank.php';
 
 /* ---------- setup ---------- */
@@ -393,3 +386,6 @@ function eh_video_3284($cls = '') {
         . '<p class="eh-3284-skip">🙏 Typing Skip ज़रूर करें</p></div>';
 }
 function eh_is_3284_exam($x) { $s = (string) ($x['slug'] ?? ''); return ($x['eval'] ?? '') === 'upsssc' && strpos($s, 'assistant') !== false; }
+
+/* 15-12-2026: hidden study pages (PYQ + CA one-liner) removed — clear their old rewrite rules once */
+add_action('init', function () { if (get_option('eh_rm_study_pages') !== '1') { flush_rewrite_rules(false); update_option('eh_rm_study_pages', '1', false); } }, 99);
