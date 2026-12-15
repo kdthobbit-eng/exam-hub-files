@@ -236,7 +236,7 @@
 },
 {
 "slug": "allahabad-high-court-ro-aro-english-typing-ahc",
-"name": "Allahabad High Court RO/ ARO English Typing (AHC)",
+"name": "HC RO/ARO English Typing - Allahabad High Court (AHC 2026)",
 "lang": "en",
 "unit": "words",
 "target": 500,
@@ -244,7 +244,8 @@
 "cat": "court",
 "retype": false,
 "rule": "court",
-"nohl": true
+"nohl": true,
+"rules": ["Allahabad High Court advertisement (1 June 2026): minimum typing speed 25 words per minute in English on computer"]
 },
 {
 "slug": "marathon-hindi-typing-skill-test",

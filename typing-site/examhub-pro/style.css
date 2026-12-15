@@ -1735,3 +1735,8 @@ body.eh-mockauth .eh-footer{display:none!important}
 .eh-drawer .eh-tg{display:grid!important;gap:10px;width:100%}
 .eh-drawer .eh-tg .btn{width:100%;justify-content:center}
 .eh-drawer .eh-tg,.eh-drawer .eh-tg .btn{box-sizing:border-box;max-width:100%;margin:0}
+/* featured exam card (HC RO/ARO typing): pinned first, own colour */
+.eh-card.exam.feat{background:linear-gradient(160deg,#f3f1ff 0%,#fff 55%);border:1.5px solid #6d5bd0;border-top:4px solid #4c2a9e;box-shadow:0 10px 26px -16px rgba(60,40,160,.55)}
+.eh-card.exam.feat h3{color:#24156b}
+.eh-card.exam.feat .eh-card-foot .go{color:#4c2a9e}
+.badge.feat{background:linear-gradient(120deg,#1d3a8a,#7a1f6e);color:#fff}

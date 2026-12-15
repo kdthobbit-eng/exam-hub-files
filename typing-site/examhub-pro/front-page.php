@@ -69,7 +69,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
       <a class="uh-btn" href="<?php echo esc_url(home_url('/mock-test/')); ?>"><?php echo eh_t('Live Mock Test', 'लाइव मॉक टेस्ट'); ?><?php echo $arrow; ?></a>
       <a class="uh-btn uh-btn-o" href="<?php echo esc_url(home_url('/live-typing/')); ?>"><?php echo eh_t('Live Typing', 'लाइव टाइपिंग'); ?><?php echo $arrow; ?></a>
       <a class="uh-btn uh-btn-o" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>">HC RO/ARO Rank Checker<?php echo $arrow; ?></a>
-      <a class="uh-btn uh-btn-o" href="<?php echo esc_url(home_url('/survey/')); ?>"><?php echo eh_t('Super TET Survey', 'सुपर टेट सर्वे'); ?><?php echo $arrow; ?></a>
+      <a class="uh-btn uh-btn-hc" href="<?php echo esc_url(home_url('/exam/allahabad-high-court-ro-aro-english-typing-ahc/')); ?>"><?php echo eh_t('HC RO/ARO Typing', 'HC RO/ARO टाइपिंग'); ?><?php echo $arrow; ?></a>
     </div>
     <ul class="uh-stats">
       <li><b data-count="100000" data-suffix="+">1,00,000+</b><span><?php echo eh_t('people took our typing test', 'लोगों ने टाइपिंग टेस्ट दिया'); ?></span></li>
@@ -233,7 +233,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
     </div>
 
     <div class="uh-chips" data-rv>
-      <?php foreach (['UPSSSC', 'SSC', 'High Court', 'UP Police', 'RRB NTPC', 'DSSSB', 'KVS', 'Bihar', 'Rajasthan', 'Delhi Police', 'AIIMS', 'MP'] as $k): ?>
+      <?php foreach (['HC RO/ARO', 'UPSSSC', 'SSC', 'High Court', 'UP Police', 'RRB NTPC', 'DSSSB', 'KVS', 'Bihar', 'Rajasthan', 'Delhi Police', 'AIIMS', 'MP'] as $k): ?>
         <a href="<?php echo esc_url(home_url('/exams/?q=' . rawurlencode($k))); ?>"><?php echo esc_html($k); ?></a>
       <?php endforeach; ?>
     </div>

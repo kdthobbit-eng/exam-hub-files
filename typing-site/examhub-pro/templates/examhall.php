@@ -1,5 +1,5 @@
 <?php
-$exams = eh_exams();
+$exams = eh_ja_first(eh_exams());
 $sel = sanitize_title($_GET['exam'] ?? ($_COOKIE['eh_hall_exam'] ?? ''));
 $ex = eh_exam($sel) ?: (eh_exam('upsssc-assistants-hindi-typing-test') ?: $exams[0]);
 $lang = $ex['lang'] === 'hi' ? 'hi' : 'en';

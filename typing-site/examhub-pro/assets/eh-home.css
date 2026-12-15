@@ -403,3 +403,7 @@ body.home{animation:uhfade .6s ease both}
 .uh-hero .uh-cta .uh-btn{justify-content:center;text-align:center}
 @media(max-width:560px){.uh-hero .uh-cta{gap:10px}.uh-hero .uh-cta .uh-btn{padding:13px 10px;font-size:15px;gap:8px}}
 
+/* HC RO/ARO typing: featured hero button */
+.uh-btn.uh-btn-hc{background:linear-gradient(120deg,#1d3a8a 0%,#4c2a9e 55%,#7a1f6e 100%);border-color:transparent;color:#fff;box-shadow:0 8px 22px -10px rgba(45,35,140,.7);position:relative}
+.uh-btn.uh-btn-hc::after{content:"2026";position:absolute;top:-9px;right:14px;background:#f4c542;color:#2a1a00;font:800 10.5px/1 var(--fb);letter-spacing:.4px;padding:4px 7px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.18)}
+.uh-btn.uh-btn-hc:hover{background:linear-gradient(120deg,#16306f 0%,#3d2083 55%,#63185a 100%);border-color:transparent;color:#fff}

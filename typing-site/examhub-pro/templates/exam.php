@@ -26,6 +26,7 @@ if ($up) {
     ];
     if (!empty($e['retype'])) $rules[] = 'Retyping exam: type the passage on screen as given';
 }
+if (!empty($e['rules']) && is_array($e['rules'])) foreach ($e['rules'] as $r) array_unshift($rules, esc_html($r));
 $tiles = [
     ['🎯', $wpm . ' WPM', 'Target'],
     ['⏱', $min . ':00', 'Minutes'],

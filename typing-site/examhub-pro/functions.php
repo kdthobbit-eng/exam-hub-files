@@ -241,10 +241,11 @@ function eh_target_label($e) { return number_format_i18n($e['target']) . ($e['un
 function eh_exam_card($e, $attempts = 0) {
     $url = home_url('/exam/' . $e['slug'] . '/');
     ob_start(); ?>
-    <a class="eh-card exam" href="<?php echo esc_url($url); ?>" data-name="<?php echo esc_attr(strtolower($e['name'])); ?>" data-cat="<?php echo esc_attr($e['cat']); ?>" data-lang="<?php echo esc_attr($e['lang']); ?>">
+    <a class="eh-card exam<?php echo eh_is_featured($e['slug']) ? ' feat' : ''; ?>" href="<?php echo esc_url($url); ?>" data-name="<?php echo esc_attr(strtolower($e['name'])); ?>" data-cat="<?php echo esc_attr($e['cat']); ?>" data-lang="<?php echo esc_attr($e['lang']); ?>">
       <div class="eh-card-top">
         <span class="badge lang-<?php echo esc_attr($e['lang']); ?>"><?php echo esc_html(eh_lang_label($e['lang'])); ?></span>
         <?php if (!empty($e['retype'])): ?><span class="badge retype">Retyping</span><?php endif; ?>
+        <?php if (eh_is_featured($e['slug'])): ?><span class="badge feat">★ Exam 2026</span><?php endif; ?>
       </div>
       <h3 title="<?php echo esc_attr($e['name']); ?>"><?php echo esc_html($e['name']); ?></h3>
       <div class="eh-card-meta">
@@ -266,10 +267,17 @@ function eh_logo() {
     return '<span class="eh-logo-mark"><img src="' . esc_url(EH_URI . '/assets/logo-mark.png') . '" alt="" width="64" height="64"></span><span class="eh-logo-txt"><span class="eh-logo-name">' . eh_last_em($name) . '</span>' . (eh_opt('brand_sub') ? '<small>' . esc_html(eh_opt('brand_sub')) . '</small>' : '') . '</span>';
 }
 /* UPSSSC Junior Assistant typing tests go first in every exam list */
+/* exams pinned at the very top of every exam list, with their own colour */
+function eh_featured_slugs() { return ['allahabad-high-court-ro-aro-english-typing-ahc']; }
+function eh_is_featured($slug) { return in_array($slug, eh_featured_slugs(), true); }
 function eh_ja_first($exams) {
-    $a = []; $b = [];
-    foreach ($exams as $e) { if (strpos($e['slug'], 'upsssc-assistants') === 0) $a[] = $e; else $b[] = $e; }
-    return array_merge($a, $b);
+    $f = []; $a = []; $b = [];
+    foreach ($exams as $e) {
+        if (eh_is_featured($e['slug'])) $f[] = $e;
+        elseif (strpos($e['slug'], 'upsssc-assistants') === 0) $a[] = $e;
+        else $b[] = $e;
+    }
+    return array_merge($f, $a, $b);
 }
 /* the parent brand, shown at the side of the home page header */
 function eh_xl() {

@@ -11,7 +11,7 @@
     <span class="muted"><b id="eh-count"><?php echo count($exams); ?></b> exams</span>
   </div>
   <div class="eh-quick">
-    <?php foreach (['AHC', 'AIIMS', 'BSF', 'Bombay', 'Delhi High Court', 'KVS', 'CPCT', 'NTPC', 'PHHC', 'RSSB', 'SCI', 'SSC CGL', 'SSC CHSL', 'UP Police', 'UPSSSC', 'DSSSB'] as $k) echo '<button type="button" data-q="' . esc_attr(strtolower($k)) . '">' . esc_html($k) . '</button>'; ?>
+    <?php foreach (['HC RO/ARO', 'AHC', 'AIIMS', 'BSF', 'Bombay', 'Delhi High Court', 'KVS', 'CPCT', 'NTPC', 'PHHC', 'RSSB', 'SCI', 'SSC CGL', 'SSC CHSL', 'UP Police', 'UPSSSC', 'DSSSB'] as $k) echo '<button type="button" data-q="' . esc_attr(strtolower($k)) . '">' . esc_html($k) . '</button>'; ?>
   </div>
   <div class="eh-grid"><?php foreach ($exams as $e) echo eh_exam_card($e, $att[$e['slug']] ?? 0); ?></div>
 </section>
