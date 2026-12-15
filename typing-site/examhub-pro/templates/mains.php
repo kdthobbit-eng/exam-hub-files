@@ -66,7 +66,7 @@ $tests = eh_mns_tests(); $mine = $uid ? eh_mns_user_rows($uid) : []; $access = e
   <?php foreach ($tests as $t): $done = array_filter($mine, function ($r) use ($t) { return $r['test'] === $t['id']; }); ?>
     <article class="mn-test">
       <div class="mn-test-top"><span class="mn-no"><?php echo esc_html(str_pad((string) ($t['no'] ?? ''), 2, '0', STR_PAD_LEFT)); ?></span><div><h3><?php echo esc_html($t['title']); ?></h3><p><?php echo esc_html($t['theme'] ?? ''); ?></p></div><?php if ($done): ?><span class="mn-tag">दिया: <?php echo count($done); ?></span><?php endif; ?></div>
-      <ul class="mn-secs"><?php foreach ($t['sections'] as $s) echo '<li><b>' . esc_html($s['k'] === 'C1' ? 'C(i)' : ($s['k'] === 'C2' ? 'C(ii)' : $s['k'])) . '</b> ' . esc_html(preg_replace('/^Section [A-D]( \((i|ii)\))? · /', '', $s['name'])) . ' <i>' . (float) $s['marks'] . '</i></li>'; ?><li class="ty"><b>T</b> Typing · <?php echo (int) ($t['typing']['words'] ?? 500); ?> words <i>20 मि.</i></li></ul>
+      <ul class="mn-secs"><?php foreach ($t['sections'] as $s) echo '<li><b>' . esc_html($s['k'] === 'C1' ? 'C(i)' : ($s['k'] === 'C2' ? 'C(ii)' : $s['k'])) . '</b> ' . esc_html(preg_replace('/^Section [A-D]( \((i|ii)\))? · /', '', $s['name'])) . ' <i>' . (float) $s['marks'] . '</i></li>'; ?><li class="ty"><b>T</b> Typing · <?php echo min(500, (int) ($t['typing']['words'] ?? 500)); ?> words <i>20 मि.</i></li></ul>
       <div class="mn-go">
         <?php foreach ($modes as $k => $m): ?>
         <?php if (!$uid): ?><a class="mn-gb mn-gb-<?php echo esc_attr($k); ?>" href="<?php echo esc_url(eh_login_page_url(eh_mns_url())); ?>"><?php echo esc_html($m[0]); ?></a>
