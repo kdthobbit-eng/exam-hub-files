@@ -349,7 +349,7 @@ function eh_mns_notify($r) {
 }
 function eh_mns_bot_view() {
     $c = eh_mns_counts(); $n = function ($k) use ($c) { return (int) ($c[$k] ?? 0); };
-    $txt = '✍️ <b>AHC Mains — कॉपियाँ</b>' . "\n\n📥 जाँच बाकी: <b>" . $n('pend') . '</b> (ड्राफ़्ट तैयार ' . $n('drafted') . ')'
+    $txt = '✍️ <b>AHC Mains — कॉपियाँ</b>' . (function_exists('eh_mns_pay_check_txt') ? "\n" . eh_mns_pay_check_txt() . (function_exists('eh_mns_pay_stats') ? ' · बैच में: ' . eh_mns_pay_stats()['students'] : '') : '') . "\n\n📥 जाँच बाकी: <b>" . $n('pend') . '</b> (ड्राफ़्ट तैयार ' . $n('drafted') . ')'
         . "\n📨 अभी बॉट पर नहीं भेजी: " . $n('unsent') . "\n✅ रिज़ल्ट जारी: " . $n('rel') . "\n🟢 अभी लिख रहे: " . $n('running') . "\n⌨️ टाइपिंग दी: " . $n('typed') . "\n👤 कुल विद्यार्थी: " . $n('ppl') . "\n🗓 आज जमा: " . $n('today')
         . "\n\nड्राफ़्ट अंक भेजने का तरीका:\n<code>#mains 12\nA 24 | टिप्पणी\nB 22 | …\nC1 20 | …\nC2 19 | …\nD 31 | …\nF | पूरी कॉपी पर राय</code>\nजारी करना: WP admin → UPSSSC Alert → AHC Mains, या ड्राफ़्ट के नीचे ✅ बटन।";
     $kb = [];

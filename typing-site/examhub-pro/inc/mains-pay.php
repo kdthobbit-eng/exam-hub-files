@@ -88,6 +88,23 @@ function eh_mns_pay_reconcile($uid) {
     return false;
 }
 
+/* health check for the bot: are keys saved, is the Key ID well formed, does Razorpay accept them. Never returns any part of the secret. */
+function eh_mns_pay_check() {
+    $kid = eh_rzp_kid(); $out = ['kid' => $kid !== '', 'sec' => eh_rzp_sec() !== '', 'form' => (bool) preg_match('/^rzp_(test|live)_[A-Za-z0-9]{8,}$/', $kid), 'mode' => eh_rzp_mode(), 'auth' => 'none'];
+    if (!eh_mns_pay_ready()) return $out;
+    $ck = 'eh_mns_pchk_' . md5($kid . '|' . eh_rzp_sec()); $c = get_transient($ck);
+    if (!is_string($c)) { [$code] = eh_rzp_api('GET', 'orders?count=1'); $c = $code === 200 ? 'ok' : ($code === 401 ? 'bad' : 'err' . $code); set_transient($ck, $c, 120); }
+    $out['auth'] = $c; return $out;
+}
+function eh_mns_pay_check_txt() {
+    $c = eh_mns_pay_check();
+    if (!$c['kid'] || !$c['sec']) return '💳 पेमेंट: <b>बंद</b> (' . (!$c['kid'] && !$c['sec'] ? 'keys नहीं डाली' : (!$c['kid'] ? 'Key ID नहीं डाली' : 'Key Secret नहीं डाला')) . ')';
+    $m = $c['mode'] === 'live' ? 'Live keys' : 'Test keys';
+    if ($c['auth'] === 'ok') return '💳 पेमेंट: <b>चालू ✅</b> · ' . $m . ' · Razorpay ने keys मान लीं · फ़ीस ₹' . eh_mns_fee();
+    if ($c['auth'] === 'bad') return '💳 पेमेंट: <b>keys गलत ❌</b> · ' . $m . ' · Razorpay ने Key ID/Secret नहीं माने' . ($c['form'] ? '' : ' (Key ID rzp_test_ या rzp_live_ से शुरू होनी चाहिए)');
+    return '💳 पेमेंट: ⚠️ Razorpay से जवाब नहीं आया (' . esc_html($c['auth']) . '), थोड़ी देर बाद Refresh करें';
+}
+
 /* ---------- REST ---------- */
 add_action('rest_api_init', function () {
     $in = function () { return is_user_logged_in(); };
