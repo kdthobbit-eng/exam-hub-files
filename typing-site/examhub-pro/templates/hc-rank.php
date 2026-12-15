@@ -117,6 +117,21 @@ get_header(); ?>
 .hk-saved button{border:1.5px solid var(--line);background:#fff;color:var(--br);border-radius:999px;padding:6px 14px;font:700 13.5px var(--fb);cursor:pointer}
 .hk-saved button:hover{border-color:var(--br)}
 
+/* rank breakdown: normalized and raw */
+.hk-rd{margin-top:22px}
+.hk-rdh{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:0 0 10px}
+.hk-rdh h3{margin:0;font:800 17px/1.25 var(--fd);color:var(--ink)}
+.hk-rdh span{font-size:13px;font-weight:600;color:var(--mute)}
+.hk-rdh span em{font-style:normal;font:800 15px var(--fd);color:var(--br)}
+.hk-rg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.hk-rc{position:relative;background:#fff;border:1px solid var(--line);border-left:4px solid var(--c,#6366f1);border-radius:12px;padding:11px 12px 12px;box-shadow:0 1px 2px rgba(40,25,10,.04)}
+.hk-rc small{display:block;font-size:12px;font-weight:700;letter-spacing:.02em;color:var(--mute);text-transform:uppercase}
+.hk-rc b{display:block;margin-top:4px;font:800 24px/1.1 var(--fd);color:var(--ink);letter-spacing:-.01em}
+.hk-rc b i{font-style:normal;font-size:13px;font-weight:700;color:var(--mute);letter-spacing:0;margin-left:4px}
+.hk-rc em{display:inline-block;margin-top:8px;font-style:normal;font-size:12px;font-weight:800;color:#13693a;background:#e3f5ea;border-radius:999px;padding:2px 9px}
+.hk-rc.c-all{--c:#e0483e}.hk-rc.c-shift{--c:#0ea5e9}.hk-rc.c-cat{--c:#f59e0b}.hk-rc.c-sc{--c:#6366f1}
+.hk-rnote{margin:10px 0 0;font-size:12.5px;color:var(--mute)}
+
 /* larger screens */
 @media (min-width:600px){
   .hk-w{padding:0 24px}
@@ -127,6 +142,7 @@ get_header(); ?>
   .hk-top{grid-template-columns:auto 1fr;justify-items:stretch;align-items:center;gap:26px}
   .hk-ring{width:176px;height:176px}.hk-ring b{font-size:48px}
   .hk-ranks{grid-template-columns:repeat(3,1fr)}
+  .hk-rg{grid-template-columns:repeat(4,1fr)}
   .hk-sr{grid-template-columns:minmax(140px,1.2fr) 2fr auto}.hk-bar{grid-column:auto;grid-row:auto}
 }
 @media (min-width:960px){
@@ -237,12 +253,29 @@ get_header(); ?>
       top.appendChild(ring); top.appendChild(k); o.appendChild(top);
       if (d.rank) {
         var rk = el('div', 'hk-ranks');
-        rk.appendChild(kv('hk-rk', 'Overall rank', d.rank.all.rank, 'out of ' + d.rank.all.of));
-        rk.appendChild(kv('hk-rk', 'Shift rank', d.rank.shift.rank, 'out of ' + d.rank.shift.of));
         rk.appendChild(kv('hk-rk', 'Shift percentile', d.rank.shift.pct, 'within your shift'));
-        rk.appendChild(kv('hk-rk', d.cat + ' rank', d.rank.cat.rank, 'out of ' + d.rank.cat.of));
         rk.appendChild(kv('hk-rk', 'Shift average', d.shift_avg, 'Highest: ' + d.shift_top));
+        if (d.detail) rk.appendChild(kv('hk-rk', 'Normalized score', d.detail.norm_score, 'raw ' + d.score));
         o.appendChild(rk);
+        if (d.detail) {
+          var fmt = function (n) { return Number(n).toLocaleString('en-IN'); };
+          var block = function (title, sub, set) {
+            var w = el('div', 'hk-rd'), h = el('div', 'hk-rdh'), g = el('div', 'hk-rg');
+            h.appendChild(el('h3', '', title));
+            if (sub) { var sp = el('span'); sp.appendChild(document.createTextNode(sub[0] + ' ')); sp.appendChild(el('em', '', String(sub[1]))); h.appendChild(sp); }
+            [['all', 'Overall', 'c-all'], ['shift', 'Shift', 'c-shift'], ['cat', d.cat + ' category', 'c-cat'], ['shiftcat', 'Shift + ' + d.cat, 'c-sc']].forEach(function (x) {
+              var r = set[x[0]]; if (!r) return;
+              var c = el('div', 'hk-rc ' + x[2]), b = el('b', '', fmt(r.rank));
+              b.appendChild(el('i', '', '/ ' + fmt(r.of)));
+              c.appendChild(el('small', '', x[1])); c.appendChild(b); c.appendChild(el('em', '', 'Top ' + r.top + '%'));
+              g.appendChild(c);
+            });
+            w.appendChild(h); w.appendChild(g); return w;
+          };
+          o.appendChild(block('Normalized rank details', ['Normalized score', d.detail.norm_score], d.detail.norm));
+          o.appendChild(block('Raw rank details', ['Raw score', d.score], d.detail.raw));
+          o.appendChild(el('p', 'hk-rnote', 'Normalized with the High Court Z-score method, taking the shift with the highest average as the base. Ranks are among candidates who checked here.'));
+        }
       }
       if (d.keyed < d.questions) o.appendChild(el('p', 'hk-sub2', 'Answer key available for ' + d.keyed + ' of ' + d.questions + ' questions. Your score is based on these.'));
       if (d.auto) o.appendChild(el('p', 'hk-sub2', 'Some answers are taken from the correct options shown in response sheets. Your score may change once the official key is added.'));

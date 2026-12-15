@@ -302,7 +302,7 @@ function eh_hcr_rescore_all() {
             $n++;
         }
     }
-    delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_rep2');
+    delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_rep2'); delete_transient('eh_hcr_det');
     return $n;
 }
 
@@ -341,7 +341,7 @@ add_action('init', function () {
     }
     update_option('eh_hcr_autokey', $ak, false);
     delete_option('eh_hcr_lastdiag');
-    delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_rep2');
+    delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_rep2'); delete_transient('eh_hcr_det');
     update_option('eh_hcr_clean_jca1', $gone ?: -1, false);
 });
 
@@ -367,7 +367,7 @@ add_action('init', function () {
         }
         update_option('eh_hcr_removed', $bk, false);
         update_option('eh_hcr_autokey', $ak, false);
-        delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_rep2'); delete_transient('eh_tgapp_hcr');
+        delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_rep2'); delete_transient('eh_hcr_det'); delete_transient('eh_tgapp_hcr');
     }
     update_option('eh_hcr_clean_date1', count($bad) ?: -1, false);
 }, 30);
@@ -484,7 +484,7 @@ function eh_hcr_submit(WP_REST_Request $req) {
     if ($id) $wpdb->update($t, $row, ['id' => $id]);
     else $wpdb->insert($t, $row + ['rh' => $rh, 'created' => $now]);
     if (!$id) $id = (int) $wpdb->insert_id;
-    delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_rep2');
+    delete_transient('eh_hcr_stats'); delete_transient('eh_hcr_rep2'); delete_transient('eh_hcr_det');
 
     $out = eh_hcr_build($resp, $shift, $cat, $post, $key, $cfg);
     $out['token'] = $id ? eh_hcr_token($id) : '';
@@ -525,7 +525,48 @@ function eh_hcr_build($resp, $shift, $cat, $post, $key = null, $cfg = null) {
         ];
         if ($post !== 'X') $out['rank']['post'] = eh_hcr_rank($s['score'], 'post = %s', [$post]);
         $sh = $wpdb->get_row($wpdb->prepare("SELECT ROUND(AVG(score), 2) avg, MAX(score) top FROM $t WHERE keyed > 0 AND shift = %s", $shift), ARRAY_A);
+        $out['detail'] = eh_hcr_detail($s['score'], $shift, $cat);
         $out['shift_avg'] = (float) ($sh['avg'] ?? 0); $out['shift_top'] = (float) ($sh['top'] ?? 0);
+    }
+    return $out;
+}
+
+/* rank breakdown for the result page: raw and normalized (HC Z-score, same base rule as the owner's view), overall / shift / category / shift+category. Counts only, no names. */
+function eh_hcr_detail($score, $shift, $cat) {
+    $d = get_transient('eh_hcr_det');
+    if (!is_array($d)) {
+        global $wpdb; $t = eh_hcr_table();
+        $rows = $wpdb->get_results("SELECT shift, cat, score FROM $t WHERE keyed > 0", ARRAY_A) ?: [];
+        $sh = []; foreach ($rows as $r) $sh[$r['shift']][] = (float) $r['score'];
+        $st = []; $mx = 0;
+        foreach ($sh as $k => $a) { $n = count($a); $m = array_sum($a) / $n; $v = 0; foreach ($a as $x) $v += ($x - $m) * ($x - $m); $st[$k] = [$n, $m, $n > 1 ? sqrt($v / $n) : 0]; $mx = max($mx, $n); }
+        $base = null; foreach ($st as $k => $x) if ($x[0] >= 0.7 * $mx && $x[2] > 0 && ($base === null || $x[1] > $st[$base][1])) $base = $k;
+        $list = [];
+        foreach ($rows as $r) $list[] = [$r['shift'], $r['cat'], (float) $r['score']];
+        $d = ['st' => $st, 'base' => $base, 'rows' => $list];
+        set_transient('eh_hcr_det', $d, 90);
+    }
+    $st = $d['st']; $base = $d['base'];
+    $nz = function ($sh, $v) use ($st, $base) {
+        if ($base === null || empty($st[$sh]) || $st[$sh][2] <= 0) return round($v, 2);
+        return round($st[$base][2] / $st[$sh][2] * ($v - $st[$sh][1]) + $st[$base][1], 2);
+    };
+    $me = ['raw' => round((float) $score, 2), 'norm' => $nz($shift, (float) $score)];
+    $grp = ['all' => function ($r) { return true; }, 'shift' => function ($r) use ($shift) { return $r[0] === $shift; },
+        'cat' => function ($r) use ($cat) { return $r[1] === $cat; }, 'shiftcat' => function ($r) use ($shift, $cat) { return $r[0] === $shift && $r[1] === $cat; }];
+    $out = ['norm_score' => $me['norm'], 'base' => (string) $base, 'raw' => [], 'norm' => []];
+    foreach (['raw', 'norm'] as $mode) {
+        foreach ($grp as $g => $f) {
+            $above = 0; $of = 0;
+            foreach ($d['rows'] as $r) {
+                if (!$f($r)) continue; $of++;
+                $v = $mode === 'raw' ? round($r[2], 2) : $nz($r[0], $r[2]);
+                if ($v > $me[$mode] + 0.001) $above++;
+            }
+            if ($of < 1) continue;
+            $rank = $above + 1;
+            $out[$mode][$g] = ['rank' => $rank, 'of' => $of, 'top' => round(min(100, $rank * 100 / $of), 1)];
+        }
     }
     return $out;
 }
