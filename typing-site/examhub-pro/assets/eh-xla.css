@@ -39,3 +39,7 @@
   .xla-set{grid-template-columns:1fr}
   .xla-links .mn-btn{flex:1 1 100%}
 }
+.xla-chk{margin:0 0 22px;background:linear-gradient(180deg,#fff7ef,#fff);border-color:#f3d6bf}
+.xla-res{margin:0;font-weight:600;color:var(--mute)}
+.xla-res.ok{color:var(--ok)}
+.xla-res.no{color:var(--no)}

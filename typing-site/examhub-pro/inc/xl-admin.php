@@ -45,6 +45,8 @@ add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style('eh-mns-fonts', 'https://fonts.googleapis.com/css2?family=Mukta:wght@400;500;600;700;800&family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&display=swap', [], null);
     wp_enqueue_style('eh-mns', EH_URI . '/assets/eh-mains.css', ['eh-style'], EH_VER);
     wp_enqueue_style('eh-xla', EH_URI . '/assets/eh-xla.css', ['eh-mns'], EH_VER);
+    wp_enqueue_script('eh-xla', EH_URI . '/assets/eh-xla.js', [], EH_VER, true);
+    wp_add_inline_script('eh-xla', 'window.EHX=' . wp_json_encode(['api' => esc_url_raw(rest_url('eh/v1/mns/')), 'nonce' => wp_create_nonce('wp_rest')]) . ';', 'before');
 }, 20);
 
 /* WordPress accounts that count as admin here */

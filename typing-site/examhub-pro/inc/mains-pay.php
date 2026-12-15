@@ -9,7 +9,7 @@
  * Records: table wp_eh_mns_pay. Owner sees payments and batch students in WP admin and in the Telegram mini app (✍️ Mains tab). */
 if (!defined('ABSPATH')) exit;
 
-define('EH_MNS_PAY_VER', '1');
+define('EH_MNS_PAY_VER', '2'); /* 2: kind column ('check' = admin's ₹1 check payment, joins nobody) */
 function eh_mns_pay_table() { global $wpdb; return $wpdb->prefix . 'eh_mns_pay'; }
 function eh_mns_fee() { $f = (int) get_option('eh_mns_fee', 699); return $f > 0 ? $f : 699; }
 function eh_rzp_kid() { return trim((string) get_option('eh_rzp_kid', '')); }
@@ -32,6 +32,7 @@ add_action('init', function () {
         status varchar(10) NOT NULL DEFAULT '',
         created int(10) unsigned NOT NULL DEFAULT 0,
         paid int(10) unsigned NOT NULL DEFAULT 0,
+        kind varchar(10) NOT NULL DEFAULT '',
         PRIMARY KEY  (id),
         UNIQUE KEY order_id (order_id),
         KEY uid (uid),
@@ -59,6 +60,7 @@ function eh_mns_grant($order_id, $pay_id) {
         $n = $wpdb->query($wpdb->prepare("UPDATE $t SET status = 'paid', pay_id = %s, paid = %d WHERE id = %d AND status <> 'paid'", substr((string) $pay_id, 0, 40), time(), (int) $row['id']));
         if (!$n) return true; /* another request got there first */
         $uid = (int) $row['uid'];
+        if (($row['kind'] ?? '') === 'check') { eh_mns_pay_notify($uid, (int) $row['amount'], $row['mode'], true); return true; }
         update_user_meta($uid, 'eh_mns_paid', 1);
         update_user_meta($uid, 'eh_mns_paid_at', time());
         update_user_meta($uid, 'eh_mns_paid_via', 'razorpay ' . $row['mode']);
@@ -66,9 +68,12 @@ function eh_mns_grant($order_id, $pay_id) {
     }
     return true;
 }
-function eh_mns_pay_notify($uid, $paise, $mode) {
+function eh_mns_pay_notify($uid, $paise, $mode, $check = false) {
     if (!function_exists('eh_tgb_api') || !function_exists('eh_mns_owner_ids')) return;
-    $u = get_userdata($uid); $s = eh_mns_pay_stats();
+    $u = get_userdata($uid);
+    if ($check) { foreach (eh_mns_owner_ids() as $oid) eh_tgb_api('sendMessage', ['chat_id' => $oid, 'text' => '✅ <b>₹' . number_format($paise / 100) . ' जाँच पेमेंट सफल</b> (' . ($mode === 'live' ? 'Live, असली पैसा' : 'Test') . ")
+" . esc_html($u ? $u->display_name : '-') . ' · Razorpay से पैसा आया और सर्वर ने पुष्टि कर दी। यह बैच में किसी को नहीं जोड़ता।', 'parse_mode' => 'HTML']); return; }
+    $s = eh_mns_pay_stats();
     $txt = '💰 <b>AHC Mains बैच — नया पेमेंट</b>' . ($mode === 'test' ? ' (टेस्ट)' : '') . "\n" . esc_html($u ? $u->display_name : '-') . ' · ₹' . number_format($paise / 100, $paise % 100 ? 2 : 0)
         . "\n\nबैच में कुल: <b>" . $s['students'] . '</b> · आज: ' . $s['today'] . ' · कुल कमाई: ₹' . number_format($s['live_sum'] / 100);
     foreach (eh_mns_owner_ids() as $oid) eh_tgb_api('sendMessage', ['chat_id' => $oid, 'text' => $txt, 'parse_mode' => 'HTML']);
@@ -78,7 +83,7 @@ function eh_mns_pay_reconcile($uid) {
     if (!$uid || eh_mns_paid($uid) || !eh_mns_pay_ready()) return false;
     $key = 'eh_mns_rec_' . $uid; if (get_transient($key)) return false; set_transient($key, 1, 90);
     global $wpdb; $t = eh_mns_pay_table();
-    $open = $wpdb->get_results($wpdb->prepare("SELECT order_id, mode FROM $t WHERE uid = %d AND status = 'created' AND created > %d ORDER BY id DESC LIMIT 3", $uid, time() - 3 * DAY_IN_SECONDS), ARRAY_A) ?: [];
+    $open = $wpdb->get_results($wpdb->prepare("SELECT order_id, mode FROM $t WHERE uid = %d AND status = 'created' AND kind = '' AND created > %d ORDER BY id DESC LIMIT 3", $uid, time() - 3 * DAY_IN_SECONDS), ARRAY_A) ?: [];
     foreach ($open as $o) {
         if ($o['mode'] !== eh_rzp_mode()) continue; /* keys changed between test and live */
         [$code, $j] = eh_rzp_api('GET', 'orders/' . rawurlencode($o['order_id']) . '/payments');
@@ -110,6 +115,7 @@ add_action('rest_api_init', function () {
     $in = function () { return is_user_logged_in(); };
     register_rest_route('eh/v1', '/mns/order', ['methods' => 'POST', 'permission_callback' => $in, 'callback' => 'eh_mns_pay_order']);
     register_rest_route('eh/v1', '/mns/paid', ['methods' => 'POST', 'permission_callback' => $in, 'callback' => 'eh_mns_pay_verify']);
+    register_rest_route('eh/v1', '/mns/check1', ['methods' => 'POST', 'permission_callback' => function () { return current_user_can('manage_options'); }, 'callback' => 'eh_mns_pay_check1']);
 });
 function eh_mns_pay_order(WP_REST_Request $q) {
     $uid = get_current_user_id();
@@ -118,7 +124,7 @@ function eh_mns_pay_order(WP_REST_Request $q) {
     if (eh_mns_paid($uid) || eh_mns_pay_reconcile($uid)) return ['ok' => true, 'paid' => true];
     global $wpdb; $t = eh_mns_pay_table(); $amt = eh_mns_fee() * 100; $mode = eh_rzp_mode();
     /* reuse this student's recent unpaid order for the same fee, so repeated taps don't make new orders */
-    $oid = (string) $wpdb->get_var($wpdb->prepare("SELECT order_id FROM $t WHERE uid = %d AND status = 'created' AND amount = %d AND mode = %s AND created > %d ORDER BY id DESC LIMIT 1", $uid, $amt, $mode, time() - 6 * HOUR_IN_SECONDS));
+    $oid = (string) $wpdb->get_var($wpdb->prepare("SELECT order_id FROM $t WHERE uid = %d AND status = 'created' AND kind = '' AND amount = %d AND mode = %s AND created > %d ORDER BY id DESC LIMIT 1", $uid, $amt, $mode, time() - 6 * HOUR_IN_SECONDS));
     if ($oid === '') {
         $u = wp_get_current_user();
         [$code, $j] = eh_rzp_api('POST', 'orders', ['amount' => $amt, 'currency' => 'INR', 'receipt' => 'mns-' . $uid . '-' . time(), 'payment_capture' => 1,
@@ -130,6 +136,16 @@ function eh_mns_pay_order(WP_REST_Request $q) {
     $u = wp_get_current_user();
     return ['ok' => true, 'key' => eh_rzp_kid(), 'order' => $oid, 'amount' => $amt, 'currency' => 'INR', 'name' => (string) eh_opt('brand'),
         'desc' => 'AHC Mains 2026 — टेस्ट सीरीज़ बैच', 'prefill' => ['name' => $u->display_name, 'email' => $u->user_email]];
+}
+/* admin's ₹1 check: same server order + signature check as a student's, a fresh 100-paise order each time, marked kind='check' so it joins nobody and stays out of earnings */
+function eh_mns_pay_check1(WP_REST_Request $q) {
+    if (!eh_mns_pay_ready()) return eh_mns_err('Razorpay keys नहीं डाली हैं।', 503);
+    global $wpdb; $t = eh_mns_pay_table(); $uid = get_current_user_id(); $u = wp_get_current_user();
+    [$code, $j] = eh_rzp_api('POST', 'orders', ['amount' => 100, 'currency' => 'INR', 'receipt' => 'chk-' . $uid . '-' . time(), 'payment_capture' => 1, 'notes' => ['kind' => 'admin ₹1 check', 'uid' => (string) $uid]]);
+    if ($code !== 200 || empty($j['id'])) return eh_mns_err('Razorpay ने ऑर्डर नहीं बनाया (कोड ' . (int) $code . ')।', 502);
+    $wpdb->insert($t, ['uid' => $uid, 'order_id' => substr((string) $j['id'], 0, 40), 'amount' => 100, 'mode' => eh_rzp_mode(), 'status' => 'created', 'created' => time(), 'kind' => 'check']);
+    return ['ok' => true, 'key' => eh_rzp_kid(), 'order' => (string) $j['id'], 'amount' => 100, 'currency' => 'INR', 'name' => (string) eh_opt('brand'),
+        'desc' => '₹1 जाँच पेमेंट (एडमिन)', 'prefill' => ['name' => $u->display_name, 'email' => $u->user_email], 'mode' => eh_rzp_mode()];
 }
 function eh_mns_pay_verify(WP_REST_Request $q) {
     $uid = get_current_user_id(); if (!eh_mns_pay_ready()) return eh_mns_err('ऑनलाइन पेमेंट अभी चालू नहीं है।', 503);
@@ -145,11 +161,11 @@ function eh_mns_pay_verify(WP_REST_Request $q) {
 /* ---------- numbers (WP admin + mini app) ---------- */
 function eh_mns_pay_stats() {
     global $wpdb; $t = eh_mns_pay_table(); $mid = (new DateTime('today', wp_timezone()))->getTimestamp();
-    $s = ['students' => (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key = 'eh_mns_paid' AND meta_value = '1'"), 'today' => 0, 'live_n' => 0, 'live_sum' => 0, 'test_n' => 0, 'open' => 0];
+    $s = ['students' => (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key = 'eh_mns_paid' AND meta_value = '1'"), 'today' => 0, 'live_n' => 0, 'live_sum' => 0, 'test_n' => 0, 'open' => 0, 'check_n' => 0];
     if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) !== $t) return $s;
-    $r = $wpdb->get_row($wpdb->prepare("SELECT SUM(status='paid' AND mode='live') ln, SUM(CASE WHEN status='paid' AND mode='live' THEN amount ELSE 0 END) ls, SUM(status='paid' AND mode='test') tn,
-        SUM(status='paid' AND paid >= %d) td, SUM(status='created') op FROM $t", $mid), ARRAY_A) ?: [];
-    return ['students' => $s['students'], 'today' => (int) ($r['td'] ?? 0), 'live_n' => (int) ($r['ln'] ?? 0), 'live_sum' => (int) ($r['ls'] ?? 0), 'test_n' => (int) ($r['tn'] ?? 0), 'open' => (int) ($r['op'] ?? 0)];
+    $r = $wpdb->get_row($wpdb->prepare("SELECT SUM(status='paid' AND mode='live' AND kind='') ln, SUM(CASE WHEN status='paid' AND mode='live' AND kind='' THEN amount ELSE 0 END) ls, SUM(status='paid' AND mode='test' AND kind='') tn,
+        SUM(status='paid' AND kind='' AND paid >= %d) td, SUM(status='created' AND kind='') op, SUM(status='paid' AND kind='check') ck FROM $t", $mid), ARRAY_A) ?: [];
+    return ['students' => $s['students'], 'today' => (int) ($r['td'] ?? 0), 'live_n' => (int) ($r['ln'] ?? 0), 'live_sum' => (int) ($r['ls'] ?? 0), 'test_n' => (int) ($r['tn'] ?? 0), 'open' => (int) ($r['op'] ?? 0), 'check_n' => (int) ($r['ck'] ?? 0)];
 }
 /* batch students: everyone with eh_mns_paid, whether they paid online or the owner added them by email */
 function eh_mns_batch_students($limit = 500) {
@@ -158,7 +174,7 @@ function eh_mns_batch_students($limit = 500) {
     $out = [];
     foreach ($ids as $id) {
         $u = get_userdata((int) $id); if (!$u) continue;
-        $p = $wpdb->get_row($wpdb->prepare("SELECT amount, mode, paid FROM $t WHERE uid = %d AND status = 'paid' ORDER BY id DESC LIMIT 1", (int) $id), ARRAY_A);
+        $p = $wpdb->get_row($wpdb->prepare("SELECT amount, mode, paid FROM $t WHERE uid = %d AND status = 'paid' AND kind = '' ORDER BY id DESC LIMIT 1", (int) $id), ARRAY_A);
         $out[] = ['uid' => (int) $id, 'name' => $u->display_name, 'email' => $u->user_email, 'at' => (int) ($p['paid'] ?? get_user_meta((int) $id, 'eh_mns_paid_at', true)),
             'amount' => $p ? (int) $p['amount'] : 0, 'how' => $p ? ($p['mode'] === 'test' ? 'टेस्ट पेमेंट' : 'ऑनलाइन') : 'एडमिन ने जोड़ा'];
     }
@@ -172,6 +188,7 @@ function eh_mns_pay_rows($limit = 100) {
     return $rows;
 }
 function eh_mns_pay_status_label($s) { return ['paid' => 'सफल', 'created' => 'अधूरा'][$s] ?? $s; }
+function eh_mns_pay_kind_label($r) { return ($r['kind'] ?? '') === 'check' ? '₹1 जाँच' : ''; }
 
 /* ---------- WP admin ---------- */
 add_action('admin_post_eh_mns_pay_settings', function () {

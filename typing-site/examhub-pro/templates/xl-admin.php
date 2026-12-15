@@ -45,6 +45,15 @@ get_header(); ?>
     </form>
   </div>
 
+  <?php if ($ready): ?>
+  <div class="xla-card xla-chk">
+    <h3>₹1 से पेमेंट जाँचें</h3>
+    <p class="xla-muted"><?php echo $live ? 'Live keys लगी हैं: ₹1 सच में कटेगा और Razorpay में आपके खाते में आएगा।' : 'Test keys लगी हैं: असली पैसा नहीं कटेगा, Razorpay की टेस्ट वाली UPI या कार्ड से भरें।'; ?> यह पेमेंट किसी को बैच में नहीं जोड़ता और कमाई में नहीं गिना जाता, नीचे पेमेंट सूची में "₹1 जाँच" लिखा आएगा।</p>
+    <button type="button" class="mn-btn" id="xla-pay1">₹1 का पेमेंट करें</button>
+    <p class="xla-res" id="xla-res" hidden></p>
+  </div>
+  <?php endif; ?>
+
   <nav class="xla-tabs"><?php foreach (['pay' => 'पेमेंट', 'students' => 'विद्यार्थी', 'copies' => 'कॉपियाँ', 'admins' => 'एडमिन'] as $k => $l) echo '<a class="' . ($k === $tab ? 'on' : '') . '" href="' . esc_url(eh_xla_url($k)) . '">' . esc_html($l) . '</a>'; ?></nav>
 
   <div class="xla-list">
@@ -53,7 +62,7 @@ get_header(); ?>
     if (!$rows) echo '<p class="xla-empty">अभी कोई पेमेंट नहीं।</p>';
     foreach ($rows as $r): ?>
     <div class="xla-row"><div><b><?php echo esc_html($r['name']); ?></b><small><?php echo esc_html($r['email']); ?></small></div>
-      <div class="xla-r"><b><?php echo esc_html($rs($r['amount'])); ?></b><small><span class="xla-tag <?php echo $r['status'] === 'paid' ? 'ok' : ''; ?>"><?php echo esc_html(eh_mns_pay_status_label($r['status'])); ?></span> <?php echo $r['mode'] === 'live' ? 'Live' : 'Test'; ?> · <?php echo esc_html($dt($r['paid'] ?: $r['created'])); ?></small></div></div>
+      <div class="xla-r"><b><?php echo esc_html($rs($r['amount'])); ?></b><small><?php if (eh_mns_pay_kind_label($r)) echo '<span class="xla-tag">' . esc_html(eh_mns_pay_kind_label($r)) . '</span> '; ?><span class="xla-tag <?php echo $r['status'] === 'paid' ? 'ok' : ''; ?>"><?php echo esc_html(eh_mns_pay_status_label($r['status'])); ?></span> <?php echo $r['mode'] === 'live' ? 'Live' : 'Test'; ?> · <?php echo esc_html($dt($r['paid'] ?: $r['created'])); ?></small></div></div>
   <?php endforeach;
   elseif ($tab === 'students'):
     $st = eh_mns_batch_students(300);
