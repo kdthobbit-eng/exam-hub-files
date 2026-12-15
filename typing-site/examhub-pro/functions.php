@@ -29,6 +29,7 @@ require EH_DIR . '/inc/tg-miniapp.php';
 require EH_DIR . '/inc/extra-admins.php';
 require EH_DIR . '/inc/survey.php';
 require EH_DIR . '/inc/hc-rank.php';
+require EH_DIR . '/inc/mains.php';
 
 /* ---------- setup ---------- */
 add_action('after_setup_theme', function () {
@@ -304,6 +305,7 @@ function eh_menu_icon($path) {
         '/demo-typing/' => '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/>',
         '/exam-based-result/' => '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
         '/blog/' => '<path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-3.5 12V16h7v-1.5A6.5 6.5 0 0 0 12 2.5z"/>',
+        '/ahc-mains/' => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
     ];
     if ($path === '/mock-test/') return '<span class="eh-mi eh-mi-live" aria-hidden="true"><i></i></span>';
     return '<span class="eh-mi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . ($d[$path] ?? '<circle cx="12" cy="12" r="3"/>') . '</svg></span>';

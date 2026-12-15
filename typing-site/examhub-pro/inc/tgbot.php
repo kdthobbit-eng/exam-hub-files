@@ -181,6 +181,7 @@ function eh_tgb_menu_kb($role) {
     ]);
     if ($role) $kb[] = [['text' => '📝 पैसेज जोड़ें', 'callback_data' => 'pa'], ['text' => '📋 मेरे पैसेज', 'callback_data' => 'pl']];
     if ($role === 'owner') $kb[] = [['text' => '➕ Add admin', 'callback_data' => 'add'], ['text' => '🔄 Update theme', 'callback_data' => 'upd']];
+    if ($role === 'owner' && function_exists('eh_mns_bot_view')) $kb[] = [['text' => '✍️ AHC Mains — कॉपियाँ', 'callback_data' => 'mns']];
     if ($role === 'owner' && function_exists('eh_stm_bot_view') && eh_stet_on()) $kb[] = [['text' => '📝 Super TET Mock (चालू / बंद)', 'callback_data' => 'mock']];
     if ($role && function_exists('eh_stm_rounds') && eh_stet_on()) $kb[] = [['text' => '📘 Super TET Full Length Mock', 'callback_data' => 'flm']];
     if ($role && function_exists('eh_hcr_bot_text')) $kb[] = [['text' => '⚖️ HC RO/ARO — सबके अंक', 'callback_data' => 'hcr']];
@@ -356,6 +357,7 @@ function eh_tgb_hook(WP_REST_Request $req) {
                 $text = (strpos($r, 'OK') === 0 ? '✅ <b>Theme update हो गई</b>' . "\nVersion: <code>" . esc_html(substr($r, 3)) . '</code>' : '❌ <b>Update नहीं हुआ</b>' . "\n" . esc_html($r));
                 $kb = eh_tgb_back_kb('upd');
             }
+        } elseif (($data === 'mns' || strpos($data, 'mns:') === 0) && $role === 'owner' && function_exists('eh_mns_bot_cb')) { [$text, $kb, $note] = eh_mns_bot_cb($data, $chat, $id);
         } elseif ($data === 'mock' && $role === 'owner' && function_exists('eh_stm_bot_view')) { [$text, $kb] = eh_stm_bot_view();
         } elseif ($data === 'stm:close' && $role === 'owner' && function_exists('eh_stm_bot_view')) { [$text, $kb] = eh_stm_bot_view(true);
         } elseif ($data === 'stm:close:go' && $role === 'owner' && function_exists('eh_stm_close')) { eh_stm_close(eh_stm_round()['id']); $note = 'मॉक बंद कर दिया गया'; [$text, $kb] = eh_stm_bot_view();
@@ -394,6 +396,7 @@ function eh_tgb_hook(WP_REST_Request $req) {
     }
     $role = eh_tgb_role($id);
     if (!$role) { $send('⛔ आपको इस बॉट की अनुमति नहीं है।' . "\nआपकी Telegram ID: <code>" . esc_html($id) . '</code>'); return ['ok' => true]; }
+    if ($role === 'owner' && function_exists('eh_mns_bot_draft') && stripos($txt, '#mains') === 0) { [$mt, $mk] = eh_mns_bot_draft($txt); $send($mt, $mk); return ['ok' => true]; }
     $pst = $role && strpos($txt, '/') !== 0 ? eh_tgb_pstate($id) : null;
     if ($pst && time() - (int) ($pst['t'] ?? 0) < 3600 && in_array($pst['s'] ?? '', ['title', 'text'], true)) {
         $cx = ['inline_keyboard' => [[['text' => '❌ रद्द', 'callback_data' => 'pa:x']]]];

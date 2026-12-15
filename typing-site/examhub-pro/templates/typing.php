@@ -20,10 +20,15 @@ if (in_array($eh_full, [1, 2], true) && $slug === ($eh_full === 1 ? 'upsssc-assi
         if ($eh_full === 2) $eh_cfg['layout'] = $fkb;
     }
 }
+/* AHC Mains (?mains=<attempt>): that test's own passage, time locked; the result is linked back to the Mains attempt */
+if (!empty($_GET['mains']) && function_exists('eh_mns_typing_cfg')) {
+    $eh_mcfg = eh_mns_typing_cfg((int) $_GET['mains'], $slug);
+    if ($eh_mcfg) { $eh_cfg = $eh_mcfg; $eh_exam['name'] = 'AHC Mains · ' . $eh_mcfg['mainsTitle'] . ' · Stage-III Typing Test'; }
+}
 ?>
 <section class="eh-page-head slim"><div class="wrap">
   <h1><?php echo esc_html($eh_exam['name']); ?><?php echo ($slug === 'demo' || stripos($eh_exam['name'], 'test') !== false) ? '' : ' — Typing Test'; ?></h1>
   <?php if ($slug === 'demo'): ?><p class="eh-switch"><a class="<?php echo $eh_exam['lang'] === 'en' ? 'on' : ''; ?>" href="<?php echo esc_url(home_url('/demo-typing/')); ?>">English</a><a class="<?php echo $eh_exam['lang'] === 'hi' ? 'on' : ''; ?>" href="<?php echo esc_url(home_url('/demo-typing/?lang=hi')); ?>">Hindi</a></p><?php endif; ?>
 </div></section>
-<section class="wrap eh-section"><?php include __DIR__ . '/_test-ui.php'; ?></section>
+<section class="wrap eh-section"><?php include __DIR__ . '/_test-ui.php'; if (!empty($eh_cfg['mains'])) wp_add_inline_script('eh-typing', eh_mns_typing_js(), 'after'); ?></section>
 <?php get_footer();

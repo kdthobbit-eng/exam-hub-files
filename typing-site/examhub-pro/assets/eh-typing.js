@@ -483,7 +483,7 @@
       .then(function (j) {
         var s = $('#eh-res-saved'); if (s) s.textContent = j && j.ok ? (j.rank ? 'Result saved · your rank today #' + j.rank : 'Result saved') : '';
         if (j && j.url) { var l = $('#eh-res-link'); l.href = j.url; l.hidden = false; }
-        document.dispatchEvent(new Event('eh:saved'));
+        document.dispatchEvent(new CustomEvent('eh:saved', { detail: j || {} }));
       })
       .catch(function () {});
   }

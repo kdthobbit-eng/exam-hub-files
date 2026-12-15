@@ -70,6 +70,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
       <a class="uh-btn uh-btn-o" href="<?php echo esc_url(home_url('/live-typing/')); ?>"><?php echo eh_t('Live Typing', 'लाइव टाइपिंग'); ?><?php echo $arrow; ?></a>
       <a class="uh-btn uh-btn-o" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>">HC RO/ARO Rank Checker<?php echo $arrow; ?></a>
       <a class="uh-btn uh-btn-hc" href="<?php echo esc_url(home_url('/exam/allahabad-high-court-ro-aro-english-typing-ahc/')); ?>"><?php echo eh_t('HC RO/ARO Typing', 'HC RO/ARO टाइपिंग'); ?><?php echo $arrow; ?></a>
+      <?php if (function_exists('eh_mns_url')): ?><a class="uh-btn uh-btn-mns" href="<?php echo esc_url(eh_mns_url()); ?>"><?php echo eh_t('AHC Mains · Copy + Typing', 'AHC Mains · कॉपी + टाइपिंग'); ?><?php echo $arrow; ?></a><?php endif; ?>
     </div>
     <ul class="uh-stats">
       <li><b data-count="100000" data-suffix="+">1,00,000+</b><span><?php echo eh_t('people took our typing test', 'लोगों ने टाइपिंग टेस्ट दिया'); ?></span></li>
@@ -112,6 +113,25 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
     </a>
   </div>
 </div></section>
+
+<?php if (function_exists('eh_mns_url')): ?>
+<section class="uh-mn"><div class="wrap">
+  <a class="uh-mn-in" href="<?php echo esc_url(eh_mns_url()); ?>">
+    <span class="uh-mn-txt">
+      <span class="uh-mn-kick"><i></i>New · AHC RO/ARO Mains</span>
+      <span class="uh-mn-h">Mains टेस्ट सीरीज़: <em>कॉपी जाँच</em> + टाइपिंग</span>
+      <span class="uh-mn-p">लिखिए, कॉपी अपलोड कीजिए, हर खण्ड के अंक, टिप्पणी, रैंक और मॉडल उत्तर पाइए। चाहें तो असली परीक्षा की तरह लिखित और टाइपिंग एक साथ।</span>
+      <span class="uh-mn-modes"><span><b>1</b>कॉपी मोड</span><span><b>2</b>टाइपिंग मोड</span><span><b>3</b>एग्जाम मोड</span></span>
+    </span>
+    <span class="uh-mn-side">
+      <span class="uh-mn-row"><small>Stage-II लिखित</small><b>150</b><em>2 घंटे</em></span>
+      <span class="uh-mn-row gap"><small>गैप</small><b>20</b><em>मिनट</em></span>
+      <span class="uh-mn-row ty"><small>Stage-III टाइपिंग</small><b>500</b><em>शब्द · 20 मि.</em></span>
+      <span class="uh-mn-go">Mains टेस्ट दें<?php echo $arrow; ?></span>
+    </span>
+  </a>
+</div></section>
+<?php endif; ?>
 
 <?php if (function_exists('eh_mock_cards')): ?>
 <section class="mx mx-home"><div class="mx-wrap">
