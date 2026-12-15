@@ -31,3 +31,13 @@
     }).catch(function (e) { say(e.message, false); b.disabled = false; });
   });
 })();
+
+/* copy checking: live total, confirm before release */
+(function () {
+  var f = document.getElementById('xlc-form'); if (!f) return;
+  var out = document.getElementById('xlc-sum'), ms = f.querySelectorAll('[data-xlc-m]');
+  function sum() { var t = 0; Array.prototype.forEach.call(ms, function (i) { var v = parseFloat(i.value); if (!isNaN(v)) t += Math.max(0, Math.min(parseFloat(i.max) || v, v)); }); out.textContent = Math.round(t * 2) / 2; }
+  Array.prototype.forEach.call(ms, function (i) { i.addEventListener('input', sum); }); sum();
+  var rel = f.querySelector('[data-xlc-rel]');
+  if (rel) rel.addEventListener('click', function (e) { if (!confirm('अंक जारी करें? विद्यार्थी को अंक और टिप्पणी दिखने लगेंगी।')) e.preventDefault(); });
+})();

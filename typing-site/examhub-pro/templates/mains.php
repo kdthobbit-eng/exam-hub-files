@@ -12,7 +12,7 @@ if ($view === 'a') {
     $T = $R ? eh_mns_test($R['test']) : null;
 }
 if ($uid && $view !== 'a' && function_exists('eh_mns_pay_reconcile')) eh_mns_pay_reconcile($uid); /* paid but the browser closed before it reported back */
-$cfg = ['api' => esc_url_raw(rest_url('eh/v1/mns/')), 'nonce' => wp_create_nonce('wp_rest'), 'login' => eh_login_page_url(eh_mns_url()), 'in' => (bool) $uid, 'now' => time(), 'chunk' => EH_MNS_CHUNK];
+$cfg = ['api' => esc_url_raw(rest_url('eh/v1/mns/')), 'nonce' => wp_create_nonce('wp_rest'), 'login' => eh_login_page_url(eh_mns_url()), 'in' => (bool) $uid, 'now' => time(), 'chunk' => EH_MNS_CHUNK, 'fileMax' => EH_MNS_FILE_MAX, 'totalMax' => EH_MNS_TOTAL_MAX, 'filesMax' => EH_MNS_FILES_MAX];
 if ($R && $T) {
     $tm = eh_mns_times($R);
     $cfg['a'] = ['id' => (int) $R['id'], 'status' => $R['status'], 'mode' => $R['mode'], 'started' => (int) $R['started'], 'writeEnd' => $tm['write_end'], 'uploadEnd' => $tm['upload_end'],
@@ -157,7 +157,8 @@ $sec_label = function ($k) { return $k === 'C1' ? 'C(i)' : ($k === 'C2' ? 'C(ii)
         <label class="mn-pk"><input type="file" id="mn-cam" accept="image/*" capture="environment" multiple hidden><?php echo $mi('<path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>'); ?>फ़ोटो खींचें</label>
         <label class="mn-pk"><input type="file" id="mn-file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple hidden><?php echo $mi('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v5h16v-5"/>'); ?>PDF / गैलरी</label>
       </div>
-      <p class="mn-small">PDF या JPG/PNG · एक फ़ाइल 25 MB तक · पन्नों के क्रम में चुनें</p>
+      <ul class="mn-uphelp"><li><b>फ़ोटो खींचें</b>: फ़ोन का कैमरा खुलेगा। हर पन्ने के लिए दोबारा दबाएँ।</li><li><b>PDF / गैलरी</b>: पहले से खींची फ़ोटो या स्कैन की हुई PDF, एक साथ कई चुन सकते हैं।</li><li>एक फ़ाइल <?php echo (int) (EH_MNS_FILE_MAX / 1048576); ?> MB तक, पूरी कॉपी <?php echo (int) (EH_MNS_TOTAL_MAX / 1048576); ?> MB और <?php echo (int) EH_MNS_FILES_MAX; ?> फ़ाइल तक। फ़ोटो अपने आप छोटी होकर जाती हैं।</li><li>पन्ने क्रम से लगाएँ, ↑ से ऊपर-नीचे कर सकते हैं।</li></ul>
+      <p class="mn-small" id="mn-used" hidden></p>
       <ul class="mn-files" id="mn-files"></ul>
       <p class="mn-err" id="mn-uerr" hidden></p>
       <button type="button" class="mn-btn mn-sub" id="mn-submit" disabled>कॉपी जमा करें<?php echo $ar; ?></button>

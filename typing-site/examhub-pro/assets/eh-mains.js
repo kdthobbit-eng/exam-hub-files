@@ -74,12 +74,14 @@
     var err = function (m) { uerr.textContent = m || ''; uerr.hidden = !m; };
     var render = function () {
       var h = files.map(function (f) {
-        return '<li><span class="fi">' + (f.img ? '<img src="' + esc(f.url) + '" alt="">' : 'PDF') + '</span><span class="fn"><b>' + esc(f.name) + '</b><small>' + size(f.size) + ' · अपलोड हो गई</small></span><button type="button" class="rm" data-rm="' + f.i + '" aria-label="हटाएँ">✕</button></li>';
+        return '<li><span class="fi">' + (f.img ? '<img src="' + esc(f.url) + '" alt="">' : 'PDF') + '</span><span class="fn"><b>' + esc(f.name) + '</b><small>' + size(f.size) + ' · अपलोड हो गई</small></span>' + (f.i > 0 ? '<button type="button" class="rm up" data-up="' + f.i + '" aria-label="ऊपर करें" title="ऊपर करें">↑</button>' : '') + '<button type="button" class="rm" data-rm="' + f.i + '" aria-label="हटाएँ">✕</button></li>';
       }).join('');
       h += queue.map(function (q) {
         return '<li class="' + (q.bad ? 'bad' : '') + '"><span class="fi">' + (q.kind === 'pdf' ? 'PDF' : 'IMG') + '</span><span class="fn"><b>' + esc(q.name) + '</b><small>' + (q.bad ? esc(q.bad) : q.state) + '</small><span class="pg"><i style="width:' + q.pct + '%"></i></span></span></li>';
       }).join('');
       list.innerHTML = h;
+      var used = $('#mn-used'), tot = files.reduce(function (s, f) { return s + (f.size || 0); }, 0);
+      if (used) { used.hidden = !files.length; used.textContent = 'पन्ने: ' + files.length + ' / ' + (M.filesMax || 40) + ' · कुल ' + size(tot) + ' / ' + Math.round((M.totalMax || 83886080) / 1048576) + ' MB'; }
       var waiting = queue.some(function (q) { return !q.bad; });
       sub.disabled = !files.length || waiting;
       sub.firstChild.nodeValue = waiting ? 'अपलोड चल रहा है…' : (files.length ? 'कॉपी जमा करें (' + files.length + ' फ़ाइल)' : 'कॉपी जमा करें');
@@ -87,6 +89,8 @@
     if (sub.firstChild.nodeType !== 3) sub.insertBefore(document.createTextNode(''), sub.firstChild);
     render();
     list.addEventListener('click', function (e) {
+      var u = e.target.closest('[data-up]');
+      if (u && !busy) { u.disabled = true; post('move', { a: A.id, i: +u.getAttribute('data-up') }).then(function (j) { if (j.ok) { files = j.files; err(''); } else err(j.msg); render(); }); return; }
       var b = e.target.closest('[data-rm]'); if (!b || busy) return;
       if (!confirm('यह फ़ाइल हटा दें?')) return;
       b.disabled = true;
@@ -115,7 +119,10 @@
       return shrink(q.file).then(function (blob) {
         var CH = M.chunk || 1048576, n = Math.max(1, Math.ceil(blob.size / CH)), k = key(), name = q.name.replace(/\.(heic|heif|png|webp)$/i, '.jpg');
         if (blob !== q.file && !/\.jpe?g$/i.test(name)) name += '.jpg';
-        if (blob.size > 25 * 1048576) return Promise.reject('फ़ाइल 25 MB से बड़ी है।');
+        var FM = M.fileMax || 26214400, TM = M.totalMax || 83886080, NM = M.filesMax || 40;
+        if (files.length >= NM) return Promise.reject('एक कॉपी में ' + NM + ' से ज़्यादा फ़ाइल नहीं।');
+        if (files.reduce(function (s, f) { return s + (f.size || 0); }, 0) + blob.size > TM) return Promise.reject('पूरी कॉपी ' + Math.round(TM / 1048576) + ' MB से ज़्यादा हो जाएगी।');
+        if (blob.size > FM) return Promise.reject('फ़ाइल 25 MB से बड़ी है।');
         q.state = 'अपलोड हो रही है…';
         var part = function (c, tries) {
           var url = M.api + 'upload?' + ['a=' + A.id, 'k=' + k, 'c=' + c, 'n=' + n, 'name=' + encodeURIComponent(name)].join('&');
@@ -143,7 +150,7 @@
         var pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name), img = /^image\//.test(f.type);
         var q = { file: f, name: f.name || 'page.jpg', kind: pdf ? 'pdf' : 'img', pct: 0, state: 'कतार में' };
         if (!pdf && !img) q.bad = 'सिर्फ़ PDF या फ़ोटो चलेंगी।';
-        else if (pdf && f.size > 25 * 1048576) q.bad = 'PDF 25 MB से बड़ी है।';
+        else if (pdf && f.size > (M.fileMax || 26214400)) q.bad = 'PDF 25 MB से बड़ी है।';
         else if (/hei[cf]$/i.test(f.type + f.name)) q.state = 'फ़ोटो तैयार हो रही है…';
         queue.push(q);
       });

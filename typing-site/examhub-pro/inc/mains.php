@@ -199,7 +199,7 @@ function eh_mns_file_url($r, $i, $dl = false) { return add_query_arg(['action' =
 /* ---------- REST ---------- */
 add_action('rest_api_init', function () {
     $in = function () { return is_user_logged_in(); };
-    foreach (['start' => 'eh_mns_start', 'upload' => 'eh_mns_upload', 'remove' => 'eh_mns_remove', 'submit' => 'eh_mns_submit', 'typing' => 'eh_mns_typing'] as $k => $cb)
+    foreach (['start' => 'eh_mns_start', 'upload' => 'eh_mns_upload', 'remove' => 'eh_mns_remove', 'move' => 'eh_mns_move', 'submit' => 'eh_mns_submit', 'typing' => 'eh_mns_typing'] as $k => $cb)
         register_rest_route('eh/v1', '/mns/' . $k, ['methods' => 'POST', 'permission_callback' => $in, 'callback' => $cb]);
 });
 function eh_mns_err($msg, $code = 400) { return new WP_REST_Response(['ok' => false, 'msg' => $msg], $code); }
@@ -260,6 +260,15 @@ function eh_mns_remove(WP_REST_Request $q) {
     $r = eh_mns_own((int) $q['a']); if (!$r || $r['status'] !== 'writing') return eh_mns_err('अब बदलाव नहीं हो सकता।');
     $files = eh_mns_files($r); $i = (int) $q['i']; if (!isset($files[$i])) return eh_mns_err('फ़ाइल नहीं मिली।');
     @unlink(eh_mns_dir() . '/' . basename($files[$i]['f'])); array_splice($files, $i, 1);
+    global $wpdb; $wpdb->update(eh_mns_table(), ['files' => wp_json_encode($files)], ['id' => (int) $r['id']]);
+    $r['files'] = wp_json_encode($files);
+    return ['ok' => true, 'files' => eh_mns_files_public($r)];
+}
+/* page order: file i goes one place up (live photos often come out of order) */
+function eh_mns_move(WP_REST_Request $q) {
+    $r = eh_mns_own((int) $q['a']); if (!$r || $r['status'] !== 'writing') return eh_mns_err('अब बदलाव नहीं हो सकता।');
+    $files = eh_mns_files($r); $i = (int) $q['i']; if ($i < 1 || !isset($files[$i])) return eh_mns_err('फ़ाइल नहीं मिली।');
+    [$files[$i - 1], $files[$i]] = [$files[$i], $files[$i - 1]];
     global $wpdb; $wpdb->update(eh_mns_table(), ['files' => wp_json_encode($files)], ['id' => (int) $r['id']]);
     $r['files'] = wp_json_encode($files);
     return ['ok' => true, 'files' => eh_mns_files_public($r)];
@@ -352,7 +361,7 @@ function eh_mns_bot_view() {
     $txt = '✍️ <b>AHC Mains — कॉपियाँ</b>' . (function_exists('eh_mns_pay_check_txt') ? "\n" . eh_mns_pay_check_txt() . (function_exists('eh_mns_pay_stats') ? ' · बैच में: ' . eh_mns_pay_stats()['students'] : '') : '') . "\n\n📥 जाँच बाकी: <b>" . $n('pend') . '</b> (ड्राफ़्ट तैयार ' . $n('drafted') . ')'
         . "\n📨 अभी बॉट पर नहीं भेजी: " . $n('unsent') . "\n✅ रिज़ल्ट जारी: " . $n('rel') . "\n🟢 अभी लिख रहे: " . $n('running') . "\n⌨️ टाइपिंग दी: " . $n('typed') . "\n👤 कुल विद्यार्थी: " . $n('ppl') . "\n🗓 आज जमा: " . $n('today')
         . (function_exists('eh_xla_admins') ? "\n\n🔐 वेबसाइट एडमिन (WordPress): " . esc_html(implode(', ', array_column(eh_xla_admins(), 'email'))) . "\n🛠 Admin Panel: " . esc_html(eh_xla_url()) : '')
-        . "\n\nड्राफ़्ट अंक भेजने का तरीका:\n<code>#mains 12\nA 24 | टिप्पणी\nB 22 | …\nC1 20 | …\nC2 19 | …\nD 31 | …\nF | पूरी कॉपी पर राय</code>\nजारी करना: WP admin → UPSSSC Alert → AHC Mains, या ड्राफ़्ट के नीचे ✅ बटन।";
+        . "\n\nड्राफ़्ट अंक भेजने का तरीका:\n<code>#mains 12\nA 24 | टिप्पणी\nB 22 | …\nC1 20 | …\nC2 19 | …\nD 31 | …\nF | पूरी कॉपी पर राय</code>\nजाँचना और जारी करना: Admin Panel (xlstudy.in/xl-admin) → कॉपियाँ → जाँचें, या ड्राफ़्ट के नीचे ✅ बटन।";
     $kb = [];
     if ($n('unsent')) $kb[] = [['text' => '📥 नई कॉपियाँ यहाँ भेजो (' . $n('unsent') . ')', 'callback_data' => 'mns:send']];
     $kb[] = [['text' => '🔄 Refresh', 'callback_data' => 'mns'], ['text' => '☰ Menu', 'callback_data' => 'menu']];

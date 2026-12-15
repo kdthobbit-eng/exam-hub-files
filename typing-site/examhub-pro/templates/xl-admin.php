@@ -57,7 +57,9 @@ get_header(); ?>
   <nav class="xla-tabs"><?php foreach (['pay' => 'पेमेंट', 'students' => 'विद्यार्थी', 'copies' => 'कॉपियाँ', 'admins' => 'एडमिन'] as $k => $l) echo '<a class="' . ($k === $tab ? 'on' : '') . '" href="' . esc_url(eh_xla_url($k)) . '">' . esc_html($l) . '</a>'; ?></nav>
 
   <div class="xla-list">
-  <?php if ($tab === 'pay'):
+  <?php if ($tab === 'copies' && !empty($_GET['c'])):
+    include __DIR__ . '/xl-admin-copy.php';
+  elseif ($tab === 'pay'):
     $rows = eh_mns_pay_rows(100);
     if (!$rows) echo '<p class="xla-empty">अभी कोई पेमेंट नहीं।</p>';
     foreach ($rows as $r): ?>
@@ -78,7 +80,7 @@ get_header(); ?>
     if (!$rows) echo '<p class="xla-empty">अभी कोई कॉपी नहीं।</p>';
     foreach ($rows as $r): $u = get_userdata((int) $r['uid']); $ts = eh_mns_test($r['test']); ?>
     <div class="xla-row"><div><b>#<?php echo (int) $r['id']; ?> · <?php echo esc_html($u ? $u->display_name : '-'); ?></b><small><?php echo esc_html(($ts['title'] ?? $r['test']) . ' · ' . (eh_mns_modes()[$r['mode']] ?? $r['mode'])); ?></small></div>
-      <div class="xla-r"><b><?php echo esc_html(eh_mns_status_label($r)); ?></b><small><?php echo $r['status'] === 'released' ? 'अंक ' . esc_html((float) $r['total']) : esc_html($dt($r['submitted'])); ?><?php if ($r['mode'] !== 'typing') echo ' · <a href="' . esc_url(admin_url('admin.php?page=eh-mns&a=' . (int) $r['id'])) . '">जाँचें</a>'; ?></small></div></div>
+      <div class="xla-r"><b><?php echo esc_html(eh_mns_status_label($r)); ?></b><small><?php echo $r['status'] === 'released' ? 'अंक ' . esc_html((float) $r['total']) : esc_html($dt($r['submitted'])); ?><?php if ($r['mode'] !== 'typing') echo ' · <a href="' . esc_url(add_query_arg('c', (int) $r['id'], eh_xla_url('copies'))) . '">' . ($r['status'] === 'released' ? 'देखें' : 'जाँचें') . '</a>'; ?></small></div></div>
   <?php endforeach;
   else:
     echo '<p class="xla-muted">वेबसाइट पर ये WordPress अकाउंट एडमिन (Administrator) हैं। इन्हीं से लॉगिन करने पर यह पैनल और Mains पेज दिखता है।</p>';
