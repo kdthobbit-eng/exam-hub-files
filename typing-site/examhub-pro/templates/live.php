@@ -122,7 +122,7 @@ if ($row):
   <p class="eh-lt-kick"><span class="eh-lt-dot"></span> Live today · <?php echo esc_html(eh_opt('brand_typing') ?: eh_opt('brand')); ?></p>
   <h1 class="eh-live-h">UPSSSC Junior Assistant Live Typing</h1>
   <p class="eh-lt-sub">Same passage for everyone · open all day · ranking by net speed</p>
-  <a class="eh-3284-cta" href="<?php echo esc_url(add_query_arg('set', '3284', home_url('/live-typing/'))); ?>">🔴 UPSSSC 3284 Junior Assistant Pattern Passage →<small>सभी शिफ्टों के पैटर्न व परीक्षा केंद्र से मिली समीक्षा पर आधारित</small></a></div>
+  <a class="eh-hc-cta" href="<?php echo esc_url(home_url('/typing/allahabad-high-court-ro-aro-english-typing-ahc/')); ?>">⚖️ इलाहाबाद हाईकोर्ट RO/ARO टाइपिंग 2026 →<small>English · 25 WPM · 20 मिनट · एग्जाम जैसी स्क्रीन</small></a></div>
   <?php endif; ?>
   <?php $eh_news = ''; foreach ($S as $x) if (!empty($x['news'])) $eh_news = $x['news'];
   $eh_fd = function ($d) { return date_i18n('j M Y', strtotime($d)); };

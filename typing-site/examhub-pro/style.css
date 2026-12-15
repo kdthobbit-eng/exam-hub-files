@@ -1740,3 +1740,15 @@ body.eh-mockauth .eh-footer{display:none!important}
 .eh-card.exam.feat h3{color:#24156b}
 .eh-card.exam.feat .eh-card-foot .go{color:#4c2a9e}
 .badge.feat{background:linear-gradient(120deg,#1d3a8a,#7a1f6e);color:#fff}
+/* HC RO/ARO typing highlight (replaced the 3284 band, 15 Dec 2026) */
+.eh-hc-band{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;background:linear-gradient(135deg,#f1efff 0%,#fbf2fb 100%);border:1.5px solid #b9adf0;border-left:6px solid #4c2a9e;border-radius:16px;padding:16px 20px;margin:18px 0;box-shadow:0 10px 26px -18px rgba(60,40,160,.6)}
+.eh-hc-band>div{flex:1 1 320px}
+.eh-hc-band b{display:block;font-size:19px;color:#24156b;font-weight:800}
+.eh-hc-band span{font-size:14px;color:#3b2f63}
+.eh-hc-band a.go{background:linear-gradient(120deg,#1d3a8a,#4c2a9e 55%,#7a1f6e);color:#fff!important;font-weight:800;padding:11px 20px;border-radius:12px;text-decoration:none!important;white-space:nowrap}
+.eh-hc-band a.go.alt{background:#fff;color:#4c2a9e!important;border:1.5px solid #4c2a9e}
+.eh-hc-band a.go:hover{filter:brightness(1.08)}
+.eh-hc-cta{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:12px;background:linear-gradient(120deg,#1d3a8a,#4c2a9e 55%,#7a1f6e);color:#fff!important;font-weight:800;font-size:15px;padding:10px 18px;border-radius:12px;text-decoration:none!important;box-shadow:0 8px 20px -8px rgba(60,40,160,.6)}
+.eh-hc-cta small{flex-basis:100%;font-size:12.5px;font-weight:600;opacity:.92}
+.eh-hc-cta:hover{filter:brightness(1.08)}
+@media(max-width:560px){.eh-hc-band a.go{flex:1 1 100%;text-align:center}}
