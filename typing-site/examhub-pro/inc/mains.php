@@ -8,7 +8,7 @@
  * Checking: owner (or a draft sent through the Telegram bot as "#mains <id>") fills marks per section in WP admin and releases;
  * the student sees marks, rank and comments only after release. Model answers open once the copy is submitted.
  * Student pages never say who or what checks the copy (owner's wish).
- * Payment: not built. eh_mns_gate (off) + user meta eh_mns_paid are ready for a paid batch later. */
+ * Payment: inc/mains-pay.php (Razorpay, fee in WP admin). eh_mns_gate on = only batch students (user meta eh_mns_paid) can start a test. */
 if (!defined('ABSPATH')) exit;
 
 define('EH_MNS_VER', '1');
@@ -451,7 +451,7 @@ function eh_mns_admin_page() {
     $rows = array_map('eh_mns_tick', $wpdb->get_results("SELECT * FROM $t WHERE $where ORDER BY (status='submitted') DESC, submitted ASC, id DESC LIMIT 300", ARRAY_A) ?: []);
     $c = eh_mns_counts(); ?>
 <div class="wrap"><h1>AHC Mains — कॉपियाँ और रिज़ल्ट</h1>
-<?php if (!empty($_GET['saved'])) echo '<div class="notice notice-success"><p>सेव हो गया।</p></div>'; ?>
+<?php if (!empty($_GET['saved']) && strpos((string) $_GET['saved'], 'pay') !== 0) echo '<div class="notice notice-success"><p>सेव हो गया।</p></div>'; ?>
 <p>जाँच बाकी: <b><?php echo (int) ($c['pend'] ?? 0); ?></b> · ड्राफ़्ट तैयार: <?php echo (int) ($c['drafted'] ?? 0); ?> · जारी: <?php echo (int) ($c['rel'] ?? 0); ?> · अभी लिख रहे: <?php echo (int) ($c['running'] ?? 0); ?> · विद्यार्थी: <?php echo (int) ($c['ppl'] ?? 0); ?> · पेज: <a href="<?php echo esc_url(eh_mns_url()); ?>" target="_blank"><?php echo esc_html(eh_mns_url()); ?></a></p>
 <p><?php foreach (['submitted' => 'जाँच बाकी', 'released' => 'जारी', 'writing' => 'चल रहे', 'done' => 'सिर्फ़ टाइपिंग', 'expired' => 'समय खत्म', 'all' => 'सब'] as $k => $l) echo '<a class="button' . ($k === $st ? ' button-primary' : '') . '" href="' . esc_url(admin_url('admin.php?page=eh-mns&st=' . $k)) . '">' . esc_html($l) . '</a> '; ?></p>
 <table class="widefat striped"><thead><tr><th>#</th><th>विद्यार्थी</th><th>टेस्ट</th><th>मोड</th><th>जमा</th><th>फ़ाइल</th><th>टाइपिंग</th><th>स्थिति</th><th>अंक</th><th></th></tr></thead><tbody>
@@ -468,10 +468,11 @@ foreach ($rows as $r) { $u = get_userdata((int) $r['uid']); $ts = eh_mns_test($r
 <h2 style="margin-top:28px">सेटिंग</h2>
 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"><?php wp_nonce_field('eh_mns_settings'); ?><input type="hidden" name="action" value="eh_mns_settings">
 <p><label><input type="checkbox" name="public" value="1" <?php checked(eh_mns_public()); ?>> सेक्शन सबको दिखाएँ (होम पेज बटन और पट्टी समेत)</label> <small>(बंद होने पर पेज सिर्फ़ एडमिन को दिखता है, बाकी सबको 404।)</small></p>
-<p><label><input type="checkbox" name="gate" value="1" <?php checked(eh_mns_gate()); ?>> सिर्फ़ बैच वाले (paid) विद्यार्थी टेस्ट दे सकें</label> <small>(अभी बंद: हर लॉगिन यूज़र दे सकता है। पेमेंट जुड़ने पर चालू करें।)</small></p>
+<p><label><input type="checkbox" name="gate" value="1" <?php checked(eh_mns_gate()); ?>> सिर्फ़ बैच वाले (paid) विद्यार्थी टेस्ट दे सकें</label> <small>(बंद होने पर हर लॉगिन यूज़र टेस्ट दे सकता है। चालू होने पर बाकी को फ़ीस भरकर बैच में जुड़ने का बटन दिखेगा।)</small></p>
 <p>बैच में जोड़ें (ईमेल, कॉमा से अलग):<br><textarea name="paid" rows="2" cols="70"></textarea></p>
 <p>छिपे टेस्ट (वेबसाइट पर नहीं दिखेंगे, डेटा बना रहेगा):<br><?php foreach (eh_mns_tests(true) as $x) echo '<label style="margin-right:14px"><input type="checkbox" name="hidden[]" value="' . esc_attr($x['id']) . '" ' . checked(in_array($x['id'], eh_mns_hidden(), true), true, false) . '> ' . esc_html($x['title']) . '</label>'; ?></p>
 <p><button class="button button-primary">सेव करें</button></p></form>
+<?php if (function_exists('eh_mns_pay_admin')) eh_mns_pay_admin(); ?>
 <p><small>फ़ाइलें यहाँ रखी हैं: <code><?php echo esc_html(eh_mns_dir()); ?></code></small></p></div>
 <?php }
 function eh_mns_admin_review($id) {

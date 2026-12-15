@@ -30,6 +30,7 @@ require EH_DIR . '/inc/extra-admins.php';
 require EH_DIR . '/inc/survey.php';
 require EH_DIR . '/inc/hc-rank.php';
 require EH_DIR . '/inc/mains.php';
+require EH_DIR . '/inc/mains-pay.php';
 
 /* ---------- setup ---------- */
 add_action('after_setup_theme', function () {

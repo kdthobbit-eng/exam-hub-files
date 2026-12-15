@@ -172,4 +172,38 @@
     if (tgo && tgo.firstChild.nodeType !== 3) tgo.insertBefore(document.createTextNode(''), tgo.firstChild);
     var iv = setInterval(bt, 1000); bt();
   }
+  /* ================= paid batch: Razorpay checkout (inc/mains-pay.php) ================= */
+  var payBtns = $$('[data-pay]');
+  if (payBtns.length) {
+    var pmsg = function (t, ok) { var m = $('#mn-paymsg'); if (!m) return; m.hidden = !t; m.textContent = t || ''; m.classList.toggle('ok', !!ok); };
+    var joined = function () { var u = new URL(location.href); u.searchParams.set('joined', '1'); u.hash = 'tests'; location.replace(u.toString()); };
+    var rzpLib = function () {
+      return new Promise(function (ok, no) {
+        if (window.Razorpay) return ok();
+        var s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+      });
+    };
+    payBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.disabled) return; b.disabled = true; pmsg('पेमेंट खुल रहा है…', true);
+        Promise.all([post('order'), rzpLib().catch(function () { return 'nolib'; })]).then(function (a) {
+          var j = a[0];
+          if (j && j.paid) { joined(); return; }
+          if (!j || !j.ok) { b.disabled = false; pmsg(j && j.msg || 'पेमेंट शुरू नहीं हो पाया।'); return; }
+          if (a[1] === 'nolib' || !window.Razorpay) { b.disabled = false; pmsg('पेमेंट पेज लोड नहीं हुआ, इंटरनेट देखकर दोबारा दबाएँ।'); return; }
+          var r = new window.Razorpay({
+            key: j.key, amount: j.amount, currency: j.currency, order_id: j.order, name: j.name, description: j.desc, prefill: j.prefill,
+            theme: { color: '#e8590c' },
+            handler: function (res) {
+              pmsg('पेमेंट की पुष्टि हो रही है…', true);
+              post('paid', res).then(function (v) { if (v && v.ok) joined(); else { b.disabled = false; pmsg(v && v.msg || 'पुष्टि नहीं हो पाई, पेज दोबारा खोलें।'); } });
+            },
+            modal: { ondismiss: function () { b.disabled = false; pmsg(''); } }
+          });
+          r.on('payment.failed', function (e) { b.disabled = false; pmsg('पेमेंट नहीं हुआ' + (e && e.error && e.error.description ? ': ' + e.error.description : '') + '। दोबारा कोशिश करें।'); });
+          pmsg(''); r.open();
+        });
+      });
+    });
+  }
 })();

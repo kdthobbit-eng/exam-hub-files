@@ -11,6 +11,7 @@ if ($view === 'a') {
     if ($R && (int) $R['uid'] !== $uid && !current_user_can('manage_options')) $R = null;
     $T = $R ? eh_mns_test($R['test']) : null;
 }
+if ($uid && $view !== 'a' && function_exists('eh_mns_pay_reconcile')) eh_mns_pay_reconcile($uid); /* paid but the browser closed before it reported back */
 $cfg = ['api' => esc_url_raw(rest_url('eh/v1/mns/')), 'nonce' => wp_create_nonce('wp_rest'), 'login' => eh_login_page_url(eh_mns_url()), 'in' => (bool) $uid, 'now' => time(), 'chunk' => EH_MNS_CHUNK];
 if ($R && $T) {
     $tm = eh_mns_times($R);
@@ -61,7 +62,15 @@ $tests = eh_mns_tests(); $mine = $uid ? eh_mns_user_rows($uid) : []; $access = e
 
 <section class="mn-sec mn-alt" id="tests"><div class="mn-w">
   <div class="mn-head"><p class="mn-k2">टेस्ट</p><h2>Mains <em>टेस्ट</em></h2><p>हर टेस्ट नए प्रश्नों के साथ, विज्ञापन के पैटर्न पर।</p></div>
-  <?php if ($uid && !$access): ?><div class="mn-note">यह टेस्ट सीरीज़ बैच के विद्यार्थियों के लिए है। जुड़ने के लिए <a href="<?php echo esc_url(eh_wa_url('Hello, I want to join the AHC Mains batch.')); ?>" target="_blank" rel="noopener">व्हाट्सऐप पर मैसेज करें</a>।</div><?php endif; ?>
+  <?php $pay = function_exists('eh_mns_pay_ready') && eh_mns_pay_ready(); $fee = $pay ? eh_mns_fee() : 0; $paid = $uid && function_exists('eh_mns_paid') && eh_mns_paid($uid);
+  if ($uid && $access && $paid && isset($_GET['joined'])): ?><div class="mn-note mn-ok">पेमेंट हो गया, आप AHC Mains बैच में जुड़ गए। अब कोई भी टेस्ट और मोड चुनकर शुरू करें।</div>
+  <?php elseif ($uid && !$access && $pay): ?>
+  <div class="mn-pay"><div class="mn-pay-txt"><p class="mn-k2">AHC Mains बैच</p><h3>सभी Mains टेस्ट, तीनों मोड, कॉपी की जाँच के साथ</h3>
+    <ul><li>हर खण्ड के अंक और टिप्पणी</li><li>बैच में आपकी रैंक</li><li>मॉडल उत्तर और लंबे पैसेज पर टाइपिंग</li></ul></div>
+    <div class="mn-pay-go"><p class="mn-fee"><b>₹<?php echo esc_html(number_format_i18n($fee)); ?></b><span>एक बार</span></p><button type="button" class="mn-btn" data-pay>Pay &amp; Join ₹<?php echo esc_html(number_format_i18n($fee)); ?><?php echo $ar; ?></button><p class="mn-pay-msg" id="mn-paymsg" hidden></p><small>UPI, कार्ड, नेट बैंकिंग · Razorpay से सुरक्षित पेमेंट</small></div></div>
+  <?php elseif ($uid && !$access): ?><div class="mn-note">यह टेस्ट सीरीज़ बैच के विद्यार्थियों के लिए है। जुड़ने के लिए <a href="<?php echo esc_url(eh_wa_url('Hello, I want to join the AHC Mains batch.')); ?>" target="_blank" rel="noopener">व्हाट्सऐप पर मैसेज करें</a>।</div>
+  <?php elseif ($uid && $pay && !$paid && current_user_can('manage_options')): ?><div class="mn-note">एडमिन के लिए: पेमेंट आज़माने के लिए <button type="button" class="mn-lnk" data-pay>Pay &amp; Join ₹<?php echo esc_html(number_format_i18n($fee)); ?></button> (<?php echo eh_rzp_mode() === 'live' ? 'Live keys, असली पैसा कटेगा' : 'Test keys, असली पैसा नहीं कटेगा'; ?>)। यह पट्टी विद्यार्थियों को नहीं दिखती। <span class="mn-pay-msg" id="mn-paymsg" hidden></span></div>
+  <?php endif; ?>
   <div class="mn-tests">
   <?php foreach ($tests as $t): $done = array_filter($mine, function ($r) use ($t) { return $r['test'] === $t['id']; }); ?>
     <article class="mn-test">
