@@ -132,6 +132,54 @@ get_header(); ?>
 .hk-rc.c-all{--c:#e0483e}.hk-rc.c-shift{--c:#0ea5e9}.hk-rc.c-cat{--c:#f59e0b}.hk-rc.c-sc{--c:#6366f1}
 .hk-rnote{margin:10px 0 0;font-size:12.5px;color:var(--mute)}
 
+/* dashboard (saved result opens here directly) */
+.hk.hk-boot .hk-main,.hk.hk-dash .hk-main{display:none}
+.hk-load{display:none;max-width:760px;margin:26px auto;padding:0 18px}
+.hk.hk-boot .hk-load{display:block}
+.hk-load div{height:150px;border-radius:22px;background:linear-gradient(100deg,#efe7da 30%,#f8f3ea 50%,#efe7da 70%);background-size:300% 100%;animation:hkSh 1.2s linear infinite}
+.hk-load div+div{height:240px;margin-top:14px;border-radius:16px}
+@keyframes hkSh{to{background-position:-150% 0}}
+.hk.hk-dash .hk-out{padding:22px 0 8px;background:linear-gradient(#f3ede2,#fff 360px)}
+.hk-res.hk-dbx{padding:0;border:0;border-radius:22px;box-shadow:0 1px 0 rgba(255,255,255,.6) inset,0 24px 60px -28px rgba(43,27,18,.45),0 2px 6px rgba(43,27,18,.06)}
+.hk-dband{padding:20px 20px 18px}
+.hk-dband h2{position:relative;color:#fff;font:800 24px/1.2 var(--fd);margin:2px 0 0;word-break:break-word}
+.hk-dband p{position:relative;margin:4px 0 0;color:rgba(255,255,255,.72);font-size:13.5px}
+.hk-dbody{padding:18px 18px 20px}
+.hk-dbody .hk-saved{margin-bottom:14px}
+.hk-nz{position:relative;margin-top:16px;border-radius:18px;padding:16px 18px;color:#fff;overflow:hidden;background:linear-gradient(125deg,#f76707 0%,#e03170 52%,#7048e8 100%);box-shadow:0 16px 30px -18px rgba(176,40,110,.8);display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hk-nz::after{content:"";position:absolute;right:-30px;top:-46px;width:140px;height:140px;border-radius:50%;background:rgba(255,255,255,.12)}
+.hk-nz small{position:relative;display:block;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.85)}
+.hk-nz b{position:relative;display:block;font:800 36px/1.05 var(--fd);letter-spacing:-.02em;margin-top:3px}
+.hk-nz span{position:relative;flex:none;text-align:right;font-size:13px;font-weight:600;color:rgba(255,255,255,.9)}
+.hk-nz span em{display:inline-block;margin-top:5px;font-style:normal;font-weight:800;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:2px 10px}
+.hk-sw{display:grid;gap:8px}
+.hk-swr{display:grid;grid-template-columns:1fr auto;gap:6px 10px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.hk-swr.me{border:1.5px solid var(--saf);background:#fff8f2;box-shadow:0 0 0 3px rgba(232,89,12,.08)}
+.hk-swr b{font-size:14px;font-weight:700}
+.hk-swr b i{font-style:normal;margin-left:6px;font-size:11px;font-weight:800;color:#fff;background:var(--saf);border-radius:999px;padding:1px 8px;vertical-align:2px}
+.hk-swr .lv{font-size:11.5px;font-weight:800;border-radius:999px;padding:2px 9px}
+.lv.Harder{background:#fde4e1;color:#b42318}.lv.Moderate{background:#fef3d7;color:#8a5a00}.lv.Easier{background:#e3f5ea;color:#13693a}
+.hk-swr .bar{grid-column:1 / -1;height:7px;border-radius:99px;background:#f2ebe0;overflow:hidden}
+.hk-swr .bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#f59f00,#e8590c)}
+.hk-swr small{grid-column:1 / -1;font-size:12.5px;color:var(--mute);font-weight:600}
+.hk-dv{margin-top:22px;width:100%;display:flex;align-items:center;justify-content:space-between;gap:10px;border:1.5px solid var(--line);background:var(--ivory);border-radius:14px;padding:14px 16px;font:700 15px var(--fb);color:var(--br);cursor:pointer;text-align:left}
+.hk-dv small{display:block;font-weight:600;font-size:12.5px;color:var(--mute)}
+.hk-dv .hk-ar{transform:rotate(90deg)}.hk-dv.open .hk-ar{transform:rotate(-90deg)}
+.hk-ql{display:grid;gap:8px;margin-top:4px}
+.hk-q{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;background:#fff;border:1px solid var(--line);border-left:4px solid #c9c1b4;border-radius:12px;padding:10px 12px}
+.hk-q.right{border-left-color:var(--ok)}.hk-q.wrong{border-left-color:var(--no)}.hk-q.bonus{border-left-color:var(--saf)}
+.hk-q .qn{font:800 15px var(--fd);min-width:38px}
+.hk-q .qs{font-size:12.5px;color:var(--mute);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hk-q .ops{grid-column:1 / -1;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:#4a3a2c;font-weight:600}
+.hk-q .ops span{display:inline-flex;align-items:center;gap:6px}
+.hk-q .ops i{font-style:normal;display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:8px;font:800 13px var(--fd);background:#f1ede6;color:#555}
+.hk-q.right .ops .y i{background:#e3f5ea;color:var(--ok)}.hk-q.wrong .ops .y i{background:#fde4e1;color:var(--no)}
+.hk-q .ops .k i{background:#e7f0ff;color:#1c4fd8}
+.hk-end{display:grid;gap:10px;margin-top:24px}
+.hk-end .hk-go{margin-top:0}
+.hk-back{display:none;margin:0 0 14px;border:0;background:none;color:#ffb27a;font:700 13.5px var(--fb);cursor:pointer;padding:0}
+.hk.hk-again .hk-back{display:inline-block}
+
 /* larger screens */
 @media (min-width:600px){
   .hk-w{padding:0 24px}
@@ -143,6 +191,8 @@ get_header(); ?>
   .hk-ring{width:176px;height:176px}.hk-ring b{font-size:48px}
   .hk-ranks{grid-template-columns:repeat(3,1fr)}
   .hk-rg{grid-template-columns:repeat(4,1fr)}
+  .hk-dband{padding:26px 28px 22px}.hk-dbody{padding:22px 26px 24px}.hk-dband h2{font-size:30px}
+  .hk-ql{grid-template-columns:1fr 1fr}
   .hk-sr{grid-template-columns:minmax(140px,1.2fr) 2fr auto}.hk-bar{grid-column:auto;grid-row:auto}
 }
 @media (min-width:960px){
@@ -150,11 +200,14 @@ get_header(); ?>
 @media (prefers-reduced-motion:reduce){.hk *{animation:none!important;transition:none!important}}
 </style>
 
-<main class="hk">
+<main class="hk" id="hcrMain">
+<script>try{if(localStorage.getItem('ehHcrTok'))document.getElementById('hcrMain').className+=' hk-boot'}catch(e){}</script>
+  <div class="hk-load" aria-hidden="true"><div></div><div></div></div>
   <section class="hk-main">
     <div class="hk-w hk-grid">
       <div class="hk-card hk-form" id="hcrForm">
         <div class="hk-band">
+          <button type="button" class="hk-back" id="hcrBack">← Back to my result</button>
           <div class="hk-bt">
             <span class="hk-seal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 21h10M4 7h16M6 7l-3 7a3 3 0 0 0 6 0L6 7zM18 7l-3 7a3 3 0 0 0 6 0l-3-7z"/></svg></span>
             <span class="hk-org">Allahabad High Court · 2026</span>
@@ -211,54 +264,80 @@ get_header(); ?>
       .catch(function (e) { err(e.message); })
       .then(function () { btn.disabled = false; $('hcrGoT').textContent = 'Check score and rank'; });
   };
+  var M = $('hcrMain'), last = null;
+  function cls(c, on) { M.classList[on ? 'add' : 'remove'](c); }
+  function unboot() { cls('hk-boot', false); }
+  function another() { cls('hk-dash', false); cls('hk-again', !!last); $('hcrOutWrap').hidden = true; window.scrollTo({ top: 0, behavior: 'smooth' }); setTimeout(function () { $('hcrUrl').focus(); }, 300); }
+  $('hcrBack').onclick = function () { if (last) show(last, true); };
   var TK = 'ehHcrTok';
   function save(t) { try { if (t) localStorage.setItem(TK, t); } catch (e) {} }
   function saved() { try { return localStorage.getItem(TK) || ''; } catch (e) { return ''; } }
   function forget() { try { localStorage.removeItem(TK); } catch (e) {} }
+  /* layout check with made-up numbers only (no real data): /hc-ro-rank/#sample-view */
+  if (location.hash === '#sample-view') {
+    var L = []; for (var i = 1; i <= 200; i++) { var rs = i % 9 === 0 ? 'wrong' : (i % 23 === 0 ? 'skip' : 'right'), k = (i % 4) + 1; L.push({ n: i, sec: i <= 100 ? 'General Knowledge' : 'English', qid: 'x' + i, you: rs === 'skip' ? 0 : (rs === 'wrong' ? (k % 4) + 1 : k), key: [k], res: rs }); }
+    var R = function (a, b) { return { rank: a, of: b, top: Math.round(a * 1000 / b) / 10 }; };
+    setTimeout(function () { show({ ok: true, name: 'Sample Candidate', shift: 'Sample shift 1', cat: 'EWS', questions: 200, attempted: 192, keyed: 200, cor: 171, wrg: 21, skip: 8, score: 171, max: 200, sections: [{ name: 'General Knowledge', cor: 88, wrg: 9, na: 3, score: 88 }, { name: 'English', cor: 83, wrg: 12, na: 5, score: 83 }], list: L,
+      rank: { all: { rank: 10, of: 100 }, shift: { rank: 3, of: 20, pct: 89.5 }, cat: { rank: 2, of: 15 } }, shift_avg: 140.2, shift_top: 180,
+      detail: { norm_score: 175.4, norm: { all: R(9, 100), shift: R(3, 20), cat: R(2, 15), shiftcat: R(1, 4) }, raw: { all: R(10, 100), shift: R(3, 20), cat: R(2, 15), shiftcat: R(1, 4) } },
+      shifts: [{ shift: 'Sample shift 1', n: 20, avg: 140.2, top: 180, level: 'Moderate' }, { shift: 'Sample shift 2', n: 22, avg: 132.5, top: 172, level: 'Harder' }, { shift: 'Sample shift 3', n: 18, avg: 147.9, top: 186, level: 'Easier' }] }, true); }, 0);
+    return;
+  }
   (function () {
     var t = saved(); if (!t) return;
     fetch(C.me + (C.me.indexOf('?') < 0 ? '?' : '&') + 't=' + encodeURIComponent(t), { credentials: 'same-origin', cache: 'no-store' })
       .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, s: r.status, j: j }; }); })
-      .then(function (x) { if (x.ok && x.j.ok) show(x.j, true); else if (x.s === 404 || x.s === 409) forget(); })
-      .catch(function () {});
+      .then(function (x) { if (x.ok && x.j.ok) show(x.j, true); else { if (x.s === 404 || x.s === 409) forget(); unboot(); } })
+      .catch(unboot);
   })();
   function el(tag, cls, txt) { var e = document.createElement(tag); if (cls) e.className = cls; if (txt !== undefined) e.textContent = txt; return e; }
   function kv(cls, label, val, sub) { var t = el('div', cls); t.appendChild(el('small', '', label)); t.appendChild(el('b', '', String(val))); if (sub) t.appendChild(el('span', '', sub)); return t; }
   function show(d, back) {
-    var o = $('hcrOut'); o.innerHTML = ''; $('hcrOutWrap').hidden = false;
+    last = d; unboot(); cls('hk-again', false); cls('hk-dash', true);
+    var o = $('hcrOut'); o.innerHTML = ''; o.className = 'hk-card hk-res hk-dbx'; $('hcrOutWrap').hidden = false;
+    var fmt = function (n) { return Number(n).toLocaleString('en-IN'); };
+    /* header band: own name, shift, category */
+    var band = el('div', 'hk-band hk-dband'), bt = el('div', 'hk-bt'), seal = el('span', 'hk-seal');
+    seal.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7 21h10M4 7h16M6 7l-3 7a3 3 0 0 0 6 0L6 7zM18 7l-3 7a3 3 0 0 0 6 0l-3-7z"/></svg>';
+    bt.appendChild(seal); bt.appendChild(el('span', 'hk-org', 'AHC RO/ARO 2026 · Your result')); band.appendChild(bt);
+    band.appendChild(el('h2', '', d.name ? d.name : 'Your performance'));
+    if (!d.name) band.appendChild(el('p', '', 'Check your sheet once more to show your name here.'));
+    var ch = el('ul', 'hk-chips');
+    if (d.shift) ch.appendChild(el('li', '', d.shift)); if (d.cat) ch.appendChild(el('li', '', d.cat));
+    ch.appendChild(el('li', '', 'Attempted ' + d.attempted + ' / ' + d.questions));
+    band.appendChild(ch); o.appendChild(band);
+    var B = el('div', 'hk-dbody'); o.appendChild(B);
     if (d.token) {
-      var sv = el('div', 'hk-saved'), st = el('span'), ab = el('button', '', 'Check another sheet');
-      st.appendChild(el('b', '', back ? 'Your saved result' : 'Saved on this device'));
-      st.appendChild(document.createTextNode(back ? ' · updated with the latest key and ranks' : ' · it will open here next time, no link needed'));
-      ab.type = 'button';
-      ab.onclick = function () { forget(); o.innerHTML = ''; $('hcrOutWrap').hidden = true; $('hcrForm').scrollIntoView({ behavior: 'smooth', block: 'start' }); $('hcrUrl').focus(); };
-      sv.appendChild(st); sv.appendChild(ab); o.appendChild(sv);
+      var sv = el('div', 'hk-saved'), st = el('span');
+      st.appendChild(el('b', '', back ? 'Saved result' : 'Saved on this device'));
+      st.appendChild(document.createTextNode(back ? ' · updated with the latest key and ranks' : ' · opens here directly next time'));
+      sv.appendChild(st); B.appendChild(sv);
     }
-    var m = el('div', 'hk-meta');
-    if (d.shift) m.appendChild(el('span', '', 'Shift: ' + d.shift));
-    m.appendChild(el('span', '', 'Questions: ' + d.questions)); m.appendChild(el('span', '', 'Attempted: ' + d.attempted));
-    if (d.cat) m.appendChild(el('span', '', d.cat));
-    o.appendChild(m);
     if (!d.keyed) {
       var w = el('div', 'hk-wait'), ic = el('i');
       ic.innerHTML = '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
       var tx = el('div'); tx.appendChild(el('b', '', 'Your sheet has been saved')); tx.appendChild(el('p', '', 'The answer key for this shift is not available yet. Submit the same link again once the key is out to see your score and rank.'));
-      w.appendChild(ic); w.appendChild(tx); o.appendChild(w);
+      w.appendChild(ic); w.appendChild(tx); B.appendChild(w);
     } else {
       var top = el('div', 'hk-top'), ring = el('div', 'hk-ring'), rin = el('div');
       ring.style.setProperty('--p', d.max ? Math.max(0, Math.min(100, d.score / d.max * 100)).toFixed(1) : 0);
       rin.appendChild(el('b', '', String(d.score))); rin.appendChild(el('small', '', 'out of ' + d.max)); ring.appendChild(rin);
       var k = el('div', 'hk-kpi');
       k.appendChild(kv('hk-k ok', 'Correct', d.cor)); k.appendChild(kv('hk-k no', 'Wrong', d.wrg)); k.appendChild(kv('hk-k sk', 'Unattempted', d.skip));
-      top.appendChild(ring); top.appendChild(k); o.appendChild(top);
+      top.appendChild(ring); top.appendChild(k); B.appendChild(top);
+      if (d.detail) {
+        var nz = el('div', 'hk-nz'), nl = el('div'), nr = el('span'), dl = Math.round((d.detail.norm_score - d.score) * 100) / 100;
+        nl.appendChild(el('small', '', 'Normalized score')); nl.appendChild(el('b', '', String(d.detail.norm_score)));
+        nr.appendChild(document.createTextNode('Raw ' + d.score)); nr.appendChild(el('br'));
+        nr.appendChild(el('em', '', (dl >= 0 ? '+' : '') + dl + ' after normalization'));
+        nz.appendChild(nl); nz.appendChild(nr); B.appendChild(nz);
+      }
       if (d.rank) {
         var rk = el('div', 'hk-ranks');
         rk.appendChild(kv('hk-rk', 'Shift percentile', d.rank.shift.pct, 'within your shift'));
         rk.appendChild(kv('hk-rk', 'Shift average', d.shift_avg, 'Highest: ' + d.shift_top));
-        if (d.detail) rk.appendChild(kv('hk-rk', 'Normalized score', d.detail.norm_score, 'raw ' + d.score));
-        o.appendChild(rk);
+        B.appendChild(rk);
         if (d.detail) {
-          var fmt = function (n) { return Number(n).toLocaleString('en-IN'); };
           var block = function (title, sub, set) {
             var w = el('div', 'hk-rd'), h = el('div', 'hk-rdh'), g = el('div', 'hk-rg');
             h.appendChild(el('h3', '', title));
@@ -272,15 +351,29 @@ get_header(); ?>
             });
             w.appendChild(h); w.appendChild(g); return w;
           };
-          o.appendChild(block('Normalized rank details', ['Normalized score', d.detail.norm_score], d.detail.norm));
-          o.appendChild(block('Raw rank details', ['Raw score', d.score], d.detail.raw));
-          o.appendChild(el('p', 'hk-rnote', 'Normalized with the High Court Z-score method, taking the shift with the highest average as the base. Ranks are among candidates who checked here.'));
+          B.appendChild(block('Normalized rank details', ['Normalized score', d.detail.norm_score], d.detail.norm));
+          B.appendChild(block('Raw rank details', ['Raw score', d.score], d.detail.raw));
+          B.appendChild(el('p', 'hk-rnote', 'Normalized with the High Court Z-score method, taking the shift with the highest average as the base. Ranks are among candidates who checked here.'));
         }
       }
-      if (d.keyed < d.questions) o.appendChild(el('p', 'hk-sub2', 'Answer key available for ' + d.keyed + ' of ' + d.questions + ' questions. Your score is based on these.'));
-      if (d.auto) o.appendChild(el('p', 'hk-sub2', 'Some answers are taken from the correct options shown in response sheets. Your score may change once the official key is added.'));
+      if (d.shifts && d.shifts.length > 1) {
+        B.appendChild(el('h3', 'hk-h3', 'Shift-wise difficulty'));
+        var sw2 = el('div', 'hk-sw'), mx = Math.max.apply(null, d.shifts.map(function (x) { return x.top || x.avg; })) || 1;
+        d.shifts.forEach(function (x) {
+          var r = el('div', 'hk-swr' + (x.shift === d.shift ? ' me' : '')), nm = el('b', '', x.shift), bar = el('div', 'bar'), bi = el('i');
+          if (x.shift === d.shift) nm.appendChild(el('i', '', 'Your shift'));
+          bi.style.width = Math.max(4, x.avg / mx * 100) + '%'; bar.appendChild(bi);
+          r.appendChild(nm); r.appendChild(el('span', 'lv ' + x.level, x.level)); r.appendChild(bar);
+          r.appendChild(el('small', '', 'Average ' + x.avg + ' · Highest ' + x.top + ' · ' + fmt(x.n) + ' candidates'));
+          sw2.appendChild(r);
+        });
+        B.appendChild(sw2);
+        B.appendChild(el('p', 'hk-rnote', 'A lower average means a harder paper. Based on candidates who checked here.'));
+      }
+      if (d.keyed < d.questions) B.appendChild(el('p', 'hk-sub2', 'Answer key available for ' + d.keyed + ' of ' + d.questions + ' questions. Your score is based on these.'));
+      if (d.auto) B.appendChild(el('p', 'hk-sub2', 'Some answers are taken from the correct options shown in response sheets. Your score may change once the official key is added.'));
       if (d.sections.length > 1) {
-        o.appendChild(el('h3', 'hk-h3', 'Section-wise performance'));
+        B.appendChild(el('h3', 'hk-h3', 'Section-wise performance'));
         var sw = el('div', 'hk-secs');
         d.sections.forEach(function (s) {
           var tot = (+s.cor) + (+s.wrg) + (+s.na) || 1, r = el('div', 'hk-sr'), bar = el('div', 'hk-bar'), c = el('i', 'c'), w2 = el('i', 'w'), sp = el('span');
@@ -288,29 +381,46 @@ get_header(); ?>
           sp.appendChild(document.createTextNode(s.cor + ' correct · ' + s.wrg + ' wrong · ')); sp.appendChild(el('em', '', String(s.score))); sp.appendChild(document.createTextNode(' marks'));
           r.appendChild(el('b', '', s.name)); r.appendChild(bar); r.appendChild(sp); sw.appendChild(r);
         });
-        o.appendChild(sw);
+        B.appendChild(sw);
       }
     }
+    /* detailed view: built only when tapped */
     var lab = { right: 'Correct', wrong: 'Wrong', skip: 'Unattempted', nokey: 'No key', drop: 'Dropped', bonus: 'Bonus' };
-    o.appendChild(el('h3', 'hk-h3', 'Question-wise result'));
-    var f = el('div', 'hk-flt'), rows = [];
-    var tw = el('div', 'hk-tbl'), t2 = el('table'), h2 = el('tr');
-    ['Q.', 'Section', 'Your answer', 'Correct answer', 'Result'].forEach(function (x) { h2.appendChild(el('th', '', x)); }); t2.appendChild(h2);
-    d.list.forEach(function (q) {
-      var r = el('tr'); r.setAttribute('data-res', q.res);
-      [q.n, q.sec || '—', q.you || '—', q.key.length ? q.key.join(', ') : '—'].forEach(function (x) { r.appendChild(el('td', '', String(x))); });
-      var td = el('td'); td.appendChild(el('span', 'pill p-' + q.res, lab[q.res] || q.res)); r.appendChild(td); t2.appendChild(r); rows.push(r);
-    });
-    [['all', 'All'], ['right', 'Correct'], ['wrong', 'Wrong'], ['skip', 'Unattempted']].forEach(function (x, i) {
-      var b = el('button', i ? '' : 'on', x[1]); b.type = 'button';
-      b.onclick = function () {
-        [].forEach.call(f.children, function (y) { y.className = ''; }); b.className = 'on';
-        rows.forEach(function (r) { r.hidden = x[0] !== 'all' && r.getAttribute('data-res') !== x[0]; });
-      };
-      f.appendChild(b);
-    });
-    o.appendChild(f); tw.appendChild(t2); o.appendChild(tw);
-    $('hcrOutWrap').scrollIntoView({ behavior: back ? 'auto' : 'smooth', block: 'start' });
+    var dv = el('button', 'hk-dv'), dvt = el('span'); dv.type = 'button';
+    dvt.appendChild(document.createTextNode('Detailed answer view')); dvt.appendChild(el('small', '', 'Every question: your option, correct option, right or wrong'));
+    dv.appendChild(dvt); dv.insertAdjacentHTML('beforeend', '<svg class="hk-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>');
+    var pane = el('div'); pane.hidden = true; B.appendChild(dv); B.appendChild(pane);
+    dv.onclick = function () {
+      if (!pane.firstChild) {
+        var cnt = { all: d.list.length, right: 0, wrong: 0, skip: 0 };
+        d.list.forEach(function (q) { if (cnt[q.res] !== undefined) cnt[q.res]++; });
+        var f = el('div', 'hk-flt'), ql = el('div', 'hk-ql'), cards = [];
+        f.style.marginTop = '12px';
+        d.list.forEach(function (q) {
+          var c = el('div', 'hk-q ' + q.res); c.setAttribute('data-res', q.res);
+          c.appendChild(el('span', 'qn', 'Q' + q.n)); c.appendChild(el('span', 'qs', q.sec || ''));
+          var pl = el('span', 'pill p-' + q.res, lab[q.res] || q.res); c.appendChild(pl);
+          var ops = el('div', 'ops'), y = el('span', 'y'), kk = el('span', 'k');
+          y.appendChild(document.createTextNode('Your option')); y.appendChild(el('i', '', q.you ? String(q.you) : '—'));
+          kk.appendChild(document.createTextNode('Correct')); kk.appendChild(el('i', '', q.key.length ? q.key.join(', ') : '—'));
+          ops.appendChild(y); ops.appendChild(kk); c.appendChild(ops); ql.appendChild(c); cards.push(c);
+        });
+        [['all', 'All'], ['right', 'Correct'], ['wrong', 'Wrong'], ['skip', 'Unattempted']].forEach(function (x, i) {
+          var b = el('button', i ? '' : 'on', x[1] + ' ' + cnt[x[0]]); b.type = 'button';
+          b.onclick = function () {
+            [].forEach.call(f.children, function (z) { z.className = ''; }); b.className = 'on';
+            cards.forEach(function (c) { c.hidden = x[0] !== 'all' && c.getAttribute('data-res') !== x[0]; });
+          };
+          f.appendChild(b);
+        });
+        pane.appendChild(f); pane.appendChild(ql);
+      }
+      pane.hidden = !pane.hidden; dv.classList.toggle('open', !pane.hidden);
+    };
+    var end = el('div', 'hk-end'), ag = el('button', 'hk-go');
+    ag.type = 'button'; ag.appendChild(el('span', '', 'Check another sheet')); ag.insertAdjacentHTML('beforeend', '<svg class="hk-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>');
+    ag.onclick = another; end.appendChild(ag); B.appendChild(end);
+    window.scrollTo({ top: 0, behavior: back ? 'auto' : 'smooth' });
   }
 })();
 </script>

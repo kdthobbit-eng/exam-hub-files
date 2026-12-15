@@ -488,6 +488,7 @@ function eh_hcr_submit(WP_REST_Request $req) {
 
     $out = eh_hcr_build($resp, $shift, $cat, $post, $key, $cfg);
     $out['token'] = $id ? eh_hcr_token($id) : '';
+    $out['name'] = $name;
     return $out;
 }
 
@@ -526,6 +527,14 @@ function eh_hcr_build($resp, $shift, $cat, $post, $key = null, $cfg = null) {
         if ($post !== 'X') $out['rank']['post'] = eh_hcr_rank($s['score'], 'post = %s', [$post]);
         $sh = $wpdb->get_row($wpdb->prepare("SELECT ROUND(AVG(score), 2) avg, MAX(score) top FROM $t WHERE keyed > 0 AND shift = %s", $shift), ARRAY_A);
         $out['detail'] = eh_hcr_detail($s['score'], $shift, $cat);
+        /* shift-wise difficulty from averages: lowest third of shift averages = harder, top third = easier */
+        $sl = []; foreach ((array) (eh_hcr_stats()['shifts'] ?? []) as $x) if ((int) $x['n'] > 0) $sl[] = ['shift' => (string) $x['shift'], 'n' => (int) $x['n'], 'avg' => (float) $x['avg'], 'top' => (float) $x['top']];
+        $ord = $sl; usort($ord, function ($a, $b) { return $a['avg'] <=> $b['avg']; });
+        $cnt = count($ord); $lv = [];
+        foreach ($ord as $i => $x) $lv[$x['shift']] = $cnt < 3 ? 'Moderate' : ($i < $cnt / 3 ? 'Harder' : ($i >= 2 * $cnt / 3 ? 'Easier' : 'Moderate'));
+        foreach ($sl as &$x) $x['level'] = $lv[$x['shift']]; unset($x);
+        usort($sl, function ($a, $b) { return strnatcmp($a['shift'], $b['shift']); });
+        $out['shifts'] = $sl;
         $out['shift_avg'] = (float) ($sh['avg'] ?? 0); $out['shift_top'] = (float) ($sh['top'] ?? 0);
     }
     return $out;
@@ -582,12 +591,13 @@ function eh_hcr_me(WP_REST_Request $req) {
     $id = eh_hcr_token_id($req->get_param('t'));
     if (!$id) return new WP_Error('hcr_tok', 'Saved result not found. Please check your sheet again.', ['status' => 404]);
     global $wpdb; $t = eh_hcr_table();
-    $r = $wpdb->get_row($wpdb->prepare("SELECT shift, cat, post, resp FROM $t WHERE id = %d", $id), ARRAY_A);
+    $r = $wpdb->get_row($wpdb->prepare("SELECT name, shift, cat, post, resp FROM $t WHERE id = %d", $id), ARRAY_A);
     if (!$r) return new WP_Error('hcr_tok', 'Saved result not found. Please check your sheet again.', ['status' => 404]);
     $resp = json_decode($r['resp'], true) ?: [];
     if (empty($resp['o'])) return new WP_Error('hcr_old', 'Please check your sheet once more to save it on this device.', ['status' => 409]);
     $out = eh_hcr_build($resp, $r['shift'], $r['cat'], $r['post']);
     $out['token'] = eh_hcr_token($id);
+    $out['name'] = (string) $r['name'];
     return $out;
 }
 
