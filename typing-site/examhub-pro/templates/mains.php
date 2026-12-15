@@ -20,7 +20,7 @@ if ($R && $T) {
 wp_add_inline_script('eh-mns', 'window.EHM=' . wp_json_encode($cfg, JSON_UNESCAPED_UNICODE) . ';', 'before');
 $modes = [
     'copy' => ['कॉपी मोड', 'सिर्फ़ लिखित (Stage-II)', 'प्रश्न-पत्र खुलेगा, 2 घंटे का टाइमर चलेगा। हाथ से लिखिए, फिर कॉपी की PDF या फ़ोटो अपलोड कीजिए।', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'],
-    'typing' => ['टाइपिंग मोड', 'सिर्फ़ टाइपिंग (Stage-III)', 'लगभग 500 शब्द का English पैसेज, 20 मिनट। सही शब्दों पर स्पीड, 25 WPM ज़रूरी।', '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/>'],
+    'typing' => ['टाइपिंग मोड', 'सिर्फ़ टाइपिंग (Stage-III)', '20 मिनट का लंबा English पैसेज (1,000+ शब्द), जितना टाइप कर सकें। सही शब्दों पर स्पीड, 25 WPM ज़रूरी।', '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/>'],
     'exam' => ['एग्जाम मोड', 'असली परीक्षा जैसा', 'पहले 2 घंटे लिखित, कॉपी जमा, फिर 20 मिनट का ब्रेक, फिर 20 मिनट टाइपिंग। एक ही बैठक में पूरा Mains।', '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/>'],
 ];
 $mi = function ($p) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' . $p . '</svg>'; };
@@ -33,7 +33,7 @@ $tests = eh_mns_tests(); $mine = $uid ? eh_mns_user_rows($uid) : []; $access = e
     <p class="mn-kick"><i></i>इलाहाबाद हाई कोर्ट · RO / ARO / CA 2026</p>
     <h1>AHC <em>Mains</em> टेस्ट सीरीज़</h1>
     <p class="mn-lead">लिखित कॉपी, टाइपिंग, या दोनों असली परीक्षा की तरह एक साथ। कॉपी की जाँच के बाद हर खण्ड के अंक, टिप्पणी, बैच में रैंक और मॉडल उत्तर।</p>
-    <ul class="mn-chips"><li>लिखित 150 अंक · 2 घंटे</li><li>20 मिनट का गैप</li><li>टाइपिंग 20 मिनट · ~500 शब्द</li></ul>
+    <ul class="mn-chips"><li>लिखित 150 अंक · 2 घंटे</li><li>20 मिनट का गैप</li><li>टाइपिंग 20 मिनट · लंबा पैसेज</li></ul>
     <div class="mn-cta">
       <?php if ($uid): ?><a class="mn-btn" href="#tests">टेस्ट चुनें<?php echo $ar; ?></a><?php if ($mine): ?><a class="mn-btn mn-btn-o" href="#mine">मेरे टेस्ट (<?php echo count($mine); ?>)</a><?php endif; ?>
       <?php else: ?><a class="mn-btn" href="<?php echo esc_url(eh_login_page_url(eh_mns_url())); ?>">लॉगिन करके शुरू करें<?php echo $ar; ?></a><a class="mn-btn mn-btn-o" href="<?php echo esc_url(eh_signup_page_url()); ?>">नया अकाउंट बनाएँ</a><?php endif; ?>
@@ -66,7 +66,7 @@ $tests = eh_mns_tests(); $mine = $uid ? eh_mns_user_rows($uid) : []; $access = e
   <?php foreach ($tests as $t): $done = array_filter($mine, function ($r) use ($t) { return $r['test'] === $t['id']; }); ?>
     <article class="mn-test">
       <div class="mn-test-top"><span class="mn-no"><?php echo esc_html(str_pad((string) ($t['no'] ?? ''), 2, '0', STR_PAD_LEFT)); ?></span><div><h3><?php echo esc_html($t['title']); ?></h3><p><?php echo esc_html($t['theme'] ?? ''); ?></p></div><?php if ($done): ?><span class="mn-tag">दिया: <?php echo count($done); ?></span><?php endif; ?></div>
-      <ul class="mn-secs"><?php foreach ($t['sections'] as $s) echo '<li><b>' . esc_html($s['k'] === 'C1' ? 'C(i)' : ($s['k'] === 'C2' ? 'C(ii)' : $s['k'])) . '</b> ' . esc_html(preg_replace('/^Section [A-D]( \((i|ii)\))? · /', '', $s['name'])) . ' <i>' . (float) $s['marks'] . '</i></li>'; ?><li class="ty"><b>T</b> Typing · <?php echo min(500, (int) ($t['typing']['words'] ?? 500)); ?> words <i>20 मि.</i></li></ul>
+      <ul class="mn-secs"><?php foreach ($t['sections'] as $s) echo '<li><b>' . esc_html($s['k'] === 'C1' ? 'C(i)' : ($s['k'] === 'C2' ? 'C(ii)' : $s['k'])) . '</b> ' . esc_html(preg_replace('/^Section [A-D]( \((i|ii)\))? · /', '', $s['name'])) . ' <i>' . (float) $s['marks'] . '</i></li>'; ?><li class="ty"><b>T</b> Typing · <?php echo number_format_i18n((int) ($t['typing']['words'] ?? 500)); ?> words <i>20 मि.</i></li></ul>
       <div class="mn-go">
         <?php foreach ($modes as $k => $m): ?>
         <?php if (!$uid): ?><a class="mn-gb mn-gb-<?php echo esc_attr($k); ?>" href="<?php echo esc_url(eh_login_page_url(eh_mns_url())); ?>"><?php echo esc_html($m[0]); ?></a>
@@ -177,10 +177,10 @@ $needTyping = in_array($mode, ['exam', 'typing'], true) && !(int) $R['typing_rid
     <p>अब Stage-III टाइपिंग टेस्ट। असली परीक्षा की तरह 20 मिनट का गैप है।</p>
     <div class="mn-bclock"><small>टाइपिंग शुरू होने में</small><b id="mn-bclock">20:00</b></div>
     <a class="mn-btn" id="mn-tgo" href="<?php echo esc_url(eh_mns_typing_url($R)); ?>">टाइपिंग टेस्ट शुरू करें<?php echo $ar; ?></a>
-    <p class="mn-small"><a href="<?php echo esc_url(eh_mns_typing_url($R)); ?>" id="mn-skip">ब्रेक छोड़कर अभी शुरू करें</a> · 20 मिनट · लगभग 500 शब्द · English</p>
+    <p class="mn-small"><a href="<?php echo esc_url(eh_mns_typing_url($R)); ?>" id="mn-skip">ब्रेक छोड़कर अभी शुरू करें</a> · 20 मिनट · लंबा English पैसेज</p>
   </div>
 <?php elseif ($needTyping): ?>
-  <div class="mn-card mn-break"><h2>टाइपिंग टेस्ट</h2><p>20 मिनट · लगभग 500 शब्द · English · सही शब्दों पर स्पीड।</p><a class="mn-btn" href="<?php echo esc_url(eh_mns_typing_url($R)); ?>">टाइपिंग शुरू करें<?php echo $ar; ?></a></div>
+  <div class="mn-card mn-break"><h2>टाइपिंग टेस्ट</h2><p>20 मिनट · लंबा English पैसेज · सही शब्दों पर स्पीड।</p><a class="mn-btn" href="<?php echo esc_url(eh_mns_typing_url($R)); ?>">टाइपिंग शुरू करें<?php echo $ar; ?></a></div>
 <?php endif; ?>
 
 <?php if ($mode !== 'typing'): ?>

@@ -26,7 +26,8 @@ function eh_rest_save(WP_REST_Request $r) {
     $exam = sanitize_title($p['exam'] ?? '');
     if ($exam !== 'demo' && !eh_exam($exam)) return ['ok' => false];
     $uid = get_current_user_id();
-    $name = $uid ? '' : mb_substr(sanitize_text_field($p['name'] ?? ''), 0, 40);
+    if (!$uid) return new WP_REST_Response(['ok' => false, 'msg' => 'Please log in to take the typing test.'], 401);
+    $name = '';
     if (!empty($p['live']) && !$uid) return new WP_REST_Response(['ok' => false, 'msg' => 'Please log in to take Live Typing.'], 401);
     $live = !empty($p['live']) && $p['live'] === wp_date('Y-m-d') ? $p['live'] : null;
     $words = max(0, min(5000, (int) ($p['words'] ?? 0)));

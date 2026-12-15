@@ -78,10 +78,14 @@ Last update: 14 Nov 2026.
 
 - **AHC Mains** `/ahc-mains/` (alias `/hc-mains/`, 15 Dec 2026): `inc/mains.php`, `templates/mains.php`, `assets/eh-mains.css/js`, `data/ahc-mains.json` (test + sections A, B, C1, C2, D + model answers + typing passage). Teen mode: **कॉपी** (2 घंटे paper, phir 15 min upload), **टाइपिंग** (AHC typing page `?mains=<id>`, test ka apna ~500 shabd passage, 20 min lock), **एग्जाम** (likhit → jama → 20 min break → typing). Table `wp_eh_mains`. Copy files private: `option eh_mns_dir` (web root ke bahar, warna uploads me hashed folder), sirf `admin-post.php?action=eh_mns_file` se (student khud / admin). Upload 1 MB chunks, photo browser me ~1800px JPEG.
   - Jaanch: WP admin → UPSSSC Alert → **AHC Mains** (khand-war ank + tippani, save / jari / wapas). Student ko ank, rank, tippani sirf **jari** ke baad; model answers jama ke baad. Student page par kabhi mat likho ki copy kaun/kya jaanchta hai.
+  - **Abhi sirf admin ko dikhta hai** (user, 15 Dec): option `eh_mns_public` = 0 → `/ahc-mains/` baaki sab ko 404, home button/patti aur drawer link chhupe. User jab bole tab WP admin → AHC Mains → setting "सेक्शन सबको दिखाएँ" tick karo. Typing passage lamba (1,464 shabd), engine use kaatta nahi aur dohrata nahi (`CFG.mains`).
   - Bot (sirf owner): **✍️ AHC Mains — कॉपियाँ** (ginti, 📥 nayi copy bot chat me bhejo, 2 ek baar me). Draft: `#mains <id>` + lines `A 24 | tippani`, `B …`, `C1 …`, `C2 …`, `D …`, `F | poori copy par raay` → sirf draft, student ko nahi dikhta; jari user kare (admin ya ✅ button). Claude draft bhej sakta hai, **✅ jari button khud kabhi mat dabao**.
   - Payment nahi bana: `eh_mns_gate` (admin setting, abhi band) + user meta `eh_mns_paid` (admin me email daal kar). Fee aur Razorpay keys user se aayengi.
   - Naya test: JSON me jodo (ya option `eh_mns_extra`). Test chhupana = admin checkbox (`eh_mns_hidden`), delete nahi.
   - Pattern StudyIQ PDF se (advt 1 Jun 2026, 5.1/5.10/5.11/5.14); official detailed advt padha nahi gaya. Typing ke ank ka formula nahi mila, isliye sirf WPM, 25+ = qualified.
+
+- **Typing sirf login ke baad** (user, 15 Dec): `templates/typing.php` guest ko 🔒 login panel dikhata hai (demo bhi), `eh/v1/result` guest ko 401. Live Typing pehle se login wala.
+- **Passage kabhi chhota mat karo** (user ne baar baar kaha): HC RO/ARO typing (`exams.json` me `"long": true`) par 500 shabd ka cut nahi, 20 min ke liye ~2,400+ shabd jod ke dikhte hain.
 
 ## 8. Baaki / aage
 - Tablet hardware keyboard Hindi fix bana tha (commit f4495e0), user ne "abhi rahne do" bola — maange to wapas lagao.

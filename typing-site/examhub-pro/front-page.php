@@ -70,7 +70,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
       <a class="uh-btn uh-btn-o" href="<?php echo esc_url(home_url('/live-typing/')); ?>"><?php echo eh_t('Live Typing', 'लाइव टाइपिंग'); ?><?php echo $arrow; ?></a>
       <a class="uh-btn uh-btn-o" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>">HC RO/ARO Rank Checker<?php echo $arrow; ?></a>
       <a class="uh-btn uh-btn-hc" href="<?php echo esc_url(home_url('/exam/allahabad-high-court-ro-aro-english-typing-ahc/')); ?>"><?php echo eh_t('HC RO/ARO Typing', 'HC RO/ARO टाइपिंग'); ?><?php echo $arrow; ?></a>
-      <?php if (function_exists('eh_mns_url')): ?><a class="uh-btn uh-btn-mns" href="<?php echo esc_url(eh_mns_url()); ?>"><?php echo eh_t('AHC Mains · Copy + Typing', 'AHC Mains · कॉपी + टाइपिंग'); ?><?php echo $arrow; ?></a><?php endif; ?>
+      <?php if (function_exists('eh_mns_public') && eh_mns_public()): ?><a class="uh-btn uh-btn-mns" href="<?php echo esc_url(eh_mns_url()); ?>"><?php echo eh_t('AHC Mains · Copy + Typing', 'AHC Mains · कॉपी + टाइपिंग'); ?><?php echo $arrow; ?></a><?php endif; ?>
     </div>
     <ul class="uh-stats">
       <li><b data-count="100000" data-suffix="+">1,00,000+</b><span><?php echo eh_t('people took our typing test', 'लोगों ने टाइपिंग टेस्ट दिया'); ?></span></li>
@@ -114,7 +114,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
   </div>
 </div></section>
 
-<?php if (function_exists('eh_mns_url')): ?>
+<?php if (function_exists('eh_mns_public') && eh_mns_public()): ?>
 <section class="uh-mn"><div class="wrap">
   <a class="uh-mn-in" href="<?php echo esc_url(eh_mns_url()); ?>">
     <span class="uh-mn-txt">

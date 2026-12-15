@@ -41,10 +41,13 @@ function eh_mns_total_marks($t) { return array_sum(array_map(function ($s) { ret
 function eh_mns_modes() { return ['copy' => 'कॉपी मोड', 'typing' => 'टाइपिंग मोड', 'exam' => 'एग्जाम मोड']; }
 function eh_mns_url($id = 0) { return home_url('/' . EH_MNS_SLUG . '/' . ($id ? 'a/' . (int) $id . '/' : '')); }
 
+/* section switch: off = only admins see /ahc-mains/ (404 for everyone else), no home button or banner; data and code stay */
+function eh_mns_public() { return get_option('eh_mns_public', '0') === '1'; }
+function eh_mns_visible($uid = 0) { if (eh_mns_public()) return true; $uid = $uid ?: get_current_user_id(); return $uid && user_can($uid, 'manage_options'); }
 /* paid batch later: gate off = every logged-in user */
 function eh_mns_gate() { return get_option('eh_mns_gate', '0') === '1'; }
 function eh_mns_access($uid = 0) {
-    $uid = $uid ?: get_current_user_id(); if (!$uid) return false;
+    $uid = $uid ?: get_current_user_id(); if (!$uid || !eh_mns_visible($uid)) return false;
     if (!eh_mns_gate() || user_can($uid, 'manage_options')) return true;
     return (bool) get_user_meta($uid, 'eh_mns_paid', true);
 }
@@ -90,11 +93,12 @@ add_action('init', function () {
 add_filter('query_vars', function ($v) { $v[] = 'eh_mns'; $v[] = 'eh_mns_id'; return $v; });
 add_filter('pre_handle_404', function ($pre) { return get_query_var('eh_mns') ? true : $pre; });
 add_filter('pre_get_document_title', function ($t) {
-    return get_query_var('eh_mns') ? 'AHC RO/ARO Mains 2026 — Copy Writing, Typing and Exam Mode — ' . eh_opt('brand') : $t;
+    return get_query_var('eh_mns') && eh_mns_visible() ? 'AHC RO/ARO Mains 2026 — Copy Writing, Typing and Exam Mode — ' . eh_opt('brand') : $t;
 }, 10000);
 add_action('template_redirect', function () {
     if (!get_query_var('eh_mns')) return;
     global $wp_query;
+    if (!eh_mns_visible()) { $wp_query->set_404(); status_header(404); nocache_headers(); include get_404_template(); exit; }
     $wp_query->is_404 = false; $wp_query->is_home = false; $wp_query->is_page = false; $wp_query->is_singular = false;
     status_header(200); nocache_headers();
     include EH_DIR . '/templates/mains.php';
@@ -430,6 +434,7 @@ add_action('admin_post_eh_mns_save', function () {
 add_action('admin_post_eh_mns_settings', function () {
     if (!current_user_can('manage_options')) wp_die('No');
     check_admin_referer('eh_mns_settings');
+    update_option('eh_mns_public', !empty($_POST['public']) ? '1' : '0', false);
     update_option('eh_mns_gate', !empty($_POST['gate']) ? '1' : '0', false);
     $hid = array_values(array_intersect(array_map('sanitize_key', (array) ($_POST['hidden'] ?? [])), array_column(eh_mns_tests(true), 'id')));
     update_option('eh_mns_hidden', $hid, false);
@@ -462,6 +467,7 @@ foreach ($rows as $r) { $u = get_userdata((int) $r['uid']); $ts = eh_mns_test($r
 <?php } ?></tbody></table>
 <h2 style="margin-top:28px">सेटिंग</h2>
 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"><?php wp_nonce_field('eh_mns_settings'); ?><input type="hidden" name="action" value="eh_mns_settings">
+<p><label><input type="checkbox" name="public" value="1" <?php checked(eh_mns_public()); ?>> सेक्शन सबको दिखाएँ (होम पेज बटन और पट्टी समेत)</label> <small>(बंद होने पर पेज सिर्फ़ एडमिन को दिखता है, बाकी सबको 404।)</small></p>
 <p><label><input type="checkbox" name="gate" value="1" <?php checked(eh_mns_gate()); ?>> सिर्फ़ बैच वाले (paid) विद्यार्थी टेस्ट दे सकें</label> <small>(अभी बंद: हर लॉगिन यूज़र दे सकता है। पेमेंट जुड़ने पर चालू करें।)</small></p>
 <p>बैच में जोड़ें (ईमेल, कॉमा से अलग):<br><textarea name="paid" rows="2" cols="70"></textarea></p>
 <p>छिपे टेस्ट (वेबसाइट पर नहीं दिखेंगे, डेटा बना रहेगा):<br><?php foreach (eh_mns_tests(true) as $x) echo '<label style="margin-right:14px"><input type="checkbox" name="hidden[]" value="' . esc_attr($x['id']) . '" ' . checked(in_array($x['id'], eh_mns_hidden(), true), true, false) . '> ' . esc_html($x['title']) . '</label>'; ?></p>
