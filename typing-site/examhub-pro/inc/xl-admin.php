@@ -20,7 +20,7 @@ add_filter('rank_math/frontend/robots', function ($r) { if (get_query_var('eh_xl
 
 add_action('template_redirect', function () {
     if (!get_query_var('eh_xla')) return;
-    if (!is_user_logged_in()) { wp_safe_redirect(eh_login_page_url(eh_xla_url())); exit; }
+    if (!is_user_logged_in()) { $back = eh_xla_url(sanitize_key($_GET['t'] ?? '')); if (!empty($_GET['c'])) $back = add_query_arg('c', (int) $_GET['c'], $back); wp_safe_redirect(eh_login_page_url($back)); exit; }
     global $wp_query;
     if (!current_user_can('manage_options')) { $wp_query->set_404(); status_header(404); nocache_headers(); include get_404_template(); exit; }
     nocache_headers();
