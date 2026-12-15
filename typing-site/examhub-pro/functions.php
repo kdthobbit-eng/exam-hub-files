@@ -31,6 +31,7 @@ require EH_DIR . '/inc/survey.php';
 require EH_DIR . '/inc/hc-rank.php';
 require EH_DIR . '/inc/mains.php';
 require EH_DIR . '/inc/mains-pay.php';
+require EH_DIR . '/inc/xl-admin.php';
 
 /* ---------- setup ---------- */
 add_action('after_setup_theme', function () {
@@ -307,6 +308,7 @@ function eh_menu_icon($path) {
         '/exam-based-result/' => '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
         '/blog/' => '<path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-3.5 12V16h7v-1.5A6.5 6.5 0 0 0 12 2.5z"/>',
         '/ahc-mains/' => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+        '/xl-admin/' => '<path d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.3 7.5 10 4.3-1.7 7.5-5.4 7.5-10v-6z"/><path d="m9 12 2 2 4-4"/>',
     ];
     if ($path === '/mock-test/') return '<span class="eh-mi eh-mi-live" aria-hidden="true"><i></i></span>';
     return '<span class="eh-mi" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' . ($d[$path] ?? '<circle cx="12" cy="12" r="3"/>') . '</svg></span>';
@@ -317,6 +319,13 @@ function eh_member_links() {
         'mock' => ['/mock-test/', 'Live Mock'], 'live' => ['/live-typing/', 'Live Typing'], 'exams' => ['/exams/', 'All Exams Typing'], 'history' => ['/my-dashboard/', 'My Dashboard'],
         'hall' => ['/exam-hall-typing/', 'Exam Hall Typing'], 'download' => ['/download-passages/', 'Download Passages'], 'insight' => ['/typing-insight/', 'Typing Insight'],
     ];
+}
+/* extra menu links for site admins only (WordPress Administrator) */
+function eh_admin_links() {
+    if (!is_user_logged_in() || !current_user_can('manage_options')) return [];
+    $l = ['xladmin' => ['/xl-admin/', 'Admin Panel']];
+    if (function_exists('eh_mns_visible') && eh_mns_visible()) $l['mains'] = ['/ahc-mains/', 'AHC Mains'];
+    return $l;
 }
 function eh_member_nav($active = '') {
     if (is_user_logged_in()) return ''; /* logged-in users already have these links in the header, like the exam site */
@@ -336,7 +345,7 @@ add_filter('wp_nav_menu_items', function ($items, $args) {
 }, 10, 2);
 function eh_default_menu() {
     $items = is_user_logged_in()
-        ? array_merge([['/', 'Home']], array_values(eh_member_links()))
+        ? array_merge([['/', 'Home']], array_values(eh_member_links()), array_values(eh_admin_links()))
         : [['/', 'Home'], ['/mock-test/', 'Live Mock'], ['/exams/', 'Exams'], ['/demo-typing/', 'Demo Typing'], ['/live-typing/', 'Live Typing'], ['/exam-based-result/', 'Result'], ['/blog/', 'Typing Tips']];
     echo '<ul class="eh-menu">';
     $cur = rtrim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/') . '/';

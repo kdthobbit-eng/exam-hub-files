@@ -1,0 +1,41 @@
+/* Admin Panel (/xl-admin/). Builds on eh-mains.css: ivory, warm lines, saffron accent. */
+.xla-top{background:radial-gradient(800px 320px at 90% -20%,#ffe7d4 0,rgba(255,231,212,0) 60%),linear-gradient(180deg,var(--ivory),#fff);border-bottom:1px solid var(--line);padding:30px 0 26px}
+.xla-top h1{font-size:clamp(30px,5vw,44px);font-weight:800}
+.xla-sub{color:var(--mute);margin:6px 0 18px}
+.xla-ok{display:inline-block;background:var(--okb);color:var(--ok);font-weight:700;border-radius:10px;padding:6px 14px;margin:0 0 14px}
+.xla-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.xla-kpis div{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:0 6px 18px -14px rgba(75,49,29,.4)}
+.xla-kpis b{display:block;font:800 26px var(--fd);color:var(--br)}
+.xla-kpis span{font-size:14px;color:var(--mute)}
+.xla-state{margin:14px 0 0;background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:15px}
+.xla-state p{margin:0}
+.xla-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:4px;vertical-align:middle}
+.xla-dot.on{background:var(--ok);box-shadow:0 0 0 4px rgba(15,138,79,.14)}
+.xla-dot.off{background:var(--no);box-shadow:0 0 0 4px rgba(194,40,29,.12)}
+.xla-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:16px}
+.xla-body{padding:24px 0 48px;background:#fff}
+.xla-set{display:grid;grid-template-columns:1.6fr 1fr;gap:14px;margin-bottom:22px}
+.xla-card{background:var(--alt);border:1px solid var(--line);border-radius:18px;padding:18px;display:flex;flex-direction:column;gap:12px;align-items:flex-start}
+.xla-card h3{font-size:19px}
+.xla-sw{display:flex;gap:10px;align-items:flex-start;cursor:pointer}
+.xla-sw input{width:20px;height:20px;margin-top:3px;accent-color:var(--saf);flex:none}
+.xla-sw b{display:block;font-weight:700}
+.xla-sw small,.xla-muted{color:var(--mute);font-size:14px}
+.xla-fee{margin:0;font:700 22px var(--fd)}
+.xla-fee input{width:130px;height:46px;border:1.5px solid var(--line);border-radius:12px;padding:0 12px;font:700 20px var(--fb);background:#fff}
+.xla-tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line);margin-bottom:6px}
+.xla-tabs a{padding:10px 16px;font-weight:700;color:var(--mute);border-bottom:2.5px solid transparent;white-space:nowrap}
+.xla-tabs a.on{color:var(--saf);border-color:var(--saf)}
+.xla-row{display:flex;justify-content:space-between;gap:12px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.xla-row b{display:block;font-weight:700}
+.xla-row small{display:block;color:var(--mute);font-size:13.5px;word-break:break-all}
+.xla-row a{color:var(--saf)!important;font-weight:700}
+.xla-r{text-align:right;flex:none;max-width:52%}
+.xla-tag{display:inline-block;background:var(--saf2);color:var(--br1);border-radius:20px;padding:0 8px;font-size:12.5px;font-weight:700}
+.xla-tag.ok{background:var(--okb);color:var(--ok)}
+.xla-empty{color:var(--mute);padding:18px 4px}
+@media (max-width:760px){
+  .xla-kpis{grid-template-columns:1fr 1fr}
+  .xla-set{grid-template-columns:1fr}
+  .xla-links .mn-btn{flex:1 1 100%}
+}

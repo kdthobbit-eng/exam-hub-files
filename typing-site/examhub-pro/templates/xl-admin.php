@@ -1,0 +1,82 @@
+<?php
+/* Admin Panel (/xl-admin/). Logic: inc/xl-admin.php, look: assets/eh-mains.css + assets/eh-xla.css. Admin-only (checked before this file loads). */
+if (!defined('ABSPATH')) exit;
+$tab = sanitize_key($_GET['t'] ?? 'pay'); if (!in_array($tab, ['pay', 'students', 'copies', 'admins'], true)) $tab = 'pay';
+$s = function_exists('eh_mns_pay_stats') ? eh_mns_pay_stats() : ['students' => 0, 'today' => 0, 'live_n' => 0, 'live_sum' => 0, 'test_n' => 0, 'open' => 0];
+$c = function_exists('eh_mns_counts') ? eh_mns_counts() : [];
+$ready = function_exists('eh_mns_pay_ready') && eh_mns_pay_ready(); $live = $ready && eh_rzp_mode() === 'live';
+$rs = function ($p) { return '₹' . number_format_i18n(((int) $p) / 100); };
+$dt = function ($t) { return $t ? wp_date('d M, h:i A', (int) $t) : '-'; };
+get_header(); ?>
+<div class="mn xla">
+<section class="xla-top"><div class="mn-w">
+  <p class="mn-kick"><i></i> सिर्फ़ एडमिन को दिखता है</p>
+  <h1>Admin <em>Panel</em></h1>
+  <p class="xla-sub">AHC Mains बैच: पेमेंट, विद्यार्थी और कॉपियाँ। <?php echo esc_html(wp_date('d M, h:i A')); ?> तक का हाल।</p>
+  <?php if (!empty($_GET['ok'])) echo '<p class="xla-ok">सेव हो गया।</p>'; ?>
+  <div class="xla-kpis">
+    <div><b><?php echo (int) $s['students']; ?></b><span>बैच में विद्यार्थी</span></div>
+    <div><b><?php echo (int) $s['today']; ?></b><span>आज जुड़े</span></div>
+    <div><b><?php echo esc_html($rs($s['live_sum'])); ?></b><span>असली कमाई (<?php echo (int) $s['live_n']; ?> पेमेंट)</span></div>
+    <div><b><?php echo (int) ($c['pend'] ?? 0); ?></b><span>कॉपियाँ जाँच बाकी</span></div>
+  </div>
+  <div class="xla-state">
+    <p><span class="xla-dot <?php echo $ready ? 'on' : 'off'; ?>"></span> पेमेंट: <b><?php echo $ready ? ($live ? 'चालू · Live keys (असली पैसा)' : 'चालू · Test keys (असली पैसा नहीं कटता)') : 'बंद · keys नहीं डाली'; ?></b> · फ़ीस ₹<?php echo esc_html(number_format_i18n(eh_mns_fee())); ?> · टेस्ट पेमेंट: <?php echo (int) $s['test_n']; ?> · अधूरे: <?php echo (int) $s['open']; ?></p>
+  </div>
+  <div class="xla-links">
+    <a class="mn-btn" href="<?php echo esc_url(eh_mns_url()); ?>">Mains पेज देखें</a>
+    <a class="mn-btn mn-btn-o" href="<?php echo esc_url(admin_url('admin.php?page=eh-mns#pay')); ?>">Razorpay keys (WP admin)</a>
+  </div>
+</div></section>
+
+<section class="xla-body"><div class="mn-w">
+  <div class="xla-set">
+    <form method="post" class="xla-card"><?php wp_nonce_field('eh_xla_set'); ?><input type="hidden" name="xla" value="switches"><input type="hidden" name="t" value="<?php echo esc_attr($tab); ?>">
+      <h3>सेटिंग</h3>
+      <label class="xla-sw"><input type="checkbox" name="public" value="1" <?php checked(eh_mns_public()); ?>><span><b>Mains सेक्शन सबको दिखाएँ</b><small>बंद = सिर्फ़ एडमिन को दिखता है, बाकी सबको पेज नहीं मिलता।</small></span></label>
+      <label class="xla-sw"><input type="checkbox" name="gate" value="1" <?php checked(eh_mns_gate()); ?>><span><b>सिर्फ़ बैच वाले (paid) टेस्ट दे सकें</b><small>चालू = बाकी को ₹<?php echo esc_html(number_format_i18n(eh_mns_fee())); ?> भरकर जुड़ने का बटन दिखेगा।</small></span></label>
+      <button class="mn-btn">सेटिंग सेव करें</button>
+    </form>
+    <form method="post" class="xla-card"><?php wp_nonce_field('eh_xla_set'); ?><input type="hidden" name="xla" value="fee"><input type="hidden" name="t" value="<?php echo esc_attr($tab); ?>">
+      <h3>बैच फ़ीस</h3>
+      <p class="xla-fee">₹ <input type="number" name="fee" min="1" max="100000" value="<?php echo (int) eh_mns_fee(); ?>" inputmode="numeric"></p>
+      <small class="xla-muted">विद्यार्थी को यही रकम दिखेगी और कटेगी।</small>
+      <button class="mn-btn mn-btn-o">फ़ीस सेव करें</button>
+    </form>
+  </div>
+
+  <nav class="xla-tabs"><?php foreach (['pay' => 'पेमेंट', 'students' => 'विद्यार्थी', 'copies' => 'कॉपियाँ', 'admins' => 'एडमिन'] as $k => $l) echo '<a class="' . ($k === $tab ? 'on' : '') . '" href="' . esc_url(eh_xla_url($k)) . '">' . esc_html($l) . '</a>'; ?></nav>
+
+  <div class="xla-list">
+  <?php if ($tab === 'pay'):
+    $rows = eh_mns_pay_rows(100);
+    if (!$rows) echo '<p class="xla-empty">अभी कोई पेमेंट नहीं।</p>';
+    foreach ($rows as $r): ?>
+    <div class="xla-row"><div><b><?php echo esc_html($r['name']); ?></b><small><?php echo esc_html($r['email']); ?></small></div>
+      <div class="xla-r"><b><?php echo esc_html($rs($r['amount'])); ?></b><small><span class="xla-tag <?php echo $r['status'] === 'paid' ? 'ok' : ''; ?>"><?php echo esc_html(eh_mns_pay_status_label($r['status'])); ?></span> <?php echo $r['mode'] === 'live' ? 'Live' : 'Test'; ?> · <?php echo esc_html($dt($r['paid'] ?: $r['created'])); ?></small></div></div>
+  <?php endforeach;
+  elseif ($tab === 'students'):
+    $st = eh_mns_batch_students(300);
+    if (!$st) echo '<p class="xla-empty">बैच में अभी कोई विद्यार्थी नहीं।</p>';
+    foreach ($st as $x): ?>
+    <div class="xla-row"><div><b><?php echo esc_html($x['name']); ?></b><small><?php echo esc_html($x['email']); ?></small></div>
+      <div class="xla-r"><b><?php echo $x['amount'] ? esc_html($rs($x['amount'])) : '-'; ?></b><small><?php echo esc_html($x['how'] . ' · ' . $dt($x['at'])); ?></small></div></div>
+  <?php endforeach;
+  elseif ($tab === 'copies'):
+    global $wpdb; $tb = eh_mns_table();
+    $rows = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tb)) === $tb ? array_map('eh_mns_tick', $wpdb->get_results("SELECT * FROM $tb ORDER BY (status='submitted') DESC, id DESC LIMIT 100", ARRAY_A) ?: []) : [];
+    echo '<p class="xla-muted">जाँच बाकी ' . (int) ($c['pend'] ?? 0) . ' · ड्राफ़्ट तैयार ' . (int) ($c['drafted'] ?? 0) . ' · जारी ' . (int) ($c['rel'] ?? 0) . ' · अभी लिख रहे ' . (int) ($c['running'] ?? 0) . '</p>';
+    if (!$rows) echo '<p class="xla-empty">अभी कोई कॉपी नहीं।</p>';
+    foreach ($rows as $r): $u = get_userdata((int) $r['uid']); $ts = eh_mns_test($r['test']); ?>
+    <div class="xla-row"><div><b>#<?php echo (int) $r['id']; ?> · <?php echo esc_html($u ? $u->display_name : '-'); ?></b><small><?php echo esc_html(($ts['title'] ?? $r['test']) . ' · ' . (eh_mns_modes()[$r['mode']] ?? $r['mode'])); ?></small></div>
+      <div class="xla-r"><b><?php echo esc_html(eh_mns_status_label($r)); ?></b><small><?php echo $r['status'] === 'released' ? 'अंक ' . esc_html((float) $r['total']) : esc_html($dt($r['submitted'])); ?><?php if ($r['mode'] !== 'typing') echo ' · <a href="' . esc_url(admin_url('admin.php?page=eh-mns&a=' . (int) $r['id'])) . '">जाँचें</a>'; ?></small></div></div>
+  <?php endforeach;
+  else:
+    echo '<p class="xla-muted">वेबसाइट पर ये WordPress अकाउंट एडमिन (Administrator) हैं। इन्हीं से लॉगिन करने पर यह पैनल और Mains पेज दिखता है।</p>';
+    foreach (eh_xla_admins() as $a): ?>
+    <div class="xla-row"><div><b><?php echo esc_html($a['name']); ?></b><small><?php echo esc_html($a['email']); ?></small></div><div class="xla-r"><span class="xla-tag ok">Admin</span></div></div>
+  <?php endforeach; endif; ?>
+  </div>
+</div></section>
+</div>
+<?php get_footer();
