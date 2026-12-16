@@ -31,6 +31,7 @@ require EH_DIR . '/inc/survey.php';
 require EH_DIR . '/inc/hc-rank.php';
 require EH_DIR . '/inc/mains.php';
 require EH_DIR . '/inc/mains-learn.php';
+require EH_DIR . '/inc/dash-start.php';
 require EH_DIR . '/inc/mains-pay.php';
 require EH_DIR . '/inc/mains-diag.php';
 require EH_DIR . '/inc/xl-admin.php';
@@ -300,9 +301,10 @@ function eh_tg_buttons($class = '') {
 function eh_menu_icon($path) {
     $d = [
         '/' => '<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v12h13V9"/><path d="M10 21v-6h4v6"/>',
+        '/?site=1' => '<path d="M3 10.5 12 3l9 7.5"/><path d="M5.5 9v12h13V9"/><path d="M10 21v-6h4v6"/>',
         '/live-typing/' => '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/>',
         '/exams/' => '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/>',
-        '/my-dashboard/' => '<circle cx="12" cy="12" r="9"/><path d="M12 7.5V12l3 2"/>',
+        '/my-dashboard/' => '<rect x="3.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.5"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.5"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.5"/>',
         '/exam-hall-typing/' => '<path d="M3 21h18M5 21v-9M9.5 21v-9M14.5 21v-9M19 21v-9M2.5 9.5 12 4l9.5 5.5z"/>',
         '/download-passages/' => '<path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5"/><path d="M4.5 20.5h15"/>',
         '/typing-insight/' => '<path d="M3.5 3.5v17h17"/><path d="m7.5 15 4-4.5 3 3 5.5-6.5"/>',
@@ -347,13 +349,21 @@ add_filter('wp_nav_menu_items', function ($items, $args) {
 }, 10, 2);
 function eh_default_menu() {
     $items = is_user_logged_in()
-        ? array_merge([['/', 'Home']], array_values(eh_member_links()), array_values(eh_admin_links()))
+        ? array_merge([['/my-dashboard/', 'Dashboard'], ['/?site=1', 'Website Home']], array_values(array_diff_key(eh_member_links(), ['history' => 1])), array_values(eh_admin_links()))
         : [['/', 'Home'], ['/mock-test/', 'Live Mock'], ['/exams/', 'Exams'], ['/demo-typing/', 'Demo Typing'], ['/live-typing/', 'Live Typing'], ['/exam-based-result/', 'Result'], ['/blog/', 'Typing Tips']];
     echo '<ul class="eh-menu">';
     $cur = rtrim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/') . '/';
     foreach ($items as $i) echo '<li' . ($cur === $i[0] ? ' class="current-menu-item"' : '') . '><a href="' . esc_url(home_url($i[0])) . '">' . eh_menu_icon($i[0]) . '<span class="eh-ml">' . esc_html($i[1]) . '</span></a></li>';
     echo '</ul>';
 }
+
+/* owner (16 Dec): a logged-in student never sees the site's home page; the dashboard is their home. ?site=1 opens the real home page */
+add_action('template_redirect', function () {
+    if (!is_front_page() || !is_user_logged_in() || current_user_can('edit_posts')) return;
+    if (isset($_GET['site']) || is_paged() || is_search() || ($_SERVER['REQUEST_METHOD'] ?? 'GET') !== 'GET') return;
+    nocache_headers(); wp_safe_redirect(home_url('/my-dashboard/'), 302); exit;
+}, 1);
+function eh_site_home_url() { return add_query_arg('site', '1', home_url('/')); }
 
 /* login redirect: normal users go to dashboard */
 add_filter('login_redirect', function ($to, $req, $user) {

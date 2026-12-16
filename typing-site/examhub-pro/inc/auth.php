@@ -21,8 +21,11 @@ function eh_safe_redirect_target() {
     $r = isset($_REQUEST['redirect_to']) ? rawurldecode(wp_unslash($_REQUEST['redirect_to'])) : '';
     if (!$r && !empty($_COOKIE['eh_back'])) $r = rawurldecode(wp_unslash($_COOKIE['eh_back']));
     if ($r && preg_match('#/(login|signup|wp-login\.php)(/|\?|$)#', $r)) $r = '';
-    $r = wp_validate_redirect($r, home_url('/'));
-    return $r ?: home_url('/');
+    $dash = home_url('/my-dashboard/');
+    $r = wp_validate_redirect($r, $dash);
+    /* owner (16 Dec): after login or signup a student lands on the dashboard, never on the site's home page */
+    if ($r && !parse_url($r, PHP_URL_QUERY) && rtrim((string) parse_url($r, PHP_URL_PATH), '/') === rtrim((string) parse_url(home_url('/'), PHP_URL_PATH), '/')) $r = '';
+    return $r ?: $dash;
 }
 
 /* Form handling */
@@ -78,8 +81,9 @@ add_action('template_redirect', function () {
     ]);
     if (is_wp_error($uid)) { $GLOBALS['eh_auth_error'] = 'Could not create the account. Please try again.'; return; }
     if ($mo) update_user_meta($uid, 'eh_mobile', $mo);
+    update_user_meta($uid, 'eh_welcome', time()); /* dashboard shows the platform walkthrough until the student closes it */
     wp_set_current_user($uid); wp_set_auth_cookie($uid, true, is_ssl());
-    wp_safe_redirect(eh_safe_redirect_target()); exit;
+    wp_safe_redirect(empty($_REQUEST['redirect_to']) ? home_url('/my-dashboard/?welcome=1') : eh_safe_redirect_target()); exit;
 }, 0);
 
 function eh_unique_login($email) {
