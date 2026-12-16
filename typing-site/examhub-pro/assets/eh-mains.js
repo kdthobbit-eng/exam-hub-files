@@ -7,10 +7,27 @@
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function hms(sec, h) { sec = Math.max(0, Math.floor(sec)); var H = Math.floor(sec / 3600), m = Math.floor(sec / 60) % 60, s = sec % 60, p = function (n) { return (n < 10 ? '0' : '') + n; }; return (h || H ? p(H) + ':' : '') + p(m) + ':' + p(s); }
   function size(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
-  function post(path, data) {
+  /* a non-JSON answer (hosting firewall page, PHP error page) is reported to the site so the owner can see why */
+  function report(path, st, txt) {
+    if (!M.ajax || !M.lognonce) return;
+    try { var f = new FormData(); f.append('action', 'eh_mns_clientlog'); f.append('n', M.lognonce); f.append('p', path); f.append('s', st); f.append('x', String(txt || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').slice(0, 160)); fetch(M.ajax, { method: 'POST', credentials: 'same-origin', body: f }).catch(function () {}); } catch (e) {}
+  }
+  function parse(path, r) {
+    return r.text().then(function (t) {
+      try { return JSON.parse(t.replace(/^\uFEFF/, '').replace(/^[^{\[]*(?=[{\[])/, '')); }
+      catch (e) { report(path, r.status, t); return { ok: false, bad: true, msg: 'सर्वर से जवाब नहीं आया (कोड ' + r.status + '), दोबारा कोशिश करें।', code: r.status }; }
+    });
+  }
+  function post(path, data, again) {
     return fetch(M.api + path, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': M.nonce }, body: JSON.stringify(data || {}) })
-      .then(function (r) { return r.json().catch(function () { return { ok: false, msg: 'सर्वर से जवाब नहीं आया, दोबारा कोशिश करें।', code: r.status }; }).then(function (j) { if (j && j.code === 'rest_forbidden') j.msg = 'दोबारा लॉगिन करें।'; return j || {}; }); })
-      .catch(function () { return { ok: false, msg: 'इंटरनेट कनेक्शन देखें और दोबारा कोशिश करें।' }; });
+      .then(function (r) { return parse(path, r); })
+      .then(function (j) {
+        if (j && j.bad && !again && ['paid', 'remove', 'move'].indexOf(path) < 0) return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return post(path, data, true); });
+        if (j && (j.code === 'rest_forbidden' || j.code === 'rest_not_logged_in')) j.msg = 'दोबारा लॉगिन करें।';
+        if (j && j.code === 'rest_cookie_invalid_nonce') j.msg = 'पेज पुराना हो गया, पेज दोबारा खोलें।';
+        if (j && j.ok === false && !j.msg) j.msg = j.message || 'कुछ गड़बड़ हुई, दोबारा कोशिश करें।';
+        return j || {};
+      }, function () { return { ok: false, msg: 'इंटरनेट कनेक्शन देखें और दोबारा कोशिश करें।' }; });
   }
   /* the site header is sticky, so sticky parts of this page sit just under it */
   function hh() { var h = $('.eh-header'); document.documentElement.style.setProperty('--mn-hh', (h ? h.offsetHeight : 0) + 'px'); }
@@ -21,7 +38,7 @@
   if (modal) {
     var rules = {
       copy: ['प्रश्न-पत्र खुलते ही 2 घंटे का टाइमर चलेगा।', 'सादे कागज़ पर साफ़ हाथ से लिखिए। हर उत्तर से पहले खण्ड लिखें।', 'समय खत्म होने के बाद कॉपी अपलोड करने के लिए 15 मिनट और मिलेंगे।', 'फ़ोटो या PDF अपलोड करके “कॉपी जमा करें” दबाएँ। जमा के बाद बदलाव नहीं होगा।'],
-      typing: ['English का लगभग 500 शब्द का पैसेज, 20 मिनट।', 'स्पीड सिर्फ़ सही शब्दों पर गिनी जाएगी, Backspace चलता है।', 'Stage-III में पास होने के लिए 25 WPM ज़रूरी।'],
+      typing: ['English का लंबा पैसेज, 20 मिनट (तेज़ टाइपिस्ट भी पूरा न कर पाए, असली परीक्षा जैसा)।', 'स्पीड सिर्फ़ सही शब्दों पर गिनी जाएगी, Backspace चलता है।', 'Stage-III में पास होने के लिए 25 WPM ज़रूरी।'],
       exam: ['यह असली परीक्षा जैसा है: पहले लिखित, फिर टाइपिंग।', 'Stage-II लिखित: 2 घंटे। फिर कॉपी अपलोड करके जमा करें।', 'जमा के बाद 20 मिनट का ब्रेक, फिर 20 मिनट का English टाइपिंग टेस्ट।', 'बीच में पेज बंद हो जाए तो “मेरे टेस्ट” से वहीं से आगे बढ़ें।']
     }, kick = { copy: 'कॉपी मोड · Stage-II', typing: 'टाइपिंग मोड · Stage-III', exam: 'एग्जाम मोड · Stage-II + III' };
     var cur = null, go = $('#mn-mgo'), ag = $('#mn-mag'), er = $('#mn-merr');
@@ -127,7 +144,7 @@
         var part = function (c, tries) {
           var url = M.api + 'upload?' + ['a=' + A.id, 'k=' + k, 'c=' + c, 'n=' + n, 'name=' + encodeURIComponent(name)].join('&');
           return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream', 'X-WP-Nonce': M.nonce }, body: blob.slice(c * CH, Math.min(blob.size, (c + 1) * CH)) })
-            .then(function (r) { return r.json().catch(function () { return { ok: false, msg: 'सर्वर से जवाब नहीं आया।', retry: true }; }); }, function () { return { ok: false, msg: 'इंटरनेट कनेक्शन टूट गया।', retry: true }; })
+            .then(function (r) { return parse('upload', r).then(function (j) { if (j.bad) { j.retry = true; j.msg = 'सर्वर से जवाब नहीं आया (कोड ' + j.code + ')।'; } return j; }); }, function () { return { ok: false, msg: 'इंटरनेट कनेक्शन टूट गया।', retry: true }; })
             .then(function (j) {
               if (!j.ok) { if (j.retry && tries < 3) return new Promise(function (r) { setTimeout(r, 1500 * (tries + 1)); }).then(function () { return part(c, tries + 1); }); return Promise.reject(j.msg || 'अपलोड नहीं हुआ।'); }
               q.pct = Math.round(100 * (c + 1) / n); render();

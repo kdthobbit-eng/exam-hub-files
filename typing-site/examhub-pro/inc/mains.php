@@ -361,7 +361,8 @@ function eh_mns_bot_view() {
     $txt = '✍️ <b>AHC Mains — कॉपियाँ</b>' . (function_exists('eh_mns_pay_check_txt') ? "\n" . eh_mns_pay_check_txt() . (function_exists('eh_mns_pay_stats') ? ' · बैच में: ' . eh_mns_pay_stats()['students'] : '') : '') . "\n\n📥 जाँच बाकी: <b>" . $n('pend') . '</b> (ड्राफ़्ट तैयार ' . $n('drafted') . ')'
         . "\n📨 अभी बॉट पर नहीं भेजी: " . $n('unsent') . "\n✅ रिज़ल्ट जारी: " . $n('rel') . "\n🟢 अभी लिख रहे: " . $n('running') . "\n⌨️ टाइपिंग दी: " . $n('typed') . "\n👤 कुल विद्यार्थी: " . $n('ppl') . "\n🗓 आज जमा: " . $n('today')
         . (function_exists('eh_xla_admins') ? "\n\n🔐 वेबसाइट एडमिन (WordPress): " . esc_html(implode(', ', array_column(eh_xla_admins(), 'email'))) . "\n🛠 Admin Panel: " . esc_html(eh_xla_url()) : '')
-        . "\n\nड्राफ़्ट अंक भेजने का तरीका:\n<code>#mains 12\nA 24 | टिप्पणी\nB 22 | …\nC1 20 | …\nC2 19 | …\nD 31 | …\nF | पूरी कॉपी पर राय</code>\nजाँचना और जारी करना: Admin Panel (xlstudy.in/xl-admin) → कॉपियाँ → जाँचें, या ड्राफ़्ट के नीचे ✅ बटन।";
+        . "\n\nड्राफ़्ट अंक भेजने का तरीका:\n<code>#mains 12\nA 24 | टिप्पणी\nB 22 | …\nC1 20 | …\nC2 19 | …\nD 31 | …\nF | पूरी कॉपी पर राय</code>\nजाँचना और जारी करना: Admin Panel (xlstudy.in/xl-admin) → कॉपियाँ → जाँचें, या ड्राफ़्ट के नीचे ✅ बटन।"
+        . (function_exists('eh_mns_diag_txt') ? eh_mns_diag_txt() : '');
     $kb = [];
     if ($n('unsent')) $kb[] = [['text' => '📥 नई कॉपियाँ यहाँ भेजो (' . $n('unsent') . ')', 'callback_data' => 'mns:send']];
     $kb[] = [['text' => '🔄 Refresh', 'callback_data' => 'mns'], ['text' => '☰ Menu', 'callback_data' => 'menu']];

@@ -31,6 +31,7 @@ require EH_DIR . '/inc/survey.php';
 require EH_DIR . '/inc/hc-rank.php';
 require EH_DIR . '/inc/mains.php';
 require EH_DIR . '/inc/mains-pay.php';
+require EH_DIR . '/inc/mains-diag.php';
 require EH_DIR . '/inc/xl-admin.php';
 
 /* ---------- setup ---------- */
