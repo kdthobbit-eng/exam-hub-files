@@ -707,3 +707,24 @@ html.mn-isfs body{background:#fff}
 @media(max-width:960px){.mx-fgrid{grid-template-columns:1fr 1fr}}
 @media(max-width:600px){.mx-fgrid{grid-template-columns:1fr}.mx-rep-b{gap:12px}.mx-ring{width:104px;height:104px}.mx-ring span{width:82px;height:82px}.mx-ring b{font-size:26px}.mx-f{padding:16px}}
 @media(prefers-reduced-motion:reduce){.mx-live,.mx-bars i,.mx-rep{animation:none}}
+/* ===== photos in every section (16 Dec, owner: "premium pics, jaise home page") ===== */
+.mx-ph{position:relative;margin:0 0 24px;border-radius:22px;overflow:hidden;aspect-ratio:4/1;background:#f2ebe0;box-shadow:0 26px 50px -36px rgba(75,49,29,.55);isolation:isolate}
+.mx-ph img{width:100%;height:100%;object-fit:cover;display:block;transform:scale(1.02);transition:transform 1.2s ease;filter:saturate(.92) contrast(1.02)}
+.mx-ph:hover img{transform:scale(1.06)}
+.mx-ph:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(255,247,239,.62),rgba(255,247,239,.08) 55%,rgba(232,89,12,.08));pointer-events:none;z-index:1}
+.mx-ph figcaption{position:absolute;left:18px;bottom:16px;z-index:2;display:grid;gap:1px;padding:10px 16px;border-radius:14px;background:rgba(255,255,255,.82);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(255,255,255,.9);box-shadow:0 12px 26px -18px rgba(75,49,29,.6);max-width:calc(100% - 36px)}
+.mx-ph figcaption b{font:800 16px var(--fd);color:var(--ink)}
+.mx-ph figcaption small{font-size:13px;font-weight:600;color:var(--br1)}
+/* hero: court photo behind the report card */
+.mx-art{position:relative;padding:34px 0 0 34px}
+.mx-hph{position:absolute;inset:0 0 40px 0;margin:0;border-radius:28px;overflow:hidden;box-shadow:0 30px 60px -40px rgba(75,49,29,.6)}
+.mx-hph img{width:100%;height:100%;object-fit:cover;display:block;filter:saturate(.85) brightness(1.05)}
+.mx-hph:after{content:"";position:absolute;inset:0;background:linear-gradient(200deg,rgba(255,247,239,.1),rgba(255,241,230,.55))}
+.mx-art>.mx-rep,.mx-art>.mn-resume{position:relative;z-index:1;margin-left:auto;max-width:400px}
+/* paused gate */
+.mx-pz{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:9px;vertical-align:middle;background:var(--saf);box-shadow:4px 0 0 0 #fff,8px 0 0 0 var(--saf);width:4px}
+.mx-pzt{display:flex;justify-content:space-between;align-items:center;margin:10px 0 14px;padding:12px 16px;border-radius:14px;background:var(--saf2);border:1px solid #f3d6bf;font-weight:700;color:var(--br1)}
+.mx-pzt b{font:800 26px var(--fd);color:var(--saf);letter-spacing:.02em}
+@media(max-width:900px){.mx-ph{aspect-ratio:16/7}.mx-art{padding:24px 0 0 18px;margin-top:8px}.mx-art>.mx-rep,.mx-art>.mn-resume{max-width:none}}
+@media(max-width:600px){.mx-ph{border-radius:18px;margin-bottom:18px}.mx-ph figcaption{left:12px;bottom:12px;padding:8px 12px}.mx-ph figcaption b{font-size:14.5px}.mx-ph figcaption small{font-size:12px}}
+@media(prefers-reduced-motion:reduce){.mx-ph img{transition:none}}

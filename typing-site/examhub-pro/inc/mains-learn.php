@@ -83,7 +83,7 @@ function eh_mns_sec_rules() {
 function eh_mns_gen_rules($sec = false) {
     return array_filter([
         $sec ? 'This is <b>one section</b> of the written paper.' : '<b>All five questions are compulsory.</b> Answer them in any order.',
-        'The <b>timer starts only when you press Begin test</b> below. It does not stop if you close the page; open the test again from <b>My tests</b> to continue where you left.',
+        'The <b>timer starts only when you press Begin test</b> below. If you leave the page it <b>pauses</b>; open the test again from <b>My tests</b> and press <b>Resume Test</b> to continue.',
         'Write on <b>plain paper</b> with a blue or black pen. ' . ($sec ? 'Write the <b>section and question number</b> at the top.' : 'Start <b>every section on a new page</b> and write its number in the margin.'),
         '<b>Number your pages</b> and write <b>neatly</b>; the checker marks only what can be read.',
         'Write the <b>word count</b> at the end of the essay and the précis.',

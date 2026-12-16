@@ -11,12 +11,14 @@ if ($view === 'a') {
     $R = eh_mns_row((int) get_query_var('eh_mns_id'));
     if ($R && (int) $R['uid'] !== $uid && !current_user_can('manage_options')) $R = null;
     $T = $R ? eh_mns_test($R['test']) : null;
+    /* the student opened the test again: the clock stays stopped until they press Resume Test (not right after Begin test, which reloads this page) */
+    if ($R && (int) $R['uid'] === $uid && $R['status'] === 'writing' && (int) $R['started'] && time() - (int) ($R['beat'] ?? 0) > 15) $R = eh_mns_pause_row($R);
 }
 if ($uid && $view !== 'a' && function_exists('eh_mns_pay_reconcile')) eh_mns_pay_reconcile($uid); /* paid but the browser closed before it reported back */
 $cfg = ['api' => esc_url_raw(rest_url('eh/v1/mns/')), 'nonce' => wp_create_nonce('wp_rest'), 'login' => eh_login_page_url(eh_mns_url()), 'in' => (bool) $uid, 'now' => time(), 'chunk' => EH_MNS_CHUNK, 'fileMax' => EH_MNS_FILE_MAX, 'totalMax' => EH_MNS_TOTAL_MAX, 'filesMax' => EH_MNS_FILES_MAX, 'ajax' => admin_url('admin-ajax.php'), 'lognonce' => $uid ? wp_create_nonce('eh_mns_log') : ''];
 if ($R && $T) {
     $tm = eh_mns_times($R);
-    $cfg['a'] = ['id' => (int) $R['id'], 'status' => $R['status'], 'mode' => $R['mode'], 'started' => (int) $R['started'], 'writeEnd' => $tm['write_end'], 'uploadEnd' => $tm['upload_end'],
+    $cfg['a'] = ['id' => (int) $R['id'], 'status' => $R['status'], 'mode' => $R['mode'], 'started' => (int) $R['started'], 'writeEnd' => $tm['write_end'], 'uploadEnd' => $tm['upload_end'], 'paused' => $tm['paused'], 'dur' => 60 * (int) ($T['minutes'] ?? 120),
         'gap' => $tm['gap'], 'submitted' => (int) $R['submitted'], 'typed' => (int) $R['typing_rid'] > 0, 'typingUrl' => eh_mns_typing_url($R), 'files' => eh_mns_files_public($R),
         'secs' => array_map(function ($s) { return ['k' => strtoupper($s['k']), 'l' => eh_mns_sec_short(strtoupper($s['k'])), 'n' => eh_mns_secmeta()[strtoupper($s['k'])]['hi'] ?? ($s['hi'] ?? $s['name']), 'm' => (float) $s['marks']]; }, $T['sections'] ?? [])];
 }
@@ -27,9 +29,9 @@ $modes = [
 ];
 /* start-dialog instructions: short, English with a light Hindi touch, bold where it matters (owner: "jo bhi instructions ho bold me dikhe"; 16 Dec: fewer words) */
 $cfg['rules'] = [
-    'copy' => ['The <b>2-hour timer starts only on Begin test</b>, in full screen.', 'Write on <b>plain paper</b>, <b>each section on a new page</b>. हर खण्ड नए पन्ने से।', 'Then <b>15 minutes only for upload</b>.', 'Upload in <b>each section\'s own box</b>, then press <b>Submit Copy</b>.', 'Page closed? Reopen from <b>My Tests</b>. <b>The timer does not stop.</b>'],
+    'copy' => ['The <b>2-hour timer starts only on Begin test</b>, in full screen.', 'Write on <b>plain paper</b>, <b>each section on a new page</b>. हर खण्ड नए पन्ने से।', 'Then <b>15 minutes only for upload</b>.', 'Upload in <b>each section\'s own box</b>, then press <b>Submit Copy</b>.', 'Left the page? The <b>timer pauses</b> and runs again only when you press <b>Resume Test</b>.'],
     'typing' => ['<b>20 minutes</b>, a long English passage.', 'Speed counts <b>correct words only</b>.', 'Practice pass mark: <b>25 WPM net</b>.'],
-    'exam' => ['<b>Exactly like the exam</b>: written first, then typing.', 'Written: <b>2 hours</b> from Begin test, then upload and submit.', 'Then a <b>20-minute break</b> and <b>20 minutes of typing</b>.', 'Page closed? Reopen from <b>My Tests</b>. <b>The timer does not stop.</b>'],
+    'exam' => ['<b>Exactly like the exam</b>: written first, then typing.', 'Written: <b>2 hours</b> from Begin test, then upload and submit.', 'Then a <b>20-minute break</b> and <b>20 minutes of typing</b>.', 'Left the page? The written <b>timer pauses</b> until you press <b>Resume Test</b>.'],
     'sec' => ['<b>One section</b>, <b>{min}-minute timer</b>, starts on Begin test.', 'Write on <b>plain paper</b>, question number at the top.', 'Then <b>{grace} minutes only for upload</b>.', 'Upload photos or a PDF, then press <b>Submit Copy</b>.'],
 ];
 $cfg['kick'] = ['copy' => 'Copy Mode · Stage-II', 'typing' => 'Typing · Stage-III', 'exam' => 'Exam Mode · Stage-II + III', 'sec' => 'Sectional Test · Copy Mode'];
@@ -91,10 +93,18 @@ $rules = eh_mns_sec_rules(); $gen = eh_mns_gen_rules($isSec); ?>
 </div></section>
 <?php elseif ($st === 'writing'): ?>
 <div class="mn-fs" id="mn-fs" hidden><div class="mn-fsbox" role="dialog" aria-modal="true" aria-labelledby="mn-fsh">
+  <?php if (!empty($cfg['a']['paused'])): $pl = max(0, (int) $cfg['a']['uploadEnd'] - time()); $pw = max(0, (int) $cfg['a']['writeEnd'] - time()); ?>
+  <p class="mn-k2"><?php echo esc_html($T['title']); ?></p><h3 id="mn-fsh"><span class="mx-pz"></span>Test paused</h3>
+  <p class="mx-pzt"><?php echo $pw > 0 ? 'Writing time left' : 'Upload time left'; ?><b><?php echo esc_html(sprintf('%d:%02d:%02d', intdiv($pw ?: $pl, 3600), intdiv(($pw ?: $pl) % 3600, 60), ($pw ?: $pl) % 60)); ?></b></p>
+  <ul class="mn-fsl"><li>The timer is <b>stopped</b>. It runs again only when you press <b>Resume Test</b>. <span class="mx-thi">Resume दबाने पर ही टाइमर चलेगा</span></li><li>Keep your paper and pen ready before you resume.</li></ul>
+  <button type="button" class="mn-btn" data-resume>Resume Test<?php echo $ar; ?></button>
+  <p class="mn-err" id="mn-rerr" hidden></p>
+  <?php else: ?>
   <p class="mn-k2"><?php echo esc_html($T['title']); ?></p><h3 id="mn-fsh">Your test is ready</h3>
-  <ul class="mn-fsl"><li><b>The timer has started.</b> It does not stop if you leave.</li><li><b>Plain paper</b>, <?php echo $isSec ? 'question number at the top' : 'each section on a new page'; ?>. <span class="mx-thi"><?php echo $isSec ? 'ऊपर प्रश्न संख्या' : 'हर खण्ड नए पन्ने से'; ?></span></li><li>Upload in <b><?php echo $isSec ? 'the upload box' : "each section's own box"; ?></b>, then <b>Submit Copy</b>.</li></ul>
+  <ul class="mn-fsl"><li><b>The timer has started.</b> If you leave the page it pauses until you press Resume Test.</li><li><b>Plain paper</b>, <?php echo $isSec ? 'question number at the top' : 'each section on a new page'; ?>. <span class="mx-thi"><?php echo $isSec ? 'ऊपर प्रश्न संख्या' : 'हर खण्ड नए पन्ने से'; ?></span></li><li>Upload in <b><?php echo $isSec ? 'the upload box' : "each section's own box"; ?></b>, then <b>Submit Copy</b>.</li></ul>
   <button type="button" class="mn-btn" data-fs>Enter Full Screen<?php echo $ar; ?></button>
   <button type="button" class="mn-lnk" data-fsno>Continue without full screen</button>
+  <?php endif; ?>
 </div></div>
 <div class="mn-fsbar" id="mn-fsbar" hidden><span>You are not in full screen.</span><button type="button" class="mn-lnk" data-fs>Return to full screen</button></div>
 <section class="mn-run"><div class="mn-w mn-run-in">

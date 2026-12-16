@@ -14,6 +14,14 @@ $pay = function_exists('eh_mns_pay_ready') && eh_mns_pay_ready(); $fee = $pay ? 
 $login = eh_login_page_url(eh_mns_url());
 $ck = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
 $hi = function ($k) use ($sm) { return $sm[$k]['hi'] ?? ''; };
+/* photos: Unsplash (free licence, same source as the home page); served as WebP/AVIF by auto=format, lazy, sized per screen */
+$pu = function ($id, $w) { return 'https://images.unsplash.com/photo-' . $id . '?auto=format&fit=crop&q=60&w=' . (int) $w; };
+$pic = function ($id, $cap, $hcap = '', $cls = 'mx-ph', $eager = false) use ($pu) {
+    $set = []; foreach ([480, 800, 1200] as $x) $set[] = esc_url($pu($id, $x)) . ' ' . $x . 'w';
+    return '<figure class="' . esc_attr($cls) . '"><img src="' . esc_url($pu($id, 800)) . '" srcset="' . implode(', ', $set) . '" sizes="(max-width: 900px) 100vw, 1100px" width="1200" height="300" alt="" ' . ($eager ? 'fetchpriority="low"' : 'loading="lazy"') . ' decoding="async">'
+        . ($cap !== '' ? '<figcaption><b>' . esc_html($cap) . '</b>' . ($hcap !== '' ? '<small>' . esc_html($hcap) . '</small>' : '') . '</figcaption>' : '') . '</figure>';
+};
+$PH = ['court' => '1589829545856-d10d557cf95f', 'write' => '1434030216411-0b793f4b4173', 'paper' => '1450101499163-c8848c66ca85', 'books' => '1456513080510-7bf3a84b82f8', 'desk' => '1513258496099-48168024aec0', 'keys' => '1556505619-560ec2cb7c94'];
 /* one action button for a test: resume an open attempt, else open the start dialog */
 $act = function ($t, $mode, $label, $cls) use ($uid, $access, $mine, $login, $sm) {
     foreach ($mine as $r) if ($r['test'] === $t['id'] && $r['mode'] === $mode && in_array($r['status'], ['writing', 'typing'], true))
@@ -54,14 +62,17 @@ $feat = [
       <?php else: ?><a class="mn-btn" href="<?php echo esc_url($login); ?>">Login to Start<?php echo $ar; ?></a><a class="mn-btn mn-btn-o" href="<?php echo esc_url(eh_signup_page_url()); ?>">Create Free Account</a><?php endif; ?>
     </div>
   </div>
+  <div class="mx-art"><?php echo $pic($PH['court'], '', '', 'mx-hph', true); ?>
   <?php if ($open): $ot = eh_mns_test($open['test']); $tm = eh_mns_times($open); $begun = $open['status'] !== 'writing' || (int) $open['started']; ?>
-  <div class="mn-resume" data-end="<?php echo (int) ($open['status'] === 'writing' && $begun ? $tm['upload_end'] : 0); ?>">
+  <?php $pz = $open['status'] === 'writing' && $begun && !empty($tm['paused']); $pl = max(0, $tm['write_end'] - time()) ?: max(0, $tm['upload_end'] - time()); ?>
+  <div class="mn-resume" data-end="<?php echo (int) ($open['status'] === 'writing' && $begun && !$pz ? $tm['upload_end'] : 0); ?>">
     <p class="mn-tl-h"><span class="mx-live"></span>Continue · जहाँ छोड़ा था</p>
     <h3><?php echo esc_html($ot['title'] ?? $open['test']); ?></h3>
     <p><?php echo esc_html(ucfirst(eh_mns_mode_en($open['mode'])) . ($begun ? ' · started ' . wp_date('d M, h:i A', (int) $open['started']) : ' · not started')); ?></p>
-    <?php if ($open['status'] === 'writing' && $begun): ?><p class="mn-rtime">Time left <b data-left>--:--</b></p><?php endif; ?>
+    <?php if ($pz): ?><p class="mn-rtime">Paused · time left <b><?php echo esc_html(sprintf('%d:%02d:%02d', intdiv($pl, 3600), intdiv($pl % 3600, 60), $pl % 60)); ?></b></p>
+    <?php elseif ($open['status'] === 'writing' && $begun): ?><p class="mn-rtime">Time left <b data-left>--:--</b></p><?php endif; ?>
     <a class="mn-btn" href="<?php echo esc_url(eh_mns_next_url($open)); ?>"><?php echo $begun ? 'Resume Test' : 'Open Instructions'; ?><?php echo $ar; ?></a>
-    <small><?php echo $begun ? 'The timer does not stop. टाइमर रुकता नहीं।' : 'Timer starts only on Begin test.'; ?></small>
+    <small><?php echo $begun ? 'Timer is stopped until you press Resume Test. Resume से ही टाइमर चलेगा।' : 'Timer starts only on Begin test.'; ?></small>
   </div>
   <?php else: ?>
   <div class="mx-rep" aria-label="Sample report card">
@@ -78,10 +89,12 @@ $feat = [
     <p class="mx-rep-f"><?php echo $ck; ?>Section-wise remarks + checked copy</p>
   </div>
   <?php endif; ?>
+  </div>
 </div></section>
 
 <section class="mn-sec mx-feat"><div class="mn-w">
   <div class="mx-h"><p class="mx-eye">Why this series</p><h2>Built like the <em>real exam</em></h2></div>
+  <?php echo $pic($PH['write'], 'Write on paper, like the exam hall', 'परीक्षा हॉल जैसा अभ्यास'); ?>
   <div class="mx-fgrid">
   <?php foreach ($feat as $f): ?>
     <div class="mx-f"><span class="mx-fi"><?php echo $mi($f[3]); ?></span><h3><?php echo esc_html($f[0]); ?></h3><p class="mx-fh"><?php echo esc_html($f[1]); ?></p><p><?php echo esc_html($f[2]); ?></p></div>
@@ -91,6 +104,7 @@ $feat = [
 
 <section class="mn-sec mn-alt mx-how2" id="how"><div class="mn-w">
   <div class="mx-h"><p class="mx-eye">How it works</p><h2>4 steps to <em>Mains</em></h2></div>
+  <?php echo $pic($PH['paper'], 'Write, click, upload, get checked', 'लिखें, फ़ोटो लें, अपलोड करें'); ?>
   <ol class="mx-path">
     <li><span class="mx-n">01</span><b>Learn</b><small>Guide for every section · हर खण्ड की गाइड</small><a href="#learn">Open guides<?php echo $ar; ?></a></li>
     <li><span class="mx-n">02</span><b>Practise Sections</b><small><?php echo $uid ? (int) $doneSec . ' of ' . (int) $nSec . ' done' : 'One section, own timer · अलग टाइमर'; ?></small><?php if ($uid): ?><em class="mn-prog"><i style="width:<?php echo $nSec ? round(100 * $doneSec / $nSec) : 0; ?>%"></i></em><?php endif; ?><a href="#tests" data-tabgo="A">Sectional tests<?php echo $ar; ?></a></li>
@@ -101,6 +115,7 @@ $feat = [
 
 <section class="mn-sec" id="learn"><div class="mn-w">
   <div class="mx-h mx-hr"><div><p class="mx-eye">Stage-II · 150 marks</p><h2>Five <em>Sections</em></h2></div><a class="mn-link" href="<?php echo esc_url(eh_mns_learn_url('pattern')); ?>">Pattern &amp; rules<?php echo $ar; ?></a></div>
+  <?php echo $pic($PH['books'], 'Guides and model answers for every section', 'हर खण्ड की गाइड'); ?>
   <div class="mx-secs">
   <?php foreach ($sm as $k => $m): ?>
     <div class="mx-sc">
@@ -116,6 +131,7 @@ $feat = [
 
 <section class="mn-sec mn-alt" id="tests"><div class="mn-w">
   <div class="mx-h mx-hr"><div><p class="mx-eye">Test Library</p><h2>Choose your <em>test</em></h2></div><span class="mn-small">Every test comes with model answers · हर टेस्ट के साथ मॉडल उत्तर</span></div>
+  <?php echo $pic($PH['desk'], 'Full papers and sectional tests', 'पूरा पेपर और खण्ड-वार टेस्ट'); ?>
   <?php if ($uid && $access && $paid && isset($_GET['joined'])): ?><div class="mn-note mn-ok">Payment received. Welcome to the AHC Mains batch! अब कोई भी टेस्ट शुरू करें।</div>
   <?php elseif ($uid && !$access && $pay): ?>
   <div class="mn-pay mx-pay"><div class="mn-pay-txt"><p class="mx-eye">AHC Mains Batch · Full Access</p><h3>All tests, with copy evaluation</h3>
@@ -173,7 +189,7 @@ $feat = [
 </div></section>
 <?php endif; ?>
 
-<section class="mn-sec<?php echo $mine ? ' mn-alt' : ''; ?>"><div class="mn-w mn-2">
+<section class="mn-sec<?php echo $mine ? ' mn-alt' : ''; ?>"><div class="mn-w"><?php echo $pic($PH['keys'], 'Stage-II writing + Stage-III typing', 'लिखित + टाइपिंग, एक ही दिन'); ?></div><div class="mn-w mn-2">
   <div>
     <div class="mx-h"><p class="mx-eye">Official pattern</p><h2>Stage-II &amp; <em>Stage-III</em></h2></div>
     <table class="mn-tbl"><thead><tr><th>Section</th><th>Paper</th><th>Marks</th></tr></thead><tbody>

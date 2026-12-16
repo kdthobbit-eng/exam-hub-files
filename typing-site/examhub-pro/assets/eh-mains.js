@@ -184,9 +184,16 @@
   if (A.status === 'writing' && A.started && $('#mn-clock')) {
     var clock = $('#mn-clock'), ph = $('#mn-ph'), fill = $('#mn-tfill'), tbox = clock.parentNode, hint = $('#mn-hint');
     var total = A.writeEnd - A.started, phase = '';
+    if (A.paused) A.frozen = now();
+    /* owner 16 Dec: the timer runs only after Begin test or Resume Test; leaving the page pauses it on the server */
+    window.addEventListener('pagehide', function () {
+      if (A.status !== 'writing' || !A.started || A.paused) return;
+      try { fetch(M.api + 'pause', { method: 'POST', keepalive: true, credentials: 'same-origin', headers: { 'Content-Type': 'application/json', 'X-WP-Nonce': M.nonce }, body: JSON.stringify({ a: A.id }) }); } catch (e) {}
+    });
+    window.addEventListener('pageshow', function (e) { if (e.persisted && A.status === 'writing' && A.started) location.reload(); });
     var tick = function () {
-      var t = now(), p;
-      if (t < A.writeEnd) { p = 'w'; clock.textContent = hms(A.writeEnd - t, true); fill.style.width = Math.min(100, 100 * (t - A.started) / total) + '%'; tbox.classList.toggle('warn', A.writeEnd - t < 600); }
+      var t = A.paused ? A.frozen : now(), p;
+      if (t < A.writeEnd) { p = 'w'; clock.textContent = hms(A.writeEnd - t, true); fill.style.width = Math.min(100, 100 * (1 - (A.writeEnd - t) / (A.dur || total))) + '%'; tbox.classList.toggle('warn', A.writeEnd - t < 600); }
       else if (t < A.uploadEnd) { p = 'u'; clock.textContent = hms(A.uploadEnd - t); fill.style.width = '100%'; }
       else { p = 'x'; clock.textContent = '00:00'; }
       if (p !== phase) {
@@ -361,7 +368,30 @@
     return true;
   }
 
-  if (!(A.status === 'writing' && !A.started && begin())) { runWriting(); runFs(false); }
+  /* the student came back to a started test: everything waits for Resume Test */
+  function runGate() {
+    fsBox = $('#mn-fs'); fsBar = $('#mn-fsbar');
+    var rb = fsBox && $('[data-resume]', fsBox), re = $('#mn-rerr');
+    if (!rb) { runFs(false); return; }
+    fsBox.hidden = false; document.body.style.overflow = 'hidden';
+    var fsSync = function () { var on = fsOn(); if (fsBar) fsBar.hidden = on || !fsOK; document.documentElement.classList.toggle('mn-isfs', on); };
+    rb.addEventListener('click', function () {
+      if (fsOK && !fsOn()) fsGo();
+      rb.disabled = true; rb.firstChild.nodeValue = 'Resuming…'; if (re) re.hidden = true;
+      post('resume', { a: A.id }).then(function (j) {
+        if (!j || !j.ok) { if (re) { re.textContent = (j && j.msg) || 'Could not resume. Please try again.'; re.hidden = false; } rb.disabled = false; rb.firstChild.nodeValue = 'Resume Test'; return; }
+        if (j.reload) { location.reload(); return; }
+        skew = (j.now || Date.now() / 1000) - Date.now() / 1000;
+        A.writeEnd = j.writeEnd; A.uploadEnd = j.uploadEnd; A.paused = false;
+        fsBox.hidden = true; document.body.style.overflow = '';
+        $$('[data-fs]').forEach(function (b) { b.addEventListener('click', function () { fsGo(); setTimeout(fsSync, 400); }); });
+        document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
+        setTimeout(fsSync, 450);
+      }).catch(function () { if (re) { re.textContent = 'No internet. Please try again.'; re.hidden = false; } rb.disabled = false; rb.firstChild.nodeValue = 'Resume Test'; });
+    });
+  }
+
+  if (!(A.status === 'writing' && !A.started && begin())) { runWriting(); if (A.status === 'writing' && A.started && A.paused) runGate(); else runFs(false); }
 
   /* ================= result page: refresh by itself when the copy's status changes ================= */
   if (A.status === 'submitted' && A.mode !== 'typing') {

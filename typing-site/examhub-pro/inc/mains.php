@@ -11,7 +11,7 @@
  * Payment: inc/mains-pay.php (Razorpay, fee in WP admin). eh_mns_gate on = only batch students (user meta eh_mns_paid) can start a test. */
 if (!defined('ABSPATH')) exit;
 
-define('EH_MNS_VER', '2'); /* 2: ann (checked, marked pages) */
+define('EH_MNS_VER', '3'); /* 2: ann (checked, marked pages); 3: paused, psum, beat (timer pauses while away) */
 define('EH_MNS_SLUG', 'ahc-mains');
 define('EH_MNS_RW', '2'); /* rewrite rules version: 2 = learning guides */
 define('EH_MNS_CHUNK', 1048576);          /* upload chunk, under the 2 MB PHP default */
@@ -81,6 +81,9 @@ add_action('init', function () {
         mode varchar(10) NOT NULL DEFAULT '',
         status varchar(12) NOT NULL DEFAULT '',
         started int(10) unsigned NOT NULL DEFAULT 0,
+        paused int(10) unsigned NOT NULL DEFAULT 0,
+        psum int(10) unsigned NOT NULL DEFAULT 0,
+        beat int(10) unsigned NOT NULL DEFAULT 0,
         submitted int(10) unsigned NOT NULL DEFAULT 0,
         files longtext NOT NULL,
         tg_sent tinyint(1) NOT NULL DEFAULT 0,
@@ -136,8 +139,11 @@ function eh_mns_json($s) { $j = json_decode((string) $s, true); return is_array(
 /* end of the writing time and of the upload window, unix seconds */
 function eh_mns_times($r) {
     $t = eh_mns_test($r['test']) ?: ['minutes' => 120, 'upload_grace' => 15, 'gap' => 20];
-    $w = ((int) $r['started'] ?: time()) + 60 * (int) ($t['minutes'] ?? 120); /* not begun yet: shown as if it began now */
-    return ['write_end' => $w, 'upload_end' => $w + 60 * (int) ($t['upload_grace'] ?? 15), 'gap' => 60 * (int) ($t['gap'] ?? 20)];
+    /* owner 16 Dec: "jb tk resume test n kre tb tk kuchh bhi timer start mt kro". Time spent away (paused) is added back, so the clock only runs between Begin/Resume and leaving the page */
+    $s = (int) $r['started'];
+    if ($s) { $p = (int) ($r['paused'] ?? 0); $s += (int) ($r['psum'] ?? 0) + ($p ? max(0, time() - $p) : 0); } else $s = time(); /* not begun yet: shown as if it began now */
+    $w = $s + 60 * (int) ($t['minutes'] ?? 120);
+    return ['write_end' => $w, 'upload_end' => $w + 60 * (int) ($t['upload_grace'] ?? 15), 'gap' => 60 * (int) ($t['gap'] ?? 20), 'paused' => (int) ($r['paused'] ?? 0) > 0];
 }
 /* a copy left open past the upload window is closed here: submitted if it has files, else expired */
 function eh_mns_tick($r) {
@@ -290,7 +296,7 @@ add_action('rest_api_init', function () {
     $in = function () { return is_user_logged_in(); };
     /* live status of the student's own copies (home "My tests" and the result page poll this) */
     register_rest_route('eh/v1', '/mns/mine', ['methods' => 'GET', 'permission_callback' => $in, 'callback' => 'eh_mns_mine']);
-    foreach (['start' => 'eh_mns_start', 'upload' => 'eh_mns_upload', 'remove' => 'eh_mns_remove', 'move' => 'eh_mns_move', 'submit' => 'eh_mns_submit', 'typing' => 'eh_mns_typing', 'begin' => 'eh_mns_begin'] as $k => $cb)
+    foreach (['start' => 'eh_mns_start', 'upload' => 'eh_mns_upload', 'remove' => 'eh_mns_remove', 'move' => 'eh_mns_move', 'submit' => 'eh_mns_submit', 'typing' => 'eh_mns_typing', 'begin' => 'eh_mns_begin', 'pause' => 'eh_mns_pause', 'resume' => 'eh_mns_resume'] as $k => $cb)
         register_rest_route('eh/v1', '/mns/' . $k, ['methods' => 'POST', 'permission_callback' => $in, 'callback' => $cb]);
     register_rest_route('eh/v1', '/mns/ann', ['methods' => 'POST', 'permission_callback' => function () { return current_user_can('manage_options'); }, 'callback' => 'eh_mns_ann_save']);
 });
@@ -327,9 +333,32 @@ function eh_mns_begin(WP_REST_Request $q) {
     if ($r['status'] !== 'writing') return ['ok' => true, 'url' => eh_mns_url($r['id'])];
     if (!(int) $r['started']) {
         global $wpdb; $now = time();
-        $wpdb->query($wpdb->prepare('UPDATE ' . eh_mns_table() . " SET started = %d WHERE id = %d AND started = 0", $now, (int) $r['id']));
+        $wpdb->query($wpdb->prepare('UPDATE ' . eh_mns_table() . " SET started = %d, beat = %d WHERE id = %d AND started = 0", $now, $now, (int) $r['id']));
     }
     return ['ok' => true, 'url' => eh_mns_url($r['id'])];
+}
+/* pause: the student left the test page (closed, reloaded, went away). Resume: they pressed Resume Test; the clock runs again from here */
+function eh_mns_pause_row($r) {
+    if (!$r || $r['status'] !== 'writing' || !(int) $r['started'] || (int) ($r['paused'] ?? 0)) return $r;
+    global $wpdb; $now = time();
+    $wpdb->query($wpdb->prepare('UPDATE ' . eh_mns_table() . " SET paused = %d WHERE id = %d AND paused = 0 AND status = 'writing'", $now, (int) $r['id']));
+    $r['paused'] = $now; return $r;
+}
+function eh_mns_pause(WP_REST_Request $q) {
+    $r = eh_mns_own((int) $q['a']); if (!$r) return eh_mns_err('Test not found.', 404);
+    eh_mns_pause_row($r); return ['ok' => true];
+}
+function eh_mns_resume(WP_REST_Request $q) {
+    $r = eh_mns_own((int) $q['a']); if (!$r) return eh_mns_err('Test not found.', 404);
+    if ($r['status'] !== 'writing' || !(int) $r['started']) return ['ok' => true, 'reload' => true];
+    $p = (int) ($r['paused'] ?? 0);
+    if ($p) {
+        global $wpdb; $now = time(); $away = max(0, $now - $p);
+        $wpdb->query($wpdb->prepare('UPDATE ' . eh_mns_table() . " SET psum = psum + %d, paused = 0, beat = %d WHERE id = %d AND paused = %d", $away, $now, (int) $r['id'], $p));
+        $r = eh_mns_row((int) $r['id']);
+    }
+    $tm = eh_mns_times($r);
+    return ['ok' => true, 'now' => time(), 'writeEnd' => $tm['write_end'], 'uploadEnd' => $tm['upload_end'], 'paused' => $tm['paused']];
 }
 function eh_mns_typing_url($r) { return add_query_arg('mains', (int) $r['id'], home_url('/typing/' . eh_mns_typing_slug() . '/')); }
 function eh_mns_next_url($r) { return $r['mode'] === 'typing' && !(int) $r['typing_rid'] ? eh_mns_typing_url($r) : eh_mns_url($r['id']); }
@@ -338,6 +367,7 @@ function eh_mns_upload(WP_REST_Request $q) {
     $r = eh_mns_own((int) $q['a']); if (!$r) return eh_mns_err('Copy not found.', 404);
     if ($r['status'] !== 'writing') return eh_mns_err('This copy has already been submitted.');
     if (!(int) $r['started']) return eh_mns_err('Please begin the test first.');
+    if ((int) ($r['paused'] ?? 0)) return eh_mns_err('Your test is paused. Please reload the page and press Resume Test.');
     $tm = eh_mns_times($r); if (time() > $tm['upload_end'] + 300) return eh_mns_err('Upload time is over.');
     $dir = eh_mns_dir(); if ($dir === '') return eh_mns_err('The server could not store the file. Please contact support.', 500);
     $k = preg_replace('/[^a-z0-9]/', '', strtolower((string) $q['k'])); $c = (int) $q['c']; $n = (int) $q['n'];
