@@ -60,7 +60,7 @@ $tlen = $mins >= 60 ? (floor($mins / 60) . ' Hour' . ($mins >= 120 ? 's' : '') .
 <?php if ($st === 'writing'): ?>
 <div class="mn-fs" id="mn-fs" hidden><div class="mn-fsbox" role="dialog" aria-modal="true" aria-labelledby="mn-fsh">
   <p class="mn-k2"><?php echo esc_html($T['title']); ?></p><h3 id="mn-fsh">Your test is ready</h3>
-  <ul class="mn-fsl"><li><b>The timer is already running.</b> It does not stop if you leave this page.</li><li><b>Write on plain paper.</b> Start each section on a new page and number your pages.</li><li><b>Upload section by section</b>, then press <b>Submit copy</b> before the upload time ends.</li></ul>
+  <ul class="mn-fsl"><li><b>The timer is already running.</b> It does not stop if you leave this page.</li><li><b>Write on plain paper.</b> <?php echo $isSec ? 'Write the question number at the top' : 'Start each section on a new page'; ?> and number your pages.</li><li><b><?php echo $isSec ? 'Upload your pages' : 'Upload section by section'; ?></b>, then press <b>Submit copy</b> before the upload time ends.</li></ul>
   <button type="button" class="mn-btn" data-fs>Enter full screen and begin<?php echo $ar; ?></button>
   <button type="button" class="mn-lnk" data-fsno>Continue without full screen</button>
 </div></div>
