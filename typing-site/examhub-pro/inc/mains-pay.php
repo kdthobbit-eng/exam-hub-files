@@ -119,8 +119,8 @@ add_action('rest_api_init', function () {
 });
 function eh_mns_pay_order(WP_REST_Request $q) {
     $uid = get_current_user_id();
-    if (!eh_mns_visible($uid)) return eh_mns_err('पेज नहीं मिला।', 404);
-    if (!eh_mns_pay_ready()) return eh_mns_err('ऑनलाइन पेमेंट अभी चालू नहीं है।', 503);
+    if (!eh_mns_visible($uid)) return eh_mns_err('Page not found.', 404);
+    if (!eh_mns_pay_ready()) return eh_mns_err('Online payment is not available right now.', 503);
     if (eh_mns_paid($uid) || eh_mns_pay_reconcile($uid)) return ['ok' => true, 'paid' => true];
     global $wpdb; $t = eh_mns_pay_table(); $amt = eh_mns_fee() * 100; $mode = eh_rzp_mode();
     /* reuse this student's recent unpaid order for the same fee, so repeated taps don't make new orders */
@@ -129,7 +129,7 @@ function eh_mns_pay_order(WP_REST_Request $q) {
         $u = wp_get_current_user();
         [$code, $j] = eh_rzp_api('POST', 'orders', ['amount' => $amt, 'currency' => 'INR', 'receipt' => 'mns-' . $uid . '-' . time(), 'payment_capture' => 1,
             'notes' => ['batch' => 'AHC Mains 2026', 'uid' => (string) $uid, 'email' => $u->user_email]]);
-        if ($code !== 200 || empty($j['id'])) return eh_mns_err('पेमेंट शुरू नहीं हो पाया, थोड़ी देर बाद दोबारा कोशिश करें।', 502);
+        if ($code !== 200 || empty($j['id'])) return eh_mns_err('Could not start the payment. Please try again in a little while.', 502);
         $oid = (string) $j['id'];
         $wpdb->insert($t, ['uid' => $uid, 'order_id' => substr($oid, 0, 40), 'amount' => $amt, 'mode' => $mode, 'status' => 'created', 'created' => time()]);
     }
@@ -148,12 +148,12 @@ function eh_mns_pay_check1(WP_REST_Request $q) {
         'desc' => '₹1 जाँच पेमेंट (एडमिन)', 'prefill' => ['name' => $u->display_name, 'email' => $u->user_email], 'mode' => eh_rzp_mode()];
 }
 function eh_mns_pay_verify(WP_REST_Request $q) {
-    $uid = get_current_user_id(); if (!eh_mns_pay_ready()) return eh_mns_err('ऑनलाइन पेमेंट अभी चालू नहीं है।', 503);
+    $uid = get_current_user_id(); if (!eh_mns_pay_ready()) return eh_mns_err('Online payment is not available right now.', 503);
     $oid = sanitize_text_field((string) ($q['razorpay_order_id'] ?? '')); $pid = sanitize_text_field((string) ($q['razorpay_payment_id'] ?? '')); $sig = (string) ($q['razorpay_signature'] ?? '');
     global $wpdb; $t = eh_mns_pay_table();
     $row = $oid !== '' ? $wpdb->get_row($wpdb->prepare("SELECT * FROM $t WHERE order_id = %s AND uid = %d", $oid, $uid), ARRAY_A) : null;
     if (!$row || $pid === '' || $sig === '' || !hash_equals(hash_hmac('sha256', $oid . '|' . $pid, eh_rzp_sec()), $sig))
-        return eh_mns_err('पेमेंट की पुष्टि नहीं हो पाई। पैसा कटा हो तो पेज दोबारा खोलें, या हमें व्हाट्सऐप करें।', 400);
+        return eh_mns_err('Could not confirm the payment. If money was deducted, reload the page or message us on WhatsApp.', 400);
     eh_mns_grant($oid, $pid);
     return ['ok' => true, 'paid' => true];
 }

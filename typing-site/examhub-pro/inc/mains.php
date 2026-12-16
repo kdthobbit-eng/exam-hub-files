@@ -13,6 +13,7 @@ if (!defined('ABSPATH')) exit;
 
 define('EH_MNS_VER', '1');
 define('EH_MNS_SLUG', 'ahc-mains');
+define('EH_MNS_RW', '2'); /* rewrite rules version: 2 = learning guides */
 define('EH_MNS_CHUNK', 1048576);          /* upload chunk, under the 2 MB PHP default */
 define('EH_MNS_FILE_MAX', 25 * 1048576);  /* one file */
 define('EH_MNS_TOTAL_MAX', 80 * 1048576); /* one copy */
@@ -25,6 +26,9 @@ function eh_mns_data() {
     static $d = null; if ($d !== null) return $d;
     $j = json_decode((string) @file_get_contents(EH_DIR . '/data/ahc-mains.json'), true);
     $d = is_array($j) ? $j : ['tests' => []];
+    /* full-length tests stay in ahc-mains.json; sectional tests (one section each, copy mode only) in ahc-mains-sec.json */
+    $sj = json_decode((string) @file_get_contents(EH_DIR . '/data/ahc-mains-sec.json'), true);
+    if (is_array($sj) && !empty($sj['tests'])) foreach ($sj['tests'] as $t) if (!empty($t['id'])) $d['tests'][] = $t + ['kind' => 'sec'];
     $extra = get_option('eh_mns_extra', []); /* tests added later without a theme update (same shape as the JSON) */
     if (is_array($extra)) foreach ($extra as $t) if (!empty($t['id'])) $d['tests'][] = $t;
     return $d;
@@ -39,6 +43,12 @@ function eh_mns_test($id) { foreach (eh_mns_tests(true) as $t) if ($t['id'] === 
 function eh_mns_typing_slug() { return eh_mns_data()['typing_slug'] ?? 'allahabad-high-court-ro-aro-english-typing-ahc'; }
 function eh_mns_total_marks($t) { return array_sum(array_map(function ($s) { return (float) $s['marks']; }, $t['sections'] ?? [])); }
 function eh_mns_modes() { return ['copy' => 'कॉपी मोड', 'typing' => 'टाइपिंग मोड', 'exam' => 'एग्जाम मोड']; }
+/* full = whole Stage-II paper (+ typing); sec = one section of the paper, written copy only */
+function eh_mns_kind($t) { return ($t['kind'] ?? '') === 'sec' ? 'sec' : 'full'; }
+function eh_mns_test_modes($t) { return eh_mns_kind($t) === 'sec' || empty($t['typing']) ? ['copy'] : array_keys(eh_mns_modes()); }
+function eh_mns_tests_kind($kind, $sec = '') {
+    return array_values(array_filter(eh_mns_tests(), function ($t) use ($kind, $sec) { return eh_mns_kind($t) === $kind && ($sec === '' || strtoupper($t['sec'] ?? '') === $sec); }));
+}
 function eh_mns_url($id = 0) { return home_url('/' . EH_MNS_SLUG . '/' . ($id ? 'a/' . (int) $id . '/' : '')); }
 
 /* section switch: off = only admins see /ahc-mains/ (404 for everyone else), no home button or banner; data and code stay */
@@ -57,7 +67,9 @@ add_action('init', function () {
     add_rewrite_rule('^' . EH_MNS_SLUG . '/?$', 'index.php?eh_mns=home', 'top');
     add_rewrite_rule('^' . EH_MNS_SLUG . '/a/([0-9]+)/?$', 'index.php?eh_mns=a&eh_mns_id=$matches[1]', 'top');
     add_rewrite_rule('^hc-mains/?$', 'index.php?eh_mns=home', 'top');
-    if (get_option('eh_mns_rw') !== EH_MNS_VER) { flush_rewrite_rules(false); update_option('eh_mns_rw', EH_MNS_VER); }
+    add_rewrite_rule('^' . EH_MNS_SLUG . '/learn/?$', 'index.php?eh_mns=learn', 'top');
+    add_rewrite_rule('^' . EH_MNS_SLUG . '/learn/([a-z0-9-]+)/?$', 'index.php?eh_mns=learn&eh_mns_l=$matches[1]', 'top');
+    if (get_option('eh_mns_rw') !== EH_MNS_RW) { flush_rewrite_rules(false); update_option('eh_mns_rw', EH_MNS_RW); }
     if (get_option('eh_mns_db') === EH_MNS_VER) return;
     global $wpdb;
     require_once ABSPATH . 'wp-admin/includes/upgrade.php';
@@ -90,10 +102,12 @@ add_action('init', function () {
     ) $c;");
     update_option('eh_mns_db', EH_MNS_VER);
 });
-add_filter('query_vars', function ($v) { $v[] = 'eh_mns'; $v[] = 'eh_mns_id'; return $v; });
+add_filter('query_vars', function ($v) { $v[] = 'eh_mns'; $v[] = 'eh_mns_id'; $v[] = 'eh_mns_l'; return $v; });
 add_filter('pre_handle_404', function ($pre) { return get_query_var('eh_mns') ? true : $pre; });
 add_filter('pre_get_document_title', function ($t) {
-    return get_query_var('eh_mns') && eh_mns_visible() ? 'AHC RO/ARO Mains 2026 — Copy Writing, Typing and Exam Mode — ' . eh_opt('brand') : $t;
+    if (!get_query_var('eh_mns') || !eh_mns_visible()) return $t;
+    if (get_query_var('eh_mns') === 'learn') { $g = eh_mns_learn_pages()[(string) get_query_var('eh_mns_l')] ?? null; return ($g ? $g['t'] . ' — AHC Mains' : 'Learn the AHC Mains, Section by Section') . ' — ' . eh_opt('brand'); }
+    return 'AHC RO/ARO Mains 2026 — Copy Writing, Typing and Exam Mode — ' . eh_opt('brand');
 }, 10000);
 add_action('template_redirect', function () {
     if (!get_query_var('eh_mns')) return;
@@ -150,6 +164,33 @@ function eh_mns_status_label($r) {
     }
     return $r['status'];
 }
+/* student-facing English labels (pages are English since 16 Dec 2026; bot and admin keep Hindi) */
+function eh_mns_mode_en($m) { return ['copy' => 'copy mode', 'typing' => 'typing mode', 'exam' => 'exam mode'][$m] ?? $m; }
+function eh_mns_checking($r) { return $r['status'] === 'submitted' && (trim((string) $r['marks']) !== '' || trim((string) $r['draft']) !== ''); }
+function eh_mns_status_en($r) {
+    switch ($r['status']) {
+        case 'writing': return 'In progress';
+        case 'submitted': return eh_mns_checking($r) ? 'Being checked' : 'Submitted · in queue';
+        case 'released': return 'Result out';
+        case 'expired': return 'Time over · no copy';
+        case 'typing': return 'Typing pending';
+        case 'done': return 'Completed';
+    }
+    return (string) $r['status'];
+}
+/* live status track for a copy: Written → Submitted → Checking → Result */
+function eh_mns_track($r) {
+    if ($r['mode'] === 'typing' || $r['status'] === 'expired') return [];
+    $st = $r['status']; $chk = eh_mns_checking($r);
+    $lv = $st === 'writing' ? 0 : ($st === 'released' ? 3 : 2);
+    $o = []; foreach (['Writing', 'Submitted', $chk || $lv > 2 ? 'Checking' : 'In queue', 'Result'] as $i => $l) $o[] = ['l' => $l, 's' => $i < $lv ? 'done' : ($i === $lv ? 'now' : 'next')];
+    if ($lv === 3) $o[3]['s'] = 'done';
+    return $o;
+}
+function eh_mns_track_html($r) {
+    $t = eh_mns_track($r); if (!$t) return '<span class="mn-trk"></span>';
+    $h = '<span class="mn-trk" data-trk>'; foreach ($t as $x) $h .= '<i class="' . esc_attr($x['s']) . '">' . esc_html($x['l']) . '</i>'; return $h . '</span>';
+}
 /* rank among released copies of the same test: each student's best total counts once */
 function eh_mns_rank($r) {
     global $wpdb; $t = eh_mns_table();
@@ -199,9 +240,19 @@ function eh_mns_file_url($r, $i, $dl = false) { return add_query_arg(['action' =
 /* ---------- REST ---------- */
 add_action('rest_api_init', function () {
     $in = function () { return is_user_logged_in(); };
+    /* live status of the student's own copies (home "My tests" and the result page poll this) */
+    register_rest_route('eh/v1', '/mns/mine', ['methods' => 'GET', 'permission_callback' => $in, 'callback' => 'eh_mns_mine']);
     foreach (['start' => 'eh_mns_start', 'upload' => 'eh_mns_upload', 'remove' => 'eh_mns_remove', 'move' => 'eh_mns_move', 'submit' => 'eh_mns_submit', 'typing' => 'eh_mns_typing'] as $k => $cb)
         register_rest_route('eh/v1', '/mns/' . $k, ['methods' => 'POST', 'permission_callback' => $in, 'callback' => $cb]);
 });
+function eh_mns_mine() {
+    $o = []; foreach (eh_mns_user_rows(get_current_user_id()) as $r) {
+        $t = eh_mns_test($r['test']); $mx = $t ? eh_mns_total_marks($t) : 150;
+        $o[] = ['id' => (int) $r['id'], 'status' => $r['status'], 'label' => eh_mns_status_en($r), 'track' => eh_mns_track_html($r),
+            'score' => $r['status'] === 'released' ? ['v' => (float) $r['total'], 'of' => (float) $mx] : null, 'url' => eh_mns_next_url($r)];
+    }
+    $res = new WP_REST_Response(['ok' => true, 'rows' => $o]); $res->header('Cache-Control', 'no-store'); return $res;
+}
 function eh_mns_err($msg, $code = 400) { return new WP_REST_Response(['ok' => false, 'msg' => $msg], $code); }
 function eh_mns_own($id) {
     $r = eh_mns_row($id);
@@ -209,45 +260,45 @@ function eh_mns_own($id) {
 }
 function eh_mns_start(WP_REST_Request $q) {
     $uid = get_current_user_id();
-    if (!eh_mns_access($uid)) return eh_mns_err('यह टेस्ट बैच के विद्यार्थियों के लिए है।', 403);
+    if (!eh_mns_access($uid)) return eh_mns_err('This test is for batch students.', 403);
     $t = eh_mns_test(sanitize_key($q['test'] ?? '')); $mode = sanitize_key($q['mode'] ?? '');
-    if (!$t || in_array($t['id'], eh_mns_hidden(), true)) return eh_mns_err('टेस्ट नहीं मिला।');
-    if (!isset(eh_mns_modes()[$mode])) return eh_mns_err('मोड चुनिए।');
+    if (!$t || in_array($t['id'], eh_mns_hidden(), true)) return eh_mns_err('Test not found.');
+    if (!isset(eh_mns_modes()[$mode]) || !in_array($mode, eh_mns_test_modes($t), true)) return eh_mns_err('Please choose a mode.');
     global $wpdb; $tb = eh_mns_table();
     /* an unfinished attempt of the same test and mode is resumed, never doubled */
     foreach (eh_mns_user_rows($uid) as $r) if ($r['test'] === $t['id'] && $r['mode'] === $mode && in_array($r['status'], ['writing', 'typing'], true)) return ['ok' => true, 'id' => (int) $r['id'], 'url' => eh_mns_next_url($r)];
     $wpdb->insert($tb, ['uid' => $uid, 'test' => $t['id'], 'mode' => $mode, 'status' => $mode === 'typing' ? 'typing' : 'writing', 'started' => time(),
         'files' => '[]', 'marks' => '', 'draft' => '', 'created' => current_time('mysql')]);
     $r = eh_mns_row((int) $wpdb->insert_id);
-    return $r ? ['ok' => true, 'id' => (int) $r['id'], 'url' => eh_mns_next_url($r)] : eh_mns_err('शुरू नहीं हो पाया, दोबारा कोशिश करें।', 500);
+    return $r ? ['ok' => true, 'id' => (int) $r['id'], 'url' => eh_mns_next_url($r)] : eh_mns_err('Could not start. Please try again.', 500);
 }
 function eh_mns_typing_url($r) { return add_query_arg('mains', (int) $r['id'], home_url('/typing/' . eh_mns_typing_slug() . '/')); }
 function eh_mns_next_url($r) { return $r['mode'] === 'typing' && !(int) $r['typing_rid'] ? eh_mns_typing_url($r) : eh_mns_url($r['id']); }
 
 function eh_mns_upload(WP_REST_Request $q) {
-    $r = eh_mns_own((int) $q['a']); if (!$r) return eh_mns_err('कॉपी नहीं मिली।', 404);
-    if ($r['status'] !== 'writing') return eh_mns_err('यह कॉपी जमा हो चुकी है।');
-    $tm = eh_mns_times($r); if (time() > $tm['upload_end'] + 300) return eh_mns_err('अपलोड का समय खत्म हो गया।');
-    $dir = eh_mns_dir(); if ($dir === '') return eh_mns_err('सर्वर पर फ़ाइल नहीं रख पाए। सपोर्ट से बात करें।', 500);
+    $r = eh_mns_own((int) $q['a']); if (!$r) return eh_mns_err('Copy not found.', 404);
+    if ($r['status'] !== 'writing') return eh_mns_err('This copy has already been submitted.');
+    $tm = eh_mns_times($r); if (time() > $tm['upload_end'] + 300) return eh_mns_err('Upload time is over.');
+    $dir = eh_mns_dir(); if ($dir === '') return eh_mns_err('The server could not store the file. Please contact support.', 500);
     $k = preg_replace('/[^a-z0-9]/', '', strtolower((string) $q['k'])); $c = (int) $q['c']; $n = (int) $q['n'];
-    if (strlen($k) < 8 || $n < 1 || $n > (int) ceil(EH_MNS_FILE_MAX / EH_MNS_CHUNK) || $c < 0 || $c >= $n) return eh_mns_err('गलत अपलोड।');
+    if (strlen($k) < 8 || $n < 1 || $n > (int) ceil(EH_MNS_FILE_MAX / EH_MNS_CHUNK) || $c < 0 || $c >= $n) return eh_mns_err('Invalid upload.');
     $files = eh_mns_files($r);
-    if (count($files) >= EH_MNS_FILES_MAX) return eh_mns_err('एक कॉपी में ज़्यादा से ज़्यादा ' . EH_MNS_FILES_MAX . ' फ़ाइल।');
+    if (count($files) >= EH_MNS_FILES_MAX) return eh_mns_err('A copy can have at most ' . EH_MNS_FILES_MAX . ' files.');
     $body = $q->get_body(); $len = strlen($body);
-    if ($len < 1 || $len > EH_MNS_CHUNK) return eh_mns_err('गलत अपलोड।');
+    if ($len < 1 || $len > EH_MNS_CHUNK) return eh_mns_err('Invalid upload.');
     $tmp = $dir . '/tmp-' . (int) $r['id'] . '-' . $k . '.part';
     if ($c === 0) @unlink($tmp);
-    elseif (!is_file($tmp) || filesize($tmp) !== $c * EH_MNS_CHUNK) return eh_mns_err('अपलोड बीच में टूट गया, फ़ाइल दोबारा चुनें।', 409);
+    elseif (!is_file($tmp) || filesize($tmp) !== $c * EH_MNS_CHUNK) return eh_mns_err('The upload broke off. Please choose the file again.', 409);
     clearstatcache();
-    if (@file_put_contents($tmp, $body, FILE_APPEND) !== $len) return eh_mns_err('सर्वर पर फ़ाइल नहीं रख पाए।', 500);
+    if (@file_put_contents($tmp, $body, FILE_APPEND) !== $len) return eh_mns_err('The server could not store the file.', 500);
     if ($c < $n - 1) return ['ok' => true, 'part' => $c];
     clearstatcache(); $size = filesize($tmp);
     $used = array_sum(array_map(function ($f) { return (int) $f['s']; }, $files));
     $kind = eh_mns_sniff($tmp);
-    if (!$kind) { @unlink($tmp); return eh_mns_err('सिर्फ़ PDF या फ़ोटो (JPG, PNG, WEBP) अपलोड करें।'); }
-    if ($size > EH_MNS_FILE_MAX || $used + $size > EH_MNS_TOTAL_MAX) { @unlink($tmp); return eh_mns_err('फ़ाइल बहुत बड़ी है।'); }
+    if (!$kind) { @unlink($tmp); return eh_mns_err('Upload only a PDF or photos (JPG, PNG, WEBP).'); }
+    if ($size > EH_MNS_FILE_MAX || $used + $size > EH_MNS_TOTAL_MAX) { @unlink($tmp); return eh_mns_err('The file is too large.'); }
     $name = 'a' . (int) $r['id'] . '-' . strtolower(wp_generate_password(32, false, false)) . '.' . $kind[0];
-    if (!@rename($tmp, $dir . '/' . $name)) { @unlink($tmp); return eh_mns_err('सर्वर पर फ़ाइल नहीं रख पाए।', 500); }
+    if (!@rename($tmp, $dir . '/' . $name)) { @unlink($tmp); return eh_mns_err('The server could not store the file.', 500); }
     $sec = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $q['sec'])); if (!in_array($sec, eh_mns_sec_keys($r), true)) $sec = '';
     $files[] = ['n' => mb_substr(sanitize_file_name((string) $q['name']), 0, 80), 'f' => $name, 's' => $size, 't' => $kind[1], 'at' => time(), 'sec' => $sec];
     global $wpdb; $wpdb->update(eh_mns_table(), ['files' => wp_json_encode($files)], ['id' => (int) $r['id']]);
@@ -258,8 +309,8 @@ function eh_mns_files_public($r) {
     return $o;
 }
 function eh_mns_remove(WP_REST_Request $q) {
-    $r = eh_mns_own((int) $q['a']); if (!$r || $r['status'] !== 'writing') return eh_mns_err('अब बदलाव नहीं हो सकता।');
-    $files = eh_mns_files($r); $i = (int) $q['i']; if (!isset($files[$i])) return eh_mns_err('फ़ाइल नहीं मिली।');
+    $r = eh_mns_own((int) $q['a']); if (!$r || $r['status'] !== 'writing') return eh_mns_err('This copy can no longer be changed.');
+    $files = eh_mns_files($r); $i = (int) $q['i']; if (!isset($files[$i])) return eh_mns_err('File not found.');
     @unlink(eh_mns_dir() . '/' . basename($files[$i]['f'])); array_splice($files, $i, 1);
     global $wpdb; $wpdb->update(eh_mns_table(), ['files' => wp_json_encode($files)], ['id' => (int) $r['id']]);
     $r['files'] = wp_json_encode($files);
@@ -267,20 +318,20 @@ function eh_mns_remove(WP_REST_Request $q) {
 }
 /* page order: file i goes one place up (live photos often come out of order) */
 function eh_mns_move(WP_REST_Request $q) {
-    $r = eh_mns_own((int) $q['a']); if (!$r || $r['status'] !== 'writing') return eh_mns_err('अब बदलाव नहीं हो सकता।');
-    $files = eh_mns_files($r); $i = (int) $q['i']; if ($i < 1 || !isset($files[$i])) return eh_mns_err('फ़ाइल नहीं मिली।');
+    $r = eh_mns_own((int) $q['a']); if (!$r || $r['status'] !== 'writing') return eh_mns_err('This copy can no longer be changed.');
+    $files = eh_mns_files($r); $i = (int) $q['i']; if ($i < 1 || !isset($files[$i])) return eh_mns_err('File not found.');
     /* section-wise copy: a page moves up within its own section */
     $j = $i - 1; $sec = (string) ($files[$i]['sec'] ?? ''); while ($j >= 0 && (string) ($files[$j]['sec'] ?? '') !== $sec) $j--;
-    if ($j < 0) return eh_mns_err('यह इस खण्ड का पहला पन्ना है।');
+    if ($j < 0) return eh_mns_err('This is already the first page of this section.');
     [$files[$j], $files[$i]] = [$files[$i], $files[$j]];
     global $wpdb; $wpdb->update(eh_mns_table(), ['files' => wp_json_encode($files)], ['id' => (int) $r['id']]);
     $r['files'] = wp_json_encode($files);
     return ['ok' => true, 'files' => eh_mns_files_public($r)];
 }
 function eh_mns_submit(WP_REST_Request $q) {
-    $r = eh_mns_own((int) $q['a']); if (!$r) return eh_mns_err('कॉपी नहीं मिली।', 404);
+    $r = eh_mns_own((int) $q['a']); if (!$r) return eh_mns_err('Copy not found.', 404);
     if ($r['status'] !== 'writing') return ['ok' => true, 'url' => eh_mns_url($r['id'])];
-    if (!eh_mns_files($r)) return eh_mns_err('पहले अपनी कॉपी की PDF या फ़ोटो अपलोड करें।');
+    if (!eh_mns_files($r)) return eh_mns_err('Please upload a PDF or photos of your copy first.');
     global $wpdb; $now = time();
     $wpdb->update(eh_mns_table(), ['status' => 'submitted', 'submitted' => $now], ['id' => (int) $r['id']]);
     $r['status'] = 'submitted'; $r['submitted'] = $now;
@@ -289,11 +340,11 @@ function eh_mns_submit(WP_REST_Request $q) {
 }
 /* typing result (wp_eh_results row) linked to an attempt; only the student's own result of the AHC typing test, taken after the attempt began */
 function eh_mns_typing(WP_REST_Request $q) {
-    $r = eh_mns_own((int) $q['a']); if (!$r || !in_array($r['mode'], ['typing', 'exam'], true)) return eh_mns_err('टेस्ट नहीं मिला।', 404);
+    $r = eh_mns_own((int) $q['a']); if (!$r || !in_array($r['mode'], ['typing', 'exam'], true)) return eh_mns_err('Test not found.', 404);
     if ((int) $r['typing_rid']) return ['ok' => true, 'url' => eh_mns_url($r['id'])];
-    if ($r['mode'] === 'exam' && $r['status'] === 'writing') return eh_mns_err('पहले लिखित कॉपी जमा करें।');
+    if ($r['mode'] === 'exam' && $r['status'] === 'writing') return eh_mns_err('Please submit your written copy first.');
     global $wpdb; $x = $wpdb->get_row($wpdb->prepare('SELECT id, user_id, exam, net, acc, pass, created FROM ' . eh_table() . ' WHERE id = %d', (int) $q['rid']), ARRAY_A);
-    if (!$x || (int) $x['user_id'] !== get_current_user_id() || $x['exam'] !== eh_mns_typing_slug() || (new DateTime($x['created'], wp_timezone()))->getTimestamp() < (int) $r['started'] - 60) return eh_mns_err('टाइपिंग रिज़ल्ट नहीं मिला।');
+    if (!$x || (int) $x['user_id'] !== get_current_user_id() || $x['exam'] !== eh_mns_typing_slug() || (new DateTime($x['created'], wp_timezone()))->getTimestamp() < (int) $r['started'] - 60) return eh_mns_err('Typing result not found.');
     $up = ['typing_rid' => (int) $x['id'], 'typing_net' => (int) $x['net'], 'typing_acc' => (float) $x['acc'], 'typing_pass' => (int) $x['net'] >= 25 ? 1 : 0, 'typing_at' => time()];
     if ($r['mode'] === 'typing') $up['status'] = 'done';
     $wpdb->update(eh_mns_table(), $up, ['id' => (int) $r['id']]);

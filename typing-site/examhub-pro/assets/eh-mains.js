@@ -19,7 +19,7 @@
   function parse(path, r) {
     return r.text().then(function (t) {
       try { return JSON.parse(t.replace(/^\uFEFF/, '').replace(/^[^{\[]*(?=[{\[])/, '')); }
-      catch (e) { report(path, r.status, t); return { ok: false, bad: true, msg: 'सर्वर से जवाब नहीं आया (कोड ' + r.status + '), दोबारा कोशिश करें।', code: r.status }; }
+      catch (e) { report(path, r.status, t); return { ok: false, bad: true, msg: 'No answer from the server (code ' + r.status + '). Please try again.', code: r.status }; }
     });
   }
   function post(path, data, again) {
@@ -27,11 +27,11 @@
       .then(function (r) { return parse(path, r); })
       .then(function (j) {
         if (j && j.bad && !again && ['paid', 'remove', 'move'].indexOf(path) < 0) return new Promise(function (ok) { setTimeout(ok, 1200); }).then(function () { return post(path, data, true); });
-        if (j && (j.code === 'rest_forbidden' || j.code === 'rest_not_logged_in')) j.msg = 'दोबारा लॉगिन करें।';
-        if (j && j.code === 'rest_cookie_invalid_nonce') j.msg = 'पेज पुराना हो गया, पेज दोबारा खोलें।';
-        if (j && j.ok === false && !j.msg) j.msg = j.message || 'कुछ गड़बड़ हुई, दोबारा कोशिश करें।';
+        if (j && (j.code === 'rest_forbidden' || j.code === 'rest_not_logged_in')) j.msg = 'Please log in again.';
+        if (j && j.code === 'rest_cookie_invalid_nonce') j.msg = 'This page is out of date. Please reload it.';
+        if (j && j.ok === false && !j.msg) j.msg = j.message || 'Something went wrong. Please try again.';
         return j || {};
-      }, function () { return { ok: false, msg: 'इंटरनेट कनेक्शन देखें और दोबारा कोशिश करें।' }; });
+      }, function () { return { ok: false, msg: 'Check your internet connection and try again.' }; });
   }
   /* the site header is sticky, so sticky parts of this page sit just under it */
   function hh() { var h = $('.eh-header'); document.documentElement.style.setProperty('--mn-hh', (h ? h.offsetHeight : 0) + 'px'); }
@@ -40,19 +40,17 @@
   /* ================= start modal (home) ================= */
   var modal = $('#mn-modal');
   if (modal) {
-    var rules = {
-      copy: ['प्रश्न-पत्र खुलते ही 2 घंटे का टाइमर चलेगा।', 'सादे कागज़ पर साफ़ हाथ से लिखिए। हर उत्तर से पहले खण्ड लिखें।', 'समय खत्म होने के बाद कॉपी अपलोड करने के लिए 15 मिनट और मिलेंगे।', 'फ़ोटो या PDF अपलोड करके “कॉपी जमा करें” दबाएँ। जमा के बाद बदलाव नहीं होगा।'],
-      typing: ['English का लंबा पैसेज, 20 मिनट (तेज़ टाइपिस्ट भी पूरा न कर पाए, असली परीक्षा जैसा)।', 'स्पीड सिर्फ़ सही शब्दों पर गिनी जाएगी, Backspace चलता है।', 'Stage-III में पास होने के लिए 25 WPM ज़रूरी।'],
-      exam: ['यह असली परीक्षा जैसा है: पहले लिखित, फिर टाइपिंग।', 'Stage-II लिखित: 2 घंटे। फिर कॉपी अपलोड करके जमा करें।', 'जमा के बाद 20 मिनट का ब्रेक, फिर 20 मिनट का English टाइपिंग टेस्ट।', 'बीच में पेज बंद हो जाए तो “मेरे टेस्ट” से वहीं से आगे बढ़ें।']
-    }, kick = { copy: 'कॉपी मोड · Stage-II', typing: 'टाइपिंग मोड · Stage-III', exam: 'एग्जाम मोड · Stage-II + III' };
+    var rules = M.rules || {}, kick = M.kick || {};
     var cur = null, go = $('#mn-mgo'), ag = $('#mn-mag'), er = $('#mn-merr');
     var close = function () { modal.hidden = true; document.body.style.overflow = ''; };
     $$('[data-start]').forEach(function (b) {
       b.addEventListener('click', function () {
         cur = { test: b.getAttribute('data-start'), mode: b.getAttribute('data-mode') };
-        $('#mn-mk').textContent = kick[cur.mode] || '';
+        var sec = b.getAttribute('data-kind') === 'sec', rk = sec ? 'sec' : cur.mode;
+        $('#mn-mk').textContent = kick[rk] || '';
         $('#mn-mh').textContent = b.getAttribute('data-title') || '';
-        $('#mn-ml').innerHTML = (rules[cur.mode] || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('');
+        /* rules come from the page settings (trusted, may hold <b>); {min} and {grace} filled for sectional tests */
+        $('#mn-ml').innerHTML = (rules[rk] || []).map(function (t) { return '<li>' + String(t).replace('{min}', +b.getAttribute('data-min') || 25).replace('{grace}', +b.getAttribute('data-grace') || 10) + '</li>'; }).join('');
         ag.checked = false; go.disabled = true; er.hidden = true;
         modal.hidden = false; document.body.style.overflow = 'hidden';
       });
@@ -62,13 +60,52 @@
     modal.addEventListener('click', function (e) { if (e.target === modal) close(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.hidden) close(); });
     go.addEventListener('click', function () {
-      if (!cur) return; go.disabled = true; var t = go.innerHTML; go.textContent = 'खुल रहा है…';
+      if (!cur) return; go.disabled = true; var t = go.innerHTML; go.textContent = 'Opening…';
       post('start', cur).then(function (j) {
         if (j && j.ok && j.url) { location.href = j.url; return; }
         if (j && (j.code === 'rest_forbidden' || j.data && j.data.status === 401)) { location.href = M.login; return; }
-        er.textContent = (j && j.msg) || 'शुरू नहीं हो पाया।'; er.hidden = false; go.innerHTML = t; go.disabled = false;
+        er.textContent = (j && j.msg) || 'Could not start. Please try again.'; er.hidden = false; go.innerHTML = t; go.disabled = false;
       });
     });
+  }
+
+  /* ================= home: test library tabs, "continue" countdown, live copy status ================= */
+  var tabs = $('#mn-tabs');
+  if (tabs) {
+    var setTab = function (k) {
+      if (!$('[data-panel="' + k + '"]')) k = 'full';
+      $$('#mn-tabs [data-tab]').forEach(function (b) { var on = b.getAttribute('data-tab') === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+      $$('.mn-tp[data-panel]').forEach(function (p) { var on = p.getAttribute('data-panel') === k; p.classList.toggle('on', on); p.hidden = !on; });
+    };
+    $$('#mn-tabs [data-tab]').forEach(function (b) { b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); try { history.replaceState(null, '', '?tab=' + b.getAttribute('data-tab') + '#tests'); } catch (e) {} }); });
+    $$('[data-tabgo]').forEach(function (a) { a.addEventListener('click', function () { setTab(a.getAttribute('data-tabgo')); }); });
+    var qt = (location.search.match(/[?&]tab=([A-Za-z0-9]+)/) || [])[1]; if (qt) setTab(qt.toUpperCase() === 'FULL' ? 'full' : qt.toUpperCase());
+  }
+  var rs = $('.mn-resume[data-end]');
+  if (rs && +rs.getAttribute('data-end')) {
+    var rl = $('[data-left]', rs), rend = +rs.getAttribute('data-end');
+    var rt = function () { var l = rend - now(); if (rl) rl.textContent = l > 0 ? hms(l) : 'time over'; };
+    rt(); setInterval(rt, 1000);
+  }
+  /* live status: the server says where each copy stands (Writing, Submitted, Checking, Result) */
+  function mine() {
+    return fetch(M.api + 'mine', { credentials: 'same-origin', headers: { 'X-WP-Nonce': M.nonce }, cache: 'no-store' }).then(function (r) { return parse('mine', r); }, function () { return {}; });
+  }
+  var mineBox = $('#mn-mine');
+  if (mineBox && M.in) {
+    var live = function () {
+      if (document.hidden) return;
+      mine().then(function (j) {
+        if (!j || !j.ok) return;
+        (j.rows || []).forEach(function (x) {
+          var a = $('[data-row="' + x.id + '"]', mineBox); if (!a) return;
+          a.className = 'mn-row st-' + x.status; if (x.url) a.href = x.url;
+          var tr = $('.mn-trk', a); if (tr && x.track) tr.outerHTML = x.track;
+          var sc = $('[data-score]', a); if (sc) sc.innerHTML = x.score ? '<b>' + esc(x.score.v) + '</b><small>/ ' + esc(x.score.of) + '</small>' : (x.status === 'done' ? sc.innerHTML : '<em>' + esc(x.label) + '</em>');
+        });
+      });
+    };
+    setInterval(live, 30000); document.addEventListener('visibilitychange', function () { if (!document.hidden) live(); });
   }
 
   var A = M.a;
@@ -85,8 +122,8 @@
       else { p = 'x'; clock.textContent = '00:00'; }
       if (p !== phase) {
         phase = p;
-        if (p === 'u') { ph.textContent = 'लिखने का समय खत्म · अपलोड के लिए बाकी'; tbox.classList.remove('warn'); tbox.classList.add('late'); hint.classList.add('late'); hint.textContent = 'कलम रख दीजिए। अब कॉपी की फ़ोटो या PDF अपलोड करके “कॉपी जमा करें” दबाएँ।'; }
-        if (p === 'x') { ph.textContent = 'समय खत्म'; tbox.classList.add('late'); hint.classList.add('late'); hint.textContent = 'अपलोड का समय खत्म हो रहा है। जो फ़ाइल चढ़ चुकी हैं, उन्हें अभी जमा करें।'; }
+        if (p === 'u') { ph.textContent = 'Writing time over · time left to upload'; tbox.classList.remove('warn'); tbox.classList.add('late'); hint.classList.add('late'); hint.innerHTML = '<b>Put your pen down.</b> Upload photos or a PDF of your copy now, then press <b>Submit copy</b>.'; }
+        if (p === 'x') { ph.textContent = 'Time over'; tbox.classList.add('late'); hint.classList.add('late'); hint.innerHTML = '<b>Upload time is ending.</b> Submit the pages already uploaded now.'; }
       }
     };
     tick(); setInterval(tick, 1000);
@@ -94,7 +131,7 @@
     var list = $('#mn-files'), sub = $('#mn-submit'), uerr = $('#mn-uerr'), files = A.files || [], queue = [], busy = false;
     /* section-wise: the paper shows one section at a time and every page is uploaded under a section */
     var secs = A.secs || [], curSec = secs.length ? secs[0].k : '', paper = $('.mn-paper');
-    var lab = function (k) { for (var i = 0; i < secs.length; i++) if (secs[i].k === k) return secs[i].l; return k ? k : 'बिना खण्ड'; };
+    var lab = function (k) { for (var i = 0; i < secs.length; i++) if (secs[i].k === k) return secs[i].l; return k ? k : 'No section'; };
     var secName = function (k) { for (var i = 0; i < secs.length; i++) if (secs[i].k === k) return secs[i].n; return ''; };
     var showSec = function (k, scroll) {
       if (!secs.length) return;
@@ -103,7 +140,7 @@
       $$('.mn-q[data-sec]').forEach(function (q) { q.classList.toggle('on', all || q.getAttribute('data-sec') === k); });
       $$('#mn-jump [data-tab]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-tab') === k); });
       $$('#mn-secpick [data-sec]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-sec') === curSec); });
-      var sn = $('#mn-secnow'); if (sn) sn.innerHTML = 'अभी चुना: <b>' + esc(secName(curSec) || 'खण्ड ' + lab(curSec)) + '</b>';
+      var sn = $('#mn-secnow'); if (sn) sn.innerHTML = 'Uploading to: <b>Section ' + esc(lab(curSec)) + '</b>';
       if (scroll && paper) { var y = paper.getBoundingClientRect().top + window.pageYOffset - (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--mn-hh'), 10) || 68) - 10; window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
     };
     $$('#mn-jump [data-tab]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); showSec(a.getAttribute('data-tab'), true); }); });
@@ -112,7 +149,7 @@
     showSec(curSec, false);
     var err = function (m) { uerr.textContent = m || ''; uerr.hidden = !m; };
     var row = function (f, n) {
-      return '<li><span class="fi">' + (f.img ? '<img src="' + esc(f.url) + '" alt="">' : 'PDF') + '</span><span class="fn"><b>' + esc(f.name) + '</b><small>' + size(f.size) + ' · अपलोड हो गई</small></span>' + (n > 0 ? '<button type="button" class="rm up" data-up="' + f.i + '" aria-label="ऊपर करें" title="ऊपर करें">↑</button>' : '') + '<button type="button" class="rm" data-rm="' + f.i + '" aria-label="हटाएँ">✕</button></li>';
+      return '<li><span class="fi">' + (f.img ? '<img src="' + esc(f.url) + '" alt="">' : 'PDF') + '</span><span class="fn"><b>' + esc(f.name) + '</b><small>' + size(f.size) + ' · uploaded</small></span>' + (n > 0 ? '<button type="button" class="rm up" data-up="' + f.i + '" aria-label="Move up" title="Move up">↑</button>' : '') + '<button type="button" class="rm" data-rm="' + f.i + '" aria-label="Remove">✕</button></li>';
     };
     var qrow = function (q) {
       return '<li class="' + (q.bad ? 'bad' : '') + '"><span class="fi">' + (q.kind === 'pdf' ? 'PDF' : 'IMG') + '</span><span class="fn"><b>' + esc(q.name) + '</b><small>' + (q.bad ? esc(q.bad) : q.state) + '</small><span class="pg"><i style="width:' + q.pct + '%"></i></span></span></li>';
@@ -122,16 +159,16 @@
       order.forEach(function (k) {
         var fl = files.filter(function (f) { return (f.sec || '') === k || (k === '' && order.indexOf(f.sec || '') < 0); }), ql = queue.filter(function (q) { return q.sec === k; });
         if (!fl.length && !ql.length) return;
-        h += '<li class="gh"><b>' + (k ? 'खण्ड ' + esc(lab(k)) : 'बिना खण्ड') + '</b><span>' + fl.length + ' पन्ने</span></li>';
+        h += '<li class="gh"><b>' + (k ? 'Section ' + esc(lab(k)) : 'No section') + '</b><span>' + fl.length + (fl.length === 1 ? ' page' : ' pages') + '</span>';
         h += fl.map(function (f, n) { return row(f, n); }).join('') + ql.map(qrow).join('');
       });
       $$('#mn-secpick [data-cnt]').forEach(function (c) { var k = c.getAttribute('data-cnt'); c.textContent = files.filter(function (f) { return f.sec === k; }).length; c.parentNode.classList.toggle('has', c.textContent !== '0'); });
       list.innerHTML = h;
       var used = $('#mn-used'), tot = files.reduce(function (s, f) { return s + (f.size || 0); }, 0);
-      if (used) { used.hidden = !files.length; used.textContent = 'पन्ने: ' + files.length + ' / ' + (M.filesMax || 40) + ' · कुल ' + size(tot) + ' / ' + Math.round((M.totalMax || 83886080) / 1048576) + ' MB'; }
+      if (used) { used.hidden = !files.length; used.textContent = 'Pages: ' + files.length + ' / ' + (M.filesMax || 40) + ' · total ' + size(tot) + ' / ' + Math.round((M.totalMax || 83886080) / 1048576) + ' MB'; }
       var waiting = queue.some(function (q) { return !q.bad; });
       sub.disabled = !files.length || waiting;
-      sub.firstChild.nodeValue = waiting ? 'अपलोड चल रहा है…' : (files.length ? 'कॉपी जमा करें (' + files.length + ' फ़ाइल)' : 'कॉपी जमा करें');
+      sub.firstChild.nodeValue = waiting ? 'Uploading…' : (files.length ? 'Submit copy (' + files.length + (files.length === 1 ? ' file)' : ' files)') : 'Submit copy');
     };
     if (sub.firstChild.nodeType !== 3) sub.insertBefore(document.createTextNode(''), sub.firstChild);
     render();
@@ -139,7 +176,7 @@
       var u = e.target.closest('[data-up]');
       if (u && !busy) { u.disabled = true; post('move', { a: A.id, i: +u.getAttribute('data-up') }).then(function (j) { if (j.ok) { files = j.files; err(''); } else err(j.msg); render(); }); return; }
       var b = e.target.closest('[data-rm]'); if (!b || busy) return;
-      if (!confirm('यह फ़ाइल हटा दें?')) return;
+      if (!confirm('Remove this file?')) return;
       b.disabled = true;
       post('remove', { a: A.id, i: +b.getAttribute('data-rm') }).then(function (j) { if (j.ok) { files = j.files; err(''); } else err(j.msg); render(); });
     });
@@ -167,16 +204,16 @@
         var CH = M.chunk || 1048576, n = Math.max(1, Math.ceil(blob.size / CH)), k = key(), name = q.name.replace(/\.(heic|heif|png|webp)$/i, '.jpg');
         if (blob !== q.file && !/\.jpe?g$/i.test(name)) name += '.jpg';
         var FM = M.fileMax || 26214400, TM = M.totalMax || 83886080, NM = M.filesMax || 40;
-        if (files.length >= NM) return Promise.reject('एक कॉपी में ' + NM + ' से ज़्यादा फ़ाइल नहीं।');
-        if (files.reduce(function (s, f) { return s + (f.size || 0); }, 0) + blob.size > TM) return Promise.reject('पूरी कॉपी ' + Math.round(TM / 1048576) + ' MB से ज़्यादा हो जाएगी।');
-        if (blob.size > FM) return Promise.reject('फ़ाइल 25 MB से बड़ी है।');
-        q.state = 'अपलोड हो रही है…';
+        if (files.length >= NM) return Promise.reject('A copy can have at most ' + NM + ' files.');
+        if (files.reduce(function (s, f) { return s + (f.size || 0); }, 0) + blob.size > TM) return Promise.reject('The whole copy would go over ' + Math.round(TM / 1048576) + ' MB.');
+        if (blob.size > FM) return Promise.reject('This file is larger than 25 MB.');
+        q.state = 'Uploading…';
         var part = function (c, tries) {
           var url = M.api + 'upload?' + ['a=' + A.id, 'k=' + k, 'c=' + c, 'n=' + n, 'name=' + encodeURIComponent(name), 'sec=' + encodeURIComponent(q.sec || '')].join('&');
           return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream', 'X-WP-Nonce': M.nonce }, body: blob.slice(c * CH, Math.min(blob.size, (c + 1) * CH)) })
-            .then(function (r) { return parse('upload', r).then(function (j) { if (j.bad) { j.retry = true; j.msg = 'सर्वर से जवाब नहीं आया (कोड ' + j.code + ')।'; } return j; }); }, function () { return { ok: false, msg: 'इंटरनेट कनेक्शन टूट गया।', retry: true }; })
+            .then(function (r) { return parse('upload', r).then(function (j) { if (j.bad) { j.retry = true; j.msg = 'No answer from the server (code ' + j.code + ').'; } return j; }); }, function () { return { ok: false, msg: 'The internet connection dropped.', retry: true }; })
             .then(function (j) {
-              if (!j.ok) { if (j.retry && tries < 3) return new Promise(function (r) { setTimeout(r, 1500 * (tries + 1)); }).then(function () { return part(c, tries + 1); }); return Promise.reject(j.msg || 'अपलोड नहीं हुआ।'); }
+              if (!j.ok) { if (j.retry && tries < 3) return new Promise(function (r) { setTimeout(r, 1500 * (tries + 1)); }).then(function () { return part(c, tries + 1); }); return Promise.reject(j.msg || 'Upload failed.'); }
               q.pct = Math.round(100 * (c + 1) / n); render();
               return c + 1 < n ? part(c + 1, 0) : j;
             });
@@ -188,17 +225,17 @@
       if (busy) return; var q = queue.filter(function (x) { return !x.bad; })[0]; if (!q) return;
       busy = true; render();
       sendOne(q).then(function (j) { files = j.files || files; queue.splice(queue.indexOf(q), 1); err(''); },
-        function (m) { q.bad = typeof m === 'string' ? m : 'अपलोड नहीं हुआ।'; setTimeout(function () { var i = queue.indexOf(q); if (i > -1) { queue.splice(i, 1); render(); } }, 8000); })
+        function (m) { q.bad = typeof m === 'string' ? m : 'Upload failed.'; setTimeout(function () { var i = queue.indexOf(q); if (i > -1) { queue.splice(i, 1); render(); } }, 8000); })
         .then(function () { busy = false; render(); pump(); });
     };
     var add = function (fl) {
       err('');
       Array.prototype.slice.call(fl || []).forEach(function (f) {
         var pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name), img = /^image\//.test(f.type);
-        var q = { file: f, name: f.name || 'page.jpg', kind: pdf ? 'pdf' : 'img', pct: 0, state: 'कतार में', sec: curSec };
-        if (!pdf && !img) q.bad = 'सिर्फ़ PDF या फ़ोटो चलेंगी।';
-        else if (pdf && f.size > (M.fileMax || 26214400)) q.bad = 'PDF 25 MB से बड़ी है।';
-        else if (/hei[cf]$/i.test(f.type + f.name)) q.state = 'फ़ोटो तैयार हो रही है…';
+        var q = { file: f, name: f.name || 'page.jpg', kind: pdf ? 'pdf' : 'img', pct: 0, state: 'Waiting', sec: curSec };
+        if (!pdf && !img) q.bad = 'Only PDF or photos can be uploaded.';
+        else if (pdf && f.size > (M.fileMax || 26214400)) q.bad = 'This PDF is larger than 25 MB.';
+        else if (/hei[cf]$/i.test(f.type + f.name)) q.state = 'Preparing photo…';
         queue.push(q);
       });
       render(); pump();
@@ -209,10 +246,31 @@
     sub.addEventListener('click', function () {
       if (!files.length) return;
       var empty = secs.filter(function (x) { return !files.some(function (f) { return f.sec === x.k; }); }).map(function (x) { return x.l; });
-      if (!confirm('कुल ' + files.length + ' फ़ाइल जमा होंगी।' + (empty.length ? '\nइन खण्डों के पन्ने नहीं हैं: ' + empty.join(', ') + '।' : '') + '\nजमा के बाद कॉपी नहीं बदलेगी। जमा करें?')) return;
-      sub.disabled = true; sub.firstChild.nodeValue = 'जमा हो रही है…';
+      if (!confirm(files.length + (files.length === 1 ? ' file' : ' files') + ' will be submitted.' + (secs.length > 1 && empty.length ? '\nNo pages for: Section ' + empty.join(', ') + '.' : '') + '\nYou cannot change the copy after this. Submit now?')) return;
+      sub.disabled = true; sub.firstChild.nodeValue = 'Submitting…';
       post('submit', { a: A.id }).then(function (j) { if (j.ok) location.href = j.url; else { err(j.msg); render(); } });
     });
+  }
+
+
+  /* ================= full screen while writing (owner: the test opens full screen) ================= */
+  var fsBox = $('#mn-fs'), fsBar = $('#mn-fsbar');
+  var fsOK = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  var fsOn = function () { return !!(document.fullscreenElement || document.webkitFullscreenElement); };
+  var fsGo = function () { var d = document.documentElement; try { var p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen(); if (p && p.catch) p.catch(function () {}); } catch (e) {} };
+  if (A.status === 'writing' && fsBox && fsOK && now() < A.uploadEnd) {
+    var fsSync = function () { var on = fsOn(); fsBox.hidden = true; if (fsBar) fsBar.hidden = on; document.documentElement.classList.toggle('mn-isfs', on); };
+    fsBox.hidden = false; document.body.style.overflow = 'hidden';
+    $$('[data-fs]').forEach(function (b) { b.addEventListener('click', function () { fsGo(); fsBox.hidden = true; document.body.style.overflow = ''; setTimeout(fsSync, 400); }); });
+    $$('[data-fsno]').forEach(function (b) { b.addEventListener('click', function () { fsBox.hidden = true; document.body.style.overflow = ''; if (fsBar) fsBar.hidden = false; }); });
+    document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
+  }
+  /* ================= result page: refresh by itself when the copy's status changes ================= */
+  if (A.status === 'submitted' && A.mode !== 'typing') {
+    setInterval(function () {
+      if (document.hidden) return;
+      mine().then(function (j) { if (!j || !j.ok) return; (j.rows || []).forEach(function (x) { if (x.id === A.id && x.track && x.status !== A.status) location.reload(); else if (x.id === A.id) { var t = $('#mn-trk-live .mn-trk'); if (t && x.track && t.outerHTML !== x.track) t.outerHTML = x.track; } }); });
+    }, 30000);
   }
 
   /* ================= exam mode: 20-minute gap before typing ================= */
@@ -221,7 +279,7 @@
     var end = A.submitted + (A.gap || 1200), tgo = $('#mn-tgo');
     var bt = function () {
       var l = end - now();
-      if (l <= 0) { bc.textContent = '00:00'; bc.parentNode.querySelector('small').textContent = 'ब्रेक पूरा'; if (tgo) tgo.firstChild.nodeValue = 'अब टाइपिंग टेस्ट शुरू करें'; clearInterval(iv); var sk = $('#mn-skip'); if (sk) sk.style.display = 'none'; return; }
+      if (l <= 0) { bc.textContent = '00:00'; bc.parentNode.querySelector('small').textContent = 'Break over'; if (tgo) tgo.firstChild.nodeValue = 'Start the typing test now'; clearInterval(iv); var sk = $('#mn-skip'); if (sk) sk.style.display = 'none'; return; }
       bc.textContent = hms(l);
     };
     if (tgo && tgo.firstChild.nodeType !== 3) tgo.insertBefore(document.createTextNode(''), tgo.firstChild);
@@ -240,22 +298,22 @@
     };
     payBtns.forEach(function (b) {
       b.addEventListener('click', function () {
-        if (b.disabled) return; b.disabled = true; pmsg('पेमेंट खुल रहा है…', true);
+        if (b.disabled) return; b.disabled = true; pmsg('Opening payment…', true);
         Promise.all([post('order'), rzpLib().catch(function () { return 'nolib'; })]).then(function (a) {
           var j = a[0];
           if (j && j.paid) { joined(); return; }
-          if (!j || !j.ok) { b.disabled = false; pmsg(j && j.msg || 'पेमेंट शुरू नहीं हो पाया।'); return; }
-          if (a[1] === 'nolib' || !window.Razorpay) { b.disabled = false; pmsg('पेमेंट पेज लोड नहीं हुआ, इंटरनेट देखकर दोबारा दबाएँ।'); return; }
+          if (!j || !j.ok) { b.disabled = false; pmsg(j && j.msg || 'Could not start the payment.'); return; }
+          if (a[1] === 'nolib' || !window.Razorpay) { b.disabled = false; pmsg('The payment page did not load. Check your internet and press again.'); return; }
           var r = new window.Razorpay({
             key: j.key, amount: j.amount, currency: j.currency, order_id: j.order, name: j.name, description: j.desc, prefill: j.prefill,
             theme: { color: '#e8590c' },
             handler: function (res) {
-              pmsg('पेमेंट की पुष्टि हो रही है…', true);
-              post('paid', res).then(function (v) { if (v && v.ok) joined(); else { b.disabled = false; pmsg(v && v.msg || 'पुष्टि नहीं हो पाई, पेज दोबारा खोलें।'); } });
+              pmsg('Confirming payment…', true);
+              post('paid', res).then(function (v) { if (v && v.ok) joined(); else { b.disabled = false; pmsg(v && v.msg || 'Could not confirm. Please reload the page.'); } });
             },
             modal: { ondismiss: function () { b.disabled = false; pmsg(''); } }
           });
-          r.on('payment.failed', function (e) { b.disabled = false; pmsg('पेमेंट नहीं हुआ' + (e && e.error && e.error.description ? ': ' + e.error.description : '') + '। दोबारा कोशिश करें।'); });
+          r.on('payment.failed', function (e) { b.disabled = false; pmsg('Payment failed' + (e && e.error && e.error.description ? ': ' + e.error.description : '') + '. Please try again.'); });
           pmsg(''); r.open();
         });
       });
