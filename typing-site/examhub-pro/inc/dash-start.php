@@ -57,7 +57,7 @@ function eh_dash_start($uid) {
  <?php if ($rows): ?>
  <div class="dk-card dks-mns" id="dks-mns"><h3>My AHC Mains copies <small>status updates by itself</small></h3>
   <?php foreach (array_slice($rows, 0, 6) as $r): $T = eh_mns_test($r['test']); if (!$T) continue; ?>
-   <a class="dks-mr" data-row="<?php echo (int) $r['id']; ?>" href="<?php echo esc_url(eh_mns_next_url($r)); ?>"><div><b><?php echo esc_html($T['title']); ?></b><small><?php echo esc_html(eh_mns_mode_hi($r['mode']) . ' · ' . wp_date('d M, h:i A', (int) $r['started'])); ?></small></div><?php echo eh_mns_track_html($r); ?><em data-score><?php echo esc_html(eh_mns_status_hi($r)); ?></em></a>
+   <a class="dks-mr" data-row="<?php echo (int) $r['id']; ?>" href="<?php echo esc_url(eh_mns_next_url($r)); ?>"><div><b><?php echo esc_html($T['title']); ?></b><small><?php echo esc_html(eh_mns_mode_en($r['mode']) . ' · ' . wp_date('d M, h:i A', (int) $r['started'])); ?></small></div><?php echo eh_mns_track_html($r); ?><em data-score><?php echo esc_html(eh_mns_status_en($r)); ?></em></a>
   <?php endforeach; ?>
   <a class="dks-more" href="<?php echo esc_url(home_url('/ahc-mains/#mine')); ?>">All my Mains tests →</a>
  </div>

@@ -21,18 +21,18 @@ if ($R && $T) {
         'secs' => array_map(function ($s) { return ['k' => strtoupper($s['k']), 'l' => eh_mns_sec_short(strtoupper($s['k'])), 'n' => eh_mns_secmeta()[strtoupper($s['k'])]['hi'] ?? ($s['hi'] ?? $s['name']), 'm' => (float) $s['marks']]; }, $T['sections'] ?? [])];
 }
 $modes = [
-    'copy' => ['कॉपी मोड', 'सिर्फ़ लिखित · Stage-II', 'पेपर लिखें, फिर हर खण्ड की फ़ोटो या PDF डालें।', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'],
-    'typing' => ['टाइपिंग', 'सिर्फ़ टाइपिंग · Stage-III', '20 मिनट, लंबा English पैसेज।', '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/>'],
-    'exam' => ['एग्ज़ाम मोड', 'असली परीक्षा जैसा', '2 घंटे लिखना → 20 मिनट ब्रेक → 20 मिनट टाइपिंग।', '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/>'],
+    'copy' => ['Copy Mode', 'Written only · Stage-II', 'Write the paper, upload each section.', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'],
+    'typing' => ['Typing', 'Typing only · Stage-III', '20 minutes, long English passage.', '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/>'],
+    'exam' => ['Exam Mode', 'Full exam simulation', '2 hrs written, 20-min break, 20 min typing.', '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/>'],
 ];
-/* start-dialog instructions, short Hindi, bold where it matters (owner: "jo bhi instructions ho bold me dikhe"; 16 Dec: fewer words) */
+/* start-dialog instructions: short, English with a light Hindi touch, bold where it matters (owner: "jo bhi instructions ho bold me dikhe"; 16 Dec: fewer words) */
 $cfg['rules'] = [
-    'copy' => ['पहले <b>निर्देश पेज</b> खुलेगा। <b>2 घंटे का टाइमर "Begin test" दबाने पर</b> शुरू होगा।', '<b>सादे कागज़</b> पर लिखें, <b>हर खण्ड नए पन्ने से</b>।', 'समय खत्म होने पर <b>15 मिनट सिर्फ़ अपलोड</b> के लिए।', 'हर खण्ड के <b>अपने बॉक्स</b> में फ़ोटो या PDF डालें, फिर <b>कॉपी जमा करें</b>।', 'पेज बंद हो जाए तो <b>मेरे टेस्ट</b> से खोलें। <b>टाइमर रुकता नहीं।</b>'],
-    'typing' => ['<b>20 मिनट</b> का लंबा English पैसेज।', 'स्पीड सिर्फ़ <b>सही शब्दों</b> से गिनी जाती है।', 'अभ्यास में पास: <b>25 WPM net</b>।'],
-    'exam' => ['<b>बिल्कुल असली परीक्षा जैसा</b>: पहले लिखित, फिर टाइपिंग।', 'लिखित <b>2 घंटे</b>, "Begin test" दबाने से। फिर कॉपी अपलोड करके जमा करें।', 'फिर <b>20 मिनट ब्रेक</b>, उसके बाद <b>20 मिनट English टाइपिंग</b>।', 'पेज बंद हो जाए तो <b>मेरे टेस्ट</b> से खोलें। <b>टाइमर रुकता नहीं।</b>'],
-    'sec' => ['<b>एक खण्ड</b>, <b>{min} मिनट</b> का टाइमर, "Begin test" दबाने पर शुरू।', '<b>सादे कागज़</b> पर लिखें, ऊपर प्रश्न संख्या लिखें।', 'समय खत्म होने पर <b>{grace} मिनट सिर्फ़ अपलोड</b> के लिए।', 'फ़ोटो या PDF डालें, फिर <b>कॉपी जमा करें</b>।'],
+    'copy' => ['The <b>2-hour timer starts only on Begin test</b>, in full screen.', 'Write on <b>plain paper</b>, <b>each section on a new page</b>. हर खण्ड नए पन्ने से।', 'Then <b>15 minutes only for upload</b>.', 'Upload in <b>each section\'s own box</b>, then press <b>Submit Copy</b>.', 'Page closed? Reopen from <b>My Tests</b>. <b>The timer does not stop.</b>'],
+    'typing' => ['<b>20 minutes</b>, a long English passage.', 'Speed counts <b>correct words only</b>.', 'Practice pass mark: <b>25 WPM net</b>.'],
+    'exam' => ['<b>Exactly like the exam</b>: written first, then typing.', 'Written: <b>2 hours</b> from Begin test, then upload and submit.', 'Then a <b>20-minute break</b> and <b>20 minutes of typing</b>.', 'Page closed? Reopen from <b>My Tests</b>. <b>The timer does not stop.</b>'],
+    'sec' => ['<b>One section</b>, <b>{min}-minute timer</b>, starts on Begin test.', 'Write on <b>plain paper</b>, question number at the top.', 'Then <b>{grace} minutes only for upload</b>.', 'Upload photos or a PDF, then press <b>Submit Copy</b>.'],
 ];
-$cfg['kick'] = ['copy' => 'कॉपी मोड · Stage-II', 'typing' => 'टाइपिंग · Stage-III', 'exam' => 'एग्ज़ाम मोड · Stage-II + III', 'sec' => 'खण्ड टेस्ट · कॉपी मोड'];
+$cfg['kick'] = ['copy' => 'Copy Mode · Stage-II', 'typing' => 'Typing · Stage-III', 'exam' => 'Exam Mode · Stage-II + III', 'sec' => 'Sectional Test · Copy Mode'];
 wp_add_inline_script('eh-mns', 'window.EHM=' . wp_json_encode($cfg, JSON_UNESCAPED_UNICODE) . ';', 'before');
 
 $mi = function ($p) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' . $p . '</svg>'; };
@@ -53,8 +53,8 @@ $sname = function ($s) use ($smeta) { return $smeta[strtoupper($s['k'])]['long']
 $tlen = $mins >= 60 ? (floor($mins / 60) . ' Hour' . ($mins >= 120 ? 's' : '') . ($mins % 60 ? ' ' . ($mins % 60) . ' Minutes' : '')) : $mins . ' Minutes'; ?>
 <section class="mn-bar"><div class="mn-w mn-bar-in">
   <a class="mn-back" href="<?php echo esc_url(eh_mns_url()); ?>" aria-label="AHC Mains">←</a>
-  <div><b><?php echo esc_html($T['title']); ?></b><small><?php echo esc_html(eh_mns_mode_hi($mode) . ' · ' . ($T['theme'] ?? '')); ?></small></div>
-  <span class="mn-st st-<?php echo esc_attr($st); ?>"><?php echo esc_html(eh_mns_status_hi($R)); ?></span>
+  <div><b><?php echo esc_html($T['title']); ?></b><small><?php echo esc_html(ucfirst(eh_mns_mode_en($mode)) . ' · ' . ($T['theme'] ?? '')); ?></small></div>
+  <span class="mn-st st-<?php echo esc_attr($st); ?>"><?php echo esc_html(eh_mns_status_en($R)); ?></span>
 </div></section>
 
 <?php if ($st === 'writing' && !(int) $R['started']): /* ===== instructions page: the timer starts only on Begin test ===== */
@@ -91,24 +91,24 @@ $rules = eh_mns_sec_rules(); $gen = eh_mns_gen_rules($isSec); ?>
 </div></section>
 <?php elseif ($st === 'writing'): ?>
 <div class="mn-fs" id="mn-fs" hidden><div class="mn-fsbox" role="dialog" aria-modal="true" aria-labelledby="mn-fsh">
-  <p class="mn-k2"><?php echo esc_html($T['title']); ?></p><h3 id="mn-fsh">आपका टेस्ट तैयार है</h3>
-  <ul class="mn-fsl"><li><b>टाइमर शुरू हो गया।</b> पेज छोड़ने पर भी नहीं रुकेगा।</li><li><b>सादे कागज़ पर लिखें</b>, <?php echo $isSec ? 'ऊपर प्रश्न संख्या लिखें' : 'हर खण्ड नए पन्ने से'; ?>।</li><li>बाईं ओर <b><?php echo $isSec ? 'अपलोड बॉक्स' : 'हर खण्ड के अपने बॉक्स'; ?></b> में फ़ोटो/PDF डालें, फिर <b>कॉपी जमा करें</b>।</li></ul>
-  <button type="button" class="mn-btn" data-fs>फुल स्क्रीन में शुरू करें<?php echo $ar; ?></button>
-  <button type="button" class="mn-lnk" data-fsno>बिना फुल स्क्रीन</button>
+  <p class="mn-k2"><?php echo esc_html($T['title']); ?></p><h3 id="mn-fsh">Your test is ready</h3>
+  <ul class="mn-fsl"><li><b>The timer has started.</b> It does not stop if you leave.</li><li><b>Plain paper</b>, <?php echo $isSec ? 'question number at the top' : 'each section on a new page'; ?>. <span class="mx-thi"><?php echo $isSec ? 'ऊपर प्रश्न संख्या' : 'हर खण्ड नए पन्ने से'; ?></span></li><li>Upload in <b><?php echo $isSec ? 'the upload box' : "each section's own box"; ?></b>, then <b>Submit Copy</b>.</li></ul>
+  <button type="button" class="mn-btn" data-fs>Enter Full Screen<?php echo $ar; ?></button>
+  <button type="button" class="mn-lnk" data-fsno>Continue without full screen</button>
 </div></div>
-<div class="mn-fsbar" id="mn-fsbar" hidden><span>आप फुल स्क्रीन में नहीं हैं।</span><button type="button" class="mn-lnk" data-fs>फुल स्क्रीन करें</button></div>
+<div class="mn-fsbar" id="mn-fsbar" hidden><span>You are not in full screen.</span><button type="button" class="mn-lnk" data-fs>Return to full screen</button></div>
 <section class="mn-run"><div class="mn-w mn-run-in">
   <aside class="mn-side" id="mn-side">
-    <div class="mn-timer"><small id="mn-ph">लिखने का बचा समय</small><b id="mn-clock">--:--:--</b><span class="mn-tbar"><i id="mn-tfill"></i></span></div>
-    <p class="mn-hint" id="mn-hint"><?php echo $isSec ? '<b>सादे कागज़ पर लिखें</b>, ऊपर प्रश्न संख्या।' : '<b>सादे कागज़ पर लिखें</b>, हर खण्ड <b>नए पन्ने</b> से।'; ?></p>
+    <div class="mn-timer"><small id="mn-ph">Writing time left</small><b id="mn-clock">--:--:--</b><span class="mn-tbar"><i id="mn-tfill"></i></span></div>
+    <p class="mn-hint" id="mn-hint"><?php echo $isSec ? '<b>Plain paper</b>, question number at the top.' : '<b>Plain paper</b>, each section on a <b>new page</b>. <span class="mx-thi">हर खण्ड नए पन्ने से</span>'; ?></p>
     <div class="mn-up mx-up">
-      <div class="mx-uph"><b>कॉपी अपलोड</b><span id="mn-upn"><?php echo $ns > 1 ? '0 / ' . (int) $ns . ' खण्ड' : '0 पन्ने'; ?></span></div>
+      <div class="mx-uph"><div><b>Upload Your Copy</b><small><?php echo $ns > 1 ? 'Each section in its own box · हर खण्ड अपने बॉक्स में' : 'Camera or PDF · फ़ोटो या PDF'; ?></small></div><span id="mn-upn"><?php echo $ns > 1 ? '0/' . (int) $ns : '0'; ?></span></div>
       <span class="mx-upbar"><i id="mn-upfill"></i></span>
       <div class="mx-board<?php echo $ns > 1 ? '' : ' one'; ?>" id="mn-board">
-      <?php foreach ($T['sections'] as $i => $s): $k = strtoupper($s['k']); $hi = $smeta[$k]['hi'] ?? $sname($s); ?>
+      <?php foreach ($T['sections'] as $i => $s): $k = strtoupper($s['k']); $hiN = $smeta[$k]['hi'] ?? ''; $lb = $smeta[$k]['label'] ?? $sname($s); ?>
         <div class="mx-bt<?php echo $i ? '' : ' on'; ?>" data-bt="<?php echo esc_attr($k); ?>">
-          <div class="mx-bth"><span class="mx-badge"><?php echo esc_html($sec_label($k)); ?></span><span class="mx-btn"><b><?php echo esc_html($hi); ?></b><small><?php echo (float) $s['marks']; ?> अंक</small></span><em data-cnt="<?php echo esc_attr($k); ?>">0</em></div>
-          <div class="mx-bta"><button type="button" data-pick="cam" data-sec="<?php echo esc_attr($k); ?>"><?php echo $mi('<path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>'); ?>फ़ोटो लें</button><button type="button" data-pick="file" data-sec="<?php echo esc_attr($k); ?>"><?php echo $mi('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v5h16v-5"/>'); ?>PDF / गैलरी</button></div>
+          <div class="mx-bth"><span class="mx-badge"><?php echo esc_html($sec_label($k)); ?></span><span class="mx-btn"><b><?php echo esc_html($lb); ?></b><small><?php echo esc_html(($hiN ? $hiN . ' · ' : '') . (float) $s['marks'] . ' marks'); ?></small></span><em data-cnt="<?php echo esc_attr($k); ?>">Empty</em></div>
+          <div class="mx-bta"><button type="button" data-pick="cam" data-sec="<?php echo esc_attr($k); ?>"><?php echo $mi('<path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>'); ?>Camera</button><button type="button" data-pick="file" data-sec="<?php echo esc_attr($k); ?>"><?php echo $mi('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v5h16v-5"/>'); ?>PDF / Gallery</button></div>
           <ul class="mn-files mx-btl" data-list="<?php echo esc_attr($k); ?>"></ul>
         </div>
       <?php endforeach; ?>
@@ -118,9 +118,9 @@ $rules = eh_mns_sec_rules(); $gen = eh_mns_gen_rules($isSec); ?>
       <ul class="mn-files" id="mn-files"></ul>
       <p class="mn-small" id="mn-used" hidden></p>
       <p class="mn-err" id="mn-uerr" hidden></p>
-      <button type="button" class="mn-btn mn-sub" id="mn-submit" disabled>कॉपी जमा करें<?php echo $ar; ?></button>
-      <?php if ($mode === 'exam'): ?><p class="mn-small">जमा करने के बाद <b>20 मिनट ब्रेक</b>, फिर टाइपिंग।</p><?php endif; ?>
-      <details class="mx-help"><summary>मदद</summary><ul><li><b>फ़ोटो लें</b>: कैमरा खुलेगा, हर पन्ने के लिए दोबारा दबाएँ।</li><li><b>PDF / गैलरी</b>: पहले से ली फ़ोटो या PDF, एक साथ कई।</li><li>एक फ़ाइल <?php echo (int) (EH_MNS_FILE_MAX / 1048576); ?> MB तक, पूरी कॉपी <?php echo (int) (EH_MNS_TOTAL_MAX / 1048576); ?> MB / <?php echo (int) EH_MNS_FILES_MAX; ?> फ़ाइल। फ़ोटो अपने आप छोटी होती है।</li><li>↑ से पन्नों का क्रम बदलें, ✕ से हटाएँ।</li></ul></details>
+      <button type="button" class="mn-btn mn-sub" id="mn-submit" disabled>Submit Copy<?php echo $ar; ?></button>
+      <?php if ($mode === 'exam'): ?><p class="mn-small">After submitting: <b>20-minute break</b>, then typing.</p><?php endif; ?>
+      <details class="mx-help"><summary>Help · मदद</summary><ul><li><b>Camera</b> opens the phone camera; press again for each page.</li><li><b>PDF / Gallery</b> picks saved photos or a PDF, several at once.</li><li>Up to <?php echo (int) (EH_MNS_FILE_MAX / 1048576); ?> MB a file, <?php echo (int) (EH_MNS_TOTAL_MAX / 1048576); ?> MB and <?php echo (int) EH_MNS_FILES_MAX; ?> files a copy. Photos shrink automatically.</li><li><b>↑</b> moves a page up, <b>✕</b> removes it.</li></ul></details>
     </div>
   </aside>
   <div class="mn-paper<?php echo $ns > 1 ? '' : ' one'; ?>">
@@ -144,18 +144,18 @@ $pass = (float) $mx * 50 / 150; /* Stage-II minimum 50 of 150, scaled for a sect
 
 <?php if ($needTyping && $mode === 'exam'): ?>
   <div class="mn-card mn-break" id="mn-break">
-    <span class="mn-ok">✓</span><h2>लिखित कॉपी जमा हो गई</h2>
-    <p>अब Stage-III टाइपिंग। असली परीक्षा की तरह <b>20 मिनट का ब्रेक</b>।</p>
-    <div class="mn-bclock"><small>टाइपिंग शुरू होगी</small><b id="mn-bclock">20:00</b></div>
-    <a class="mn-btn" id="mn-tgo" href="<?php echo esc_url(eh_mns_typing_url($R)); ?>">टाइपिंग शुरू करें<?php echo $ar; ?></a>
-    <p class="mn-small"><a href="<?php echo esc_url(eh_mns_typing_url($R)); ?>" id="mn-skip">ब्रेक छोड़कर अभी शुरू करें</a> · 20 मिनट</p>
+    <span class="mn-ok">✓</span><h2>Written copy submitted</h2>
+    <p>Next: Stage-III typing, after a <b>20-minute break</b> as in the exam.</p>
+    <div class="mn-bclock"><small>Typing starts in</small><b id="mn-bclock">20:00</b></div>
+    <a class="mn-btn" id="mn-tgo" href="<?php echo esc_url(eh_mns_typing_url($R)); ?>">Start Typing Test<?php echo $ar; ?></a>
+    <p class="mn-small"><a href="<?php echo esc_url(eh_mns_typing_url($R)); ?>" id="mn-skip">Skip the break</a> · 20 minutes</p>
   </div>
 <?php elseif ($needTyping): ?>
   <div class="mn-card mn-break"><h2>Typing test</h2><p><b>20 minutes</b> · long English passage · speed on correct words only.</p><a class="mn-btn" href="<?php echo esc_url(eh_mns_typing_url($R)); ?>">Start typing<?php echo $ar; ?></a></div>
 <?php endif; ?>
 
 <?php if ($mode !== 'typing' && $st !== 'expired'): ?>
-  <div class="mn-card mn-live" id="mn-trk-live"><p class="mn-k2">कॉपी का स्टेटस · अपने आप बदलता है</p><?php echo eh_mns_track_html($R); ?>
+  <div class="mn-card mn-live" id="mn-trk-live"><p class="mn-k2">Copy status · live</p><?php echo eh_mns_track_html($R); ?>
     <p class="mn-small"><?php if ($R['submitted']) echo 'Submitted on <b>' . esc_html(wp_date('d M Y, h:i A', (int) $R['submitted'])) . '</b>'; ?><?php if ($st === 'released' && $R['released']) echo ' · result out on <b>' . esc_html(wp_date('d M Y, h:i A', (int) $R['released'])) . '</b>'; ?></p></div>
 <?php endif; ?>
 
@@ -169,7 +169,7 @@ $pass = (float) $mx * 50 / 150; /* Stage-II minimum 50 of 150, scaled for a sect
       <span class="<?php echo $ok ? 'ok' : 'no'; ?>"><small><?php echo $isSec ? 'Benchmark ' . round($pass, 1) : 'Minimum 50'; ?></small><b><?php echo $ok ? 'Pass' : 'Below'; ?></b><em><?php echo $isSec ? 'one-third of marks' : 'Stage-II'; ?></em></span>
     </div>
   </div>
-  <div class="mn-card"><h3 class="mn-ch">खण्ड-वार अंक</h3>
+  <div class="mn-card"><h3 class="mn-ch">Section-wise marks</h3>
     <div class="mn-marks"><?php foreach ($T['sections'] as $s): $v = $mk[$s['k']] ?? []; $m = $v['m'] ?? null; ?>
       <div class="mn-mrow"><div class="mn-mtop"><b><?php echo esc_html($sec_label($s['k'])); ?></b><span><?php echo esc_html($sname($s)); ?></span><strong><?php echo $m === null ? '-' : esc_html($m); ?><small>/ <?php echo (float) $s['marks']; ?></small></strong></div>
         <span class="mn-mbar"><i style="width:<?php echo $m === null ? 0 : round(100 * $m / max(1, $s['marks'])); ?>%"></i></span>
@@ -187,7 +187,7 @@ $pass = (float) $mx * 50 / 150; /* Stage-II minimum 50 of 150, scaled for a sect
   </div>
   <?php endif; ?>
   <?php elseif ($st === 'submitted'): ?>
-  <div class="mn-card mn-wait"><span class="mn-dot"></span><div><h2><?php echo eh_mns_checking($R) ? 'आपकी कॉपी जाँची जा रही है' : 'आपकी कॉपी जाँच की कतार में है'; ?></h2><p>रिज़ल्ट आते ही अंक, टिप्पणी और रैंक यहीं दिखेंगे। तब तक <b>नीचे मॉडल उत्तर से मिलान करें</b>।</p></div></div>
+  <div class="mn-card mn-wait"><span class="mn-dot"></span><div><h2><?php echo eh_mns_checking($R) ? 'Your copy is being checked' : 'Your copy is in the checking queue'; ?></h2><p>Marks, remarks and rank will appear here. Meanwhile, <b>compare with the model answers below</b>.</p></div></div>
   <?php elseif ($st === 'expired'): ?>
   <div class="mn-card mn-wait"><div><h2>Time over</h2><p>No copy was uploaded in time. You can start this test again.</p><a class="mn-btn" href="<?php echo esc_url(eh_mns_url() . '#tests'); ?>">Go to tests<?php echo $ar; ?></a></div></div>
   <?php endif; ?>
@@ -214,7 +214,7 @@ $pass = (float) $mx * 50 / 150; /* Stage-II minimum 50 of 150, scaled for a sect
 <?php endif; ?>
 
 <?php if ($mode !== 'typing' && in_array($st, ['submitted', 'released'], true)): ?>
-  <div class="mn-card mn-noprint"><h3 class="mn-ch">प्रश्न और मॉडल उत्तर</h3>
+  <div class="mn-card mn-noprint"><h3 class="mn-ch">Questions &amp; model answers</h3>
   <?php foreach ($T['sections'] as $i => $s): ?>
     <details class="mn-ma"<?php echo $i === 0 ? ' open' : ''; ?>><summary><b><?php echo esc_html($sec_label($s['k'])); ?></b><?php echo esc_html($sname($s)); ?><i><?php echo (float) $s['marks']; ?></i></summary>
       <div class="mn-qb mn-qsm"><?php echo wp_kses_post($s['q']); ?></div><div class="mn-model"><p class="mn-k2">Model answer</p><?php echo wp_kses_post($s['model']); ?></div></details>
