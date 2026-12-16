@@ -94,3 +94,10 @@ Last update: 14 Nov 2026.
 - Home par "Upcoming Exams (4)" list khaali dikhi thi — user se confirm karna.
 - Google Search Console me xlstudy.in + Change of address (baaki).
 - Telegram MCP kabhi kabhi is chat me connect nahi hota — tab nayi chat ya user se screenshot.
+
+## Speed work (Dec 16, c86ca97 + a34adf3)
+- `eh_passages()` is memoized per request (inc/data.php); the old body is `eh_passages_build()`. Memo resets when the bot passage list changes.
+- Typing pages that use the full passage list no longer inline it: `eh_passages_file($lang)` writes `uploads/eh-cache/passages-<lang>-<hash>.json` and `EH_TEST.passagesUrl` points to it; eh-typing.js loads it in the background (Start waits, 3 retries). Pages that pass their own `passages` (live, 3284, Mains, Super TET) still inline. If the file can't be written the list stays inline.
+- Google Fonts load without blocking (style_loader_tag for `eh-fonts`). Hero uses `<picture>` with webp (assets/hero-banner-640/960/1774.webp); `.uh-hero-in > picture{display:contents}` keeps the grid. Unsplash photos q=60 with srcset. Logo is assets/logo-mark-128.png.
+- PageSpeed mobile home: 93 → 98 (FCP/LCP 1.7 → 1.2 s, TBT 40 → 0, SI 6.6 → 4.0).
+- Still open (server only, user's step): Caddy sends no Cache-Control on static files (theme can't set it).
