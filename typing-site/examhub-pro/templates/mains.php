@@ -27,6 +27,8 @@ $modes = [
 $mi = function ($p) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' . $p . '</svg>'; };
 get_header(); ?>
 <div class="mn">
+<?php /* settings also kept here: site speed-up tools can delay the inline script above, and the page then called a wrong address (404) */ ?>
+<div id="mn-cfg" hidden data-c="<?php echo esc_attr(wp_json_encode($cfg, JSON_UNESCAPED_UNICODE)); ?>"></div>
 <?php if ($view !== 'a'): /* ================= HOME ================= */
 $tests = eh_mns_tests(); $mine = $uid ? eh_mns_user_rows($uid) : []; $access = eh_mns_access($uid); ?>
 <section class="mn-hero"><div class="mn-w mn-hero-in">

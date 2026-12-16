@@ -1,7 +1,11 @@
 /* AHC Mains: start modal, exam timer, copy upload (chunked, photos compressed), submit, 20-minute break. Data: window.EHM (templates/mains.php). */
 (function () {
   'use strict';
-  var M = window.EHM || {}, $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  /* settings: the inline script, else the copy kept in the page (speed-up tools can delay the inline script), else safe defaults */
+  var M = window.EHM || (function () { try { var e = document.getElementById('mn-cfg'); return e ? JSON.parse(e.getAttribute('data-c') || '{}') : {}; } catch (x) { return {}; } })();
+  if (!M.api) M.api = (location.origin || '') + '/wp-json/eh/v1/mns/';
+  if (!M.ajax) M.ajax = (location.origin || '') + '/wp-admin/admin-ajax.php';
+  var $ = function (s, r) { return (r || document).querySelector(s); }, $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var skew = (M.now || Date.now() / 1000) - Date.now() / 1000;
   function now() { return Date.now() / 1000 + skew; }
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
