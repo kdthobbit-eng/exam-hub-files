@@ -35,6 +35,7 @@ require EH_DIR . '/inc/dash-start.php';
 require EH_DIR . '/inc/mains-pay.php';
 require EH_DIR . '/inc/mains-diag.php';
 require EH_DIR . '/inc/xl-admin.php';
+require EH_DIR . '/inc/xl-admin-views.php';
 
 /* ---------- setup ---------- */
 add_action('after_setup_theme', function () {

@@ -1,7 +1,9 @@
 <?php
 /* Admin Panel (/xl-admin/). Logic: inc/xl-admin.php, look: assets/eh-mains.css + assets/eh-xla.css. Admin-only (checked before this file loads). */
 if (!defined('ABSPATH')) exit;
-$tab = sanitize_key($_GET['t'] ?? 'pay'); if (!in_array($tab, ['pay', 'students', 'copies', 'admins'], true)) $tab = 'pay';
+$tab = sanitize_key($_GET['t'] ?? 'home'); if (!in_array($tab, ['home', 'typing', 'mocks', 'rank', 'ahc', 'pay', 'students', 'copies', 'admins'], true)) $tab = 'home';
+$isMns = in_array($tab, ['ahc', 'pay', 'students', 'copies'], true);
+$vis = function_exists('eh_xlv_visits') ? eh_xlv_visits() : ['today' => 0, 'week' => 0];
 $s = function_exists('eh_mns_pay_stats') ? eh_mns_pay_stats() : ['students' => 0, 'today' => 0, 'live_n' => 0, 'live_sum' => 0, 'test_n' => 0, 'open' => 0];
 $c = function_exists('eh_mns_counts') ? eh_mns_counts() : [];
 $ready = function_exists('eh_mns_pay_ready') && eh_mns_pay_ready(); $live = $ready && eh_rzp_mode() === 'live';
@@ -12,8 +14,16 @@ get_header(); ?>
 <section class="xla-top"><div class="mn-w">
   <p class="mn-kick"><i></i> सिर्फ़ एडमिन को दिखता है</p>
   <h1>Admin <em>Panel</em></h1>
-  <p class="xla-sub">AHC Mains बैच: पेमेंट, विद्यार्थी और कॉपियाँ। <?php echo esc_html(wp_date('d M, h:i A')); ?> तक का हाल।</p>
+  <p class="xla-sub">पूरी वेबसाइट का हाल: टाइपिंग, मॉक टेस्ट, रैंक चेकर और AHC Mains। <?php echo esc_html(wp_date('d M, h:i A')); ?> तक।</p>
   <?php if (!empty($_GET['ok'])) echo '<p class="xla-ok">सेव हो गया।</p>'; ?>
+  <?php if (!$isMns): $ty = function_exists('eh_xlv_typing') ? eh_xlv_typing() : []; ?>
+  <div class="xla-kpis">
+    <div><b><?php echo number_format_i18n($vis['today']); ?></b><span>आज विज़िटर</span></div>
+    <div><b><?php echo number_format_i18n((int) ($ty['k']['today'] ?? 0)); ?></b><span>आज टाइपिंग टेस्ट</span></div>
+    <div><b><?php echo number_format_i18n((int) ($ty['k']['users'] ?? 0)); ?></b><span>7 दिन में टाइप करने वाले</span></div>
+    <div><b><?php echo (int) ($c['pend'] ?? 0); ?></b><span>Mains कॉपियाँ जाँच बाकी</span></div>
+  </div>
+  <?php else: ?>
   <div class="xla-kpis">
     <div><b><?php echo (int) $s['students']; ?></b><span>बैच में विद्यार्थी</span></div>
     <div><b><?php echo (int) $s['today']; ?></b><span>आज जुड़े</span></div>
@@ -27,9 +37,12 @@ get_header(); ?>
     <a class="mn-btn" href="<?php echo esc_url(eh_mns_url()); ?>">Mains पेज देखें</a>
     <a class="mn-btn mn-btn-o" href="<?php echo esc_url(admin_url('admin.php?page=eh-mns#pay')); ?>">Razorpay keys (WP admin)</a>
   </div>
+  <?php endif; ?>
 </div></section>
 
 <section class="xla-body"><div class="mn-w">
+  <nav class="xla-tabs xla-main"><?php foreach (['home' => 'ओवरव्यू', 'typing' => 'टाइपिंग', 'mocks' => 'मॉक टेस्ट', 'rank' => 'रैंक चेकर', 'ahc' => 'AHC Mains', 'admins' => 'एडमिन'] as $k => $l) echo '<a class="' . ($k === $tab || ($k === 'ahc' && $isMns) ? 'on' : '') . '" href="' . esc_url(eh_xla_url($k)) . '">' . esc_html($l) . '</a>'; ?></nav>
+  <?php if ($isMns): ?>
   <div class="xla-set">
     <form method="post" class="xla-card"><?php wp_nonce_field('eh_xla_set'); ?><input type="hidden" name="xla" value="switches"><input type="hidden" name="t" value="<?php echo esc_attr($tab); ?>">
       <h3>सेटिंग</h3>
@@ -54,10 +67,13 @@ get_header(); ?>
   </div>
   <?php endif; ?>
 
-  <nav class="xla-tabs"><?php foreach (['pay' => 'पेमेंट', 'students' => 'विद्यार्थी', 'copies' => 'कॉपियाँ', 'admins' => 'एडमिन'] as $k => $l) echo '<a class="' . ($k === $tab ? 'on' : '') . '" href="' . esc_url(eh_xla_url($k)) . '">' . esc_html($l) . '</a>'; ?></nav>
+  <nav class="xla-sub2"><?php foreach (['ahc' => 'स्टूडेंट-वाइज़ कॉपियाँ', 'copies' => 'सभी कॉपियाँ', 'pay' => 'पेमेंट', 'students' => 'बैच के विद्यार्थी'] as $k => $l) echo '<a class="' . ($k === $tab ? 'on' : '') . '" href="' . esc_url(eh_xla_url($k)) . '">' . esc_html($l) . '</a>'; ?></nav>
+  <?php endif; ?>
 
   <div class="xla-list">
-  <?php if ($tab === 'copies' && !empty($_GET['c'])):
+  <?php if (in_array($tab, ['home', 'typing', 'mocks', 'rank', 'ahc'], true)):
+    include __DIR__ . '/xl-admin-views.php';
+  elseif ($tab === 'copies' && !empty($_GET['c'])):
     include __DIR__ . '/xl-admin-copy.php';
   elseif ($tab === 'pay'):
     $rows = eh_mns_pay_rows(100);
