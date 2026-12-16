@@ -5,20 +5,31 @@ if (!defined('ABSPATH')) exit;
 
 function eh_xlv_has($t) { global $wpdb; return $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t; }
 function eh_xlv_day($ago = 0) { return wp_date('Y-m-d', time() - 86400 * $ago); }
+/* speed (16 Dec): the panel's numbers are kept for a minute, so moving between tabs and saving a setting no longer re-counts
+   every typing result each time. ?fresh=1 counts again at once. */
+function eh_xlv_cache($k, $fn, $ttl = 60) {
+    $key = 'eh_xlv_' . $k; $fresh = !empty($_GET['fresh']);
+    if (!$fresh) { $v = get_transient($key); if (is_array($v)) return $v; }
+    $v = $fn(); if (is_array($v)) set_transient($key, $v, $ttl);
+    return $v;
+}
 
-function eh_xlv_visits() {
+function eh_xlv_visits() { return eh_xlv_cache('vis', 'eh_xlv_visits_q'); }
+function eh_xlv_visits_q() {
     global $wpdb; if (!function_exists('eh_vis_table') || !eh_xlv_has(eh_vis_table())) return ['today' => 0, 'week' => 0];
     $t = eh_vis_table();
     return ['today' => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(*) FROM $t WHERE day = %s", eh_xlv_day())),
         'week' => (int) $wpdb->get_var($wpdb->prepare("SELECT COUNT(DISTINCT vid) FROM $t WHERE day >= %s", eh_xlv_day(6)))];
 }
 
-function eh_xlv_typing() {
+function eh_xlv_typing() { return eh_xlv_cache('typ', 'eh_xlv_typing_q'); }
+function eh_xlv_typing_q() {
     global $wpdb; $t = eh_table(); if (!eh_xlv_has($t)) return [];
     $d0 = eh_xlv_day(); $d7 = eh_xlv_day(6); $d14 = eh_xlv_day(13);
-    $k = $wpdb->get_row($wpdb->prepare("SELECT COUNT(*) n, SUM(CASE WHEN created >= %s THEN 1 ELSE 0 END) today, SUM(CASE WHEN created >= %s THEN 1 ELSE 0 END) week,
-        COUNT(DISTINCT CASE WHEN created >= %s AND user_id > 0 THEN user_id END) users, AVG(CASE WHEN created >= %s THEN net END) net,
-        AVG(CASE WHEN created >= %s THEN pass END) pass FROM $t", $d0, $d7, $d7, $d7, $d7), ARRAY_A) ?: [];
+    /* only the last 7 days are read (index on created); the all-time total is a plain count, not a scan of every saved test */
+    $k = $wpdb->get_row($wpdb->prepare("SELECT SUM(CASE WHEN created >= %s THEN 1 ELSE 0 END) today, COUNT(*) week,
+        COUNT(DISTINCT CASE WHEN user_id > 0 THEN user_id END) users, AVG(net) net, AVG(pass) pass FROM $t WHERE created >= %s", $d0, $d7), ARRAY_A) ?: [];
+    $k['n'] = (int) $wpdb->get_var("SELECT COUNT(*) FROM $t");
     $days = $wpdb->get_results($wpdb->prepare("SELECT DATE(created) d, COUNT(*) n FROM $t WHERE created >= %s GROUP BY DATE(created) ORDER BY d", $d14), ARRAY_A) ?: [];
     $exams = $wpdb->get_results($wpdb->prepare("SELECT exam, COUNT(*) n, AVG(net) net, AVG(pass) pass FROM $t WHERE created >= %s GROUP BY exam ORDER BY n DESC LIMIT 12", $d7), ARRAY_A) ?: [];
     $top = $wpdb->get_results($wpdb->prepare("SELECT user_id, name, exam, MAX(net) net FROM $t WHERE created >= %s AND user_id > 0 GROUP BY user_id, name, exam ORDER BY net DESC LIMIT 10", $d0), ARRAY_A) ?: [];
@@ -26,7 +37,8 @@ function eh_xlv_typing() {
     return compact('k', 'days', 'exams', 'top', 'recent');
 }
 
-function eh_xlv_mocks() {
+function eh_xlv_mocks() { return eh_xlv_cache('mk', 'eh_xlv_mocks_q'); }
+function eh_xlv_mocks_q() {
     global $wpdb; if (!function_exists('eh_stm_table') || !eh_xlv_has(eh_stm_table())) return [];
     $t = eh_stm_table(); $now = time();
     $agg = []; foreach ($wpdb->get_results("SELECT round, COUNT(DISTINCT uid) seen, SUM(CASE WHEN started > 0 THEN 1 ELSE 0 END) started,
@@ -48,7 +60,8 @@ function eh_xlv_mock_top($rid, $n = 15) {
     return $wpdb->get_results($wpdb->prepare("SELECT uid, name, score, correct, wrong, used, submitted FROM $t WHERE round = %s AND submitted > 0 AND counted = 1 ORDER BY score DESC, used ASC LIMIT %d", $rid, $n), ARRAY_A) ?: [];
 }
 
-function eh_xlv_rank() {
+function eh_xlv_rank() { return eh_xlv_cache('rk', 'eh_xlv_rank_q', 120); }
+function eh_xlv_rank_q() {
     global $wpdb; if (!function_exists('eh_hcr_table') || !eh_xlv_has(eh_hcr_table())) return [];
     $t = eh_hcr_table(); $s = eh_hcr_stats();
     $since = wp_date('Y-m-d H:i:s', time() - 86400);

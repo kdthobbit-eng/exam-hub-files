@@ -41,3 +41,24 @@
   var rel = f.querySelector('[data-xlc-rel]');
   if (rel) rel.addEventListener('click', function (e) { if (!confirm('अंक जारी करें? विद्यार्थी को अंक और टिप्पणी दिखने लगेंगी।')) e.preventDefault(); });
 })();
+
+/* speed (16 Dec): a press shows at once that it is working (thin bar on top, button says so), and a second press can't send the form twice */
+(function () {
+  var root = document.querySelector('.xla'); if (!root) return;
+  function busy(on) { document.documentElement.classList.toggle('xla-busy', !!on); }
+  window.addEventListener('pageshow', function () { busy(false); Array.prototype.forEach.call(root.querySelectorAll('[data-xla-was]'), function (b) { b.disabled = false; b.textContent = b.getAttribute('data-xla-was'); b.removeAttribute('data-xla-was'); }); });
+  root.addEventListener('submit', function (e) {
+    var f = e.target; if (e.defaultPrevented) return;
+    if (f.getAttribute('data-xla-sent')) { e.preventDefault(); return; }
+    f.setAttribute('data-xla-sent', '1'); setTimeout(function () { f.removeAttribute('data-xla-sent'); }, 15000);
+    var s = e.submitter || f.querySelector('button:not([type=button])');
+    if (s && s.name) { var h = document.createElement('input'); h.type = 'hidden'; h.name = s.name; h.value = s.value; f.appendChild(h); }
+    if (s) { s.setAttribute('data-xla-was', s.textContent); s.textContent = (f.method || '').toLowerCase() === 'post' ? 'सेव हो रहा है…' : 'खुल रहा है…'; s.disabled = true; }
+    busy(true);
+  });
+  root.addEventListener('click', function (e) {
+    var a = e.target.closest('a[href]'); if (!a || e.ctrlKey || e.metaKey || e.shiftKey || a.target === '_blank') return;
+    var u = a.getAttribute('href'); if (!u || u.charAt(0) === '#' || u.indexOf('/xl-admin/') < 0) return;
+    a.classList.add('xla-go'); busy(true);
+  });
+})();

@@ -186,3 +186,8 @@ html.xlk-lock{overflow:hidden}
 @media print{.xla-top,.xla-main,.xlq-top,.xlq-list,.site-header,.site-footer,header.site,footer{display:none!important}.xlr{break-inside:avoid;background:#fff}}
 .xla-main a.xla-chktab{color:var(--br1)}
 .xla-main a.xla-chktab.on{color:var(--saf)}
+/* speed (16 Dec): instant feedback on a press */
+html.xla-busy::before{content:"";position:fixed;left:0;top:0;height:3px;width:100%;z-index:100001;background:linear-gradient(90deg,transparent,var(--saf,#e8590c),transparent);background-size:40% 100%;background-repeat:no-repeat;animation:xlabar 1s linear infinite}
+@keyframes xlabar{from{background-position:-40% 0}to{background-position:140% 0}}
+.xla a.xla-go{opacity:.55}
+.xla button[disabled]{opacity:.6;cursor:wait}
