@@ -43,7 +43,18 @@ add_action('init', function () {
     register_taxonomy('eh_plang', 'eh_passage', ['label' => 'Language (en / hi)', 'public' => false, 'show_ui' => true, 'show_admin_column' => true, 'hierarchical' => true, 'show_in_rest' => true]);
 });
 
+/* Built once per request: the 1.9 MB JSON, the bot passages and the admin posts were read again on every call
+   (a Live Typing or typing page called this 5-20 times). Same list, same levels, same order as before. */
 function eh_passages($lang = null) {
+    static $memo = [];
+    $bot = get_option('eh_bot_passages', []);
+    $sig = is_array($bot) ? count($bot) . '|' . (string) (end($bot)['id'] ?? '') : '0';
+    if (!isset($memo['*']) || $memo['sig'] !== $sig) $memo = ['sig' => $sig, '*' => eh_passages_build()];
+    $k = $lang ? (string) $lang : '*';
+    if (!isset($memo[$k])) $memo[$k] = array_values(array_filter($memo['*'], function ($p) use ($lang) { return $p['lang'] === $lang; }));
+    return $memo[$k];
+}
+function eh_passages_build() {
     $list = json_decode(file_get_contents(EH_DIR . '/data/passages.json'), true) ?: [];
     /* passages added from the Telegram bot (owner): kept in the database, so a theme update does not remove them */
     $bot = get_option('eh_bot_passages', []); if (is_array($bot)) foreach ($bot as $b) if (!empty($b['id']) && !empty($b['text'])) $list[] = $b;
@@ -58,8 +69,26 @@ function eh_passages($lang = null) {
             'words' => count(preg_split('/\s+/u', $txt)), 'chars' => mb_strlen($txt),
             'special' => in_array('special', (array) $types, true), 'date' => get_the_date('Y-m-d', $p)]);
     }
-    if ($lang) $list = array_values(array_filter($list, function ($p) use ($lang) { return $p['lang'] === $lang; }));
     return eh_passage_levels($list);
+}
+
+/* The passage list of one language as a static JSON file in uploads/eh-cache (name carries a content hash,
+   so a new or changed passage gives a new file). Returns its URL, or '' when it cannot be written. */
+function eh_passages_file($lang) {
+    $lang = $lang === 'hi' ? 'hi' : 'en';
+    $json = wp_json_encode(eh_passages($lang), JSON_UNESCAPED_UNICODE);
+    if (!$json) return '';
+    $u = wp_upload_dir(null, false);
+    if (!empty($u['error']) || empty($u['basedir'])) return '';
+    $dir = $u['basedir'] . '/eh-cache'; $name = 'passages-' . $lang . '-' . substr(md5($json), 0, 12) . '.json'; $f = $dir . '/' . $name;
+    if (!file_exists($f)) {
+        if (!wp_mkdir_p($dir)) return '';
+        $tmp = $f . '.' . wp_generate_password(8, false) . '.tmp';
+        if (@file_put_contents($tmp, $json) === false || !@rename($tmp, $f)) { @unlink($tmp); return ''; }
+        /* older lists of this language: removed after a day (pages already open in a browser may still ask for them) */
+        foreach ((array) glob($dir . '/passages-' . $lang . '-*.json') as $o) if ($o !== $f && @filemtime($o) < time() - DAY_IN_SECONDS) @unlink($o);
+    }
+    return set_url_scheme($u['baseurl'] . '/eh-cache/' . $name);
 }
 
 /* Daily live passage — same for everyone today */

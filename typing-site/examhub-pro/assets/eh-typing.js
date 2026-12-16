@@ -42,7 +42,25 @@
 
   var setup = $('#eh-setup'), test = $('#eh-test'), result = $('#eh-result');
   var pv = $('#eh-passage'), ta = $('#eh-input'), tm = $('#eh-timer');
-  var pool = CFG.passages.filter(function (p) { return p.lang === (isHindi ? 'hi' : 'en'); });
+  var pool = (CFG.passages || []).filter(function (p) { return p.lang === (isHindi ? 'hi' : 'en'); });
+  /* speed: the full passage list comes from a cached file (CFG.passagesUrl), loaded in the background */
+  var PREADY = !CFG.passagesUrl || pool.length > 0, PWAIT = [];
+  function whenPassages(fn) { if (PREADY) fn(); else PWAIT.push(fn); }
+  if (!PREADY) (function load(n) {
+    var x = new XMLHttpRequest();
+    x.open('GET', CFG.passagesUrl + (n ? (CFG.passagesUrl.indexOf('?') < 0 ? '?' : '&') + 'r=' + n : ''), true);
+    x.onload = function () {
+      var list = null; try { list = x.status === 200 ? JSON.parse(x.responseText) : null; } catch (e) {}
+      if (!list || !list.length) { x.onerror(); return; }
+      CFG.passages = list; pool = list.filter(function (p) { return p.lang === (isHindi ? 'hi' : 'en'); }); PREADY = true;
+      var q = PWAIT; PWAIT = []; q.forEach(function (f) { try { f(); } catch (e) {} });
+    };
+    x.onerror = function () {
+      if (n < 3) { setTimeout(function () { load(n + 1); }, 700 * (n + 1)); return; }
+      var b = $('#eh-start'); if (b) { b.disabled = true; b.textContent = 'Passage load नहीं हुआ — पेज रीफ़्रेश करें'; }
+    };
+    x.send();
+  })(0);
 
   /* ---------- setup ---------- */
   (function fillSetup() {
@@ -82,6 +100,7 @@
       startBtn.disabled = !agree.checked || (imExternal() && !($('#eh-im-ok') || {}).checked);
     }
     S.imExternal = imExternal;
+    whenPassages(function () { var ic = $('#eh-ic-psg'), s1 = $('#eh-step1'); if (ic && s1 && !s1.hidden) ic.textContent = psgTitle(); });
     agree.checked = !!store.get(akey, 0); syncStart();
     agree.addEventListener('change', function () { if (agree.checked) store.set(akey, 1); syncStart(); });
     setup.querySelectorAll('input[name="eh-im"], #eh-im-ok').forEach(function (r) { r.addEventListener('change', syncStart); });
@@ -204,6 +223,11 @@
 
   /* ---------- start ---------- */
   function startTest() {
+    if (!PREADY) {
+      var sb = $('#eh-start'); if (sb && !sb.dataset.wait) { sb.dataset.wait = sb.textContent; sb.textContent = 'Loading…'; }
+      whenPassages(function () { if (sb && sb.dataset.wait) { sb.textContent = sb.dataset.wait; delete sb.dataset.wait; } if (!S.started) startTest(); });
+      return;
+    }
     focusResult(false);
     /* open the exam window in full screen (like F11) as soon as the test starts; Esc or the Fullscreen button leaves it */
     try { if (!document.fullscreenElement) { var rf = test.requestFullscreen || test.webkitRequestFullscreen; if (rf) { var fp = rf.call(test); if (fp && fp.catch) fp.catch(function () {}); } } } catch (e) {}

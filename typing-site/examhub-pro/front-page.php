@@ -5,7 +5,9 @@ $recent = eh_recent(100);
 $popular = eh_ja_first($popular);
 
 /* photos: free Unsplash licence, loaded from Unsplash's image server */
-$ph = function ($id, $w = 1400) { return 'https://images.unsplash.com/photo-' . $id . '?auto=format&fit=crop&q=70&w=' . (int) $w; };
+$ph = function ($id, $w = 1400) { return 'https://images.unsplash.com/photo-' . $id . '?auto=format&fit=crop&q=60&w=' . (int) $w; };
+/* speed: phones get a smaller copy of each photo (the 1200 px one was ~420 KB) */
+$phs = function ($id, $w) use ($ph) { $o = []; foreach ([480, 800, (int) $w] as $x) if ($x <= $w) $o[$x] = esc_url($ph($id, $x)) . ' ' . $x . 'w'; return ' srcset="' . implode(', ', $o) . '" sizes="(max-width: 900px) 100vw, 50vw"'; };
 $P = [
   'hero'   => '1567168539593-59673ababaae',
   'mech'   => '1567093322102-6bdd32fba67d',
@@ -60,7 +62,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
 
 <section class="uh-hero">
   <div class="wrap uh-hero-in">
-    <img class="uh-hero-bg uh-hero-banner" src="<?php echo esc_url(EH_URI . '/assets/hero-banner.jpg?v=2'); ?>" srcset="<?php echo esc_url(EH_URI . '/assets/hero-banner-960.jpg?v=2'); ?> 960w, <?php echo esc_url(EH_URI . '/assets/hero-banner.jpg?v=2'); ?> 1774w" sizes="(max-width: 900px) 100vw, 46vw" width="1774" height="887" alt="XLStudy.in — Your home before the job. UPPSC, UPESSC, UPSSSC, AHC: Mock, Typing" fetchpriority="high">
+    <picture><source type="image/webp" srcset="<?php echo esc_url(EH_URI . '/assets/hero-banner-640.webp'); ?> 640w, <?php echo esc_url(EH_URI . '/assets/hero-banner-960.webp'); ?> 960w, <?php echo esc_url(EH_URI . '/assets/hero-banner-1774.webp'); ?> 1774w" sizes="(max-width: 900px) 100vw, 46vw"><img class="uh-hero-bg uh-hero-banner" src="<?php echo esc_url(EH_URI . '/assets/hero-banner.jpg?v=2'); ?></picture>" srcset="<?php echo esc_url(EH_URI . '/assets/hero-banner-960.jpg?v=2'); ?> 960w, <?php echo esc_url(EH_URI . '/assets/hero-banner.jpg?v=2'); ?> 1774w" sizes="(max-width: 900px) 100vw, 46vw" width="1774" height="887" alt="XLStudy.in — Your home before the job. UPPSC, UPESSC, UPSSSC, AHC: Mock, Typing" fetchpriority="high">
     <div class="uh-lang" role="group" aria-label="Language"><button type="button" data-lang="hi">हिंदी</button><button type="button" data-lang="en">English</button></div>
     <p class="uh-eyebrow"><?php echo eh_t('UPSSSC and UP exams · Courses · Mock tests · Typing', 'UPSSSC और UP की भर्तियाँ · कोर्स · मॉक टेस्ट · टाइपिंग'); ?></p>
     <h1 class="uh-h1"><?php echo eh_t('<span>Your home</span> <span><em>before the job.</em></span>', '<span>नौकरी लगने से</span> <span>पहले का <em>घर।</em></span>'); ?></h1>
@@ -154,7 +156,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
 
     <?php $f = $batches[0]; ?>
     <article class="uh-feat" data-rv>
-      <div class="uh-feat-img"><img src="<?php echo esc_url($ph($P['mech'], 1200)); ?>" alt="" loading="lazy"><span class="uh-new"><?php echo eh_t('New batch', 'नया बैच'); ?></span></div>
+      <div class="uh-feat-img"><img src="<?php echo esc_url($ph($P['mech'], 1200)); ?>"<?php echo $phs($P['mech'], 1200); ?> alt="" loading="lazy"><span class="uh-new"><?php echo eh_t('New batch', 'नया बैच'); ?></span></div>
       <div class="uh-feat-txt">
         <p class="uh-tag"><?php echo esc_html($f[0]); ?></p>
         <h3><?php echo eh_t($f[2][0], $f[2][1]); ?> <em><?php echo eh_t($f[3][0], $f[3][1]); ?></em></h3>
@@ -208,7 +210,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
 
 <section class="uh-sec uh-how">
   <div class="wrap uh-how-in">
-    <div class="uh-how-img" data-rv><img src="<?php echo esc_url($ph($P['class'], 1100)); ?>" alt="" loading="lazy">
+    <div class="uh-how-img" data-rv><img src="<?php echo esc_url($ph($P['class'], 1100)); ?>"<?php echo $phs($P['class'], 1100); ?> alt="" loading="lazy">
       <blockquote><?php echo eh_t('Your preparation, our responsibility.', 'तैयारी आपकी, जिम्मेदारी हमारी!'); ?></blockquote></div>
     <div class="uh-how-txt">
       <div data-rv>
@@ -288,7 +290,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
       <h2 class="uh-h2"><?php echo eh_t('Start today. <em>Pay nothing.</em>', 'आज ही शुरू कीजिए। <em>बिना किसी फीस के।</em>'); ?></h2>
     </div>
     <div class="uh-free">
-      <a class="uh-f big" data-rv href="<?php echo esc_url(eh_opt('tg_channel')); ?>" target="_blank" rel="noopener"><img src="<?php echo esc_url($ph($P['books'], 1000)); ?>" alt="" loading="lazy"><div><p class="uh-tag">Telegram</p><h3><?php echo eh_t('Daily exam updates and free PDFs', 'रोज़ की एग्जाम अपडेट और फ्री PDF'); ?></h3><span><?php echo eh_t('Open the channel', 'चैनल खोलें'); ?><?php echo $arrow; ?></span></div></a>
+      <a class="uh-f big" data-rv href="<?php echo esc_url(eh_opt('tg_channel')); ?>" target="_blank" rel="noopener"><img src="<?php echo esc_url($ph($P['books'], 1000)); ?>"<?php echo $phs($P['books'], 1000); ?> alt="" loading="lazy"><div><p class="uh-tag">Telegram</p><h3><?php echo eh_t('Daily exam updates and free PDFs', 'रोज़ की एग्जाम अपडेट और फ्री PDF'); ?></h3><span><?php echo eh_t('Open the channel', 'चैनल खोलें'); ?><?php echo $arrow; ?></span></div></a>
       <a class="uh-f" data-rv href="<?php echo esc_url(eh_opt('youtube')); ?>" target="_blank" rel="noopener"><p class="uh-tag">YouTube</p><h3><?php echo eh_t('Videos and updates on XL Study', 'XL Study पर वीडियो और अपडेट'); ?></h3><span><?php echo eh_t('Watch', 'देखें'); ?><?php echo $arrow; ?></span></a>
       <a class="uh-f" data-rv href="https://t.me/JE_mech_2026" target="_blank" rel="noopener"><p class="uh-tag">UP JE Mechanical</p><h3><?php echo eh_t('Smart notes, short notes and a study planner', 'स्मार्ट नोट्स, शॉर्ट नोट्स और स्टडी प्लानर'); ?></h3><span><?php echo eh_t('Get the PDFs', 'PDF लें'); ?><?php echo $arrow; ?></span></a>
       <a class="uh-f" data-rv href="<?php echo esc_url(home_url('/exams/')); ?>"><p class="uh-tag"><?php echo eh_t('Typing', 'टाइपिंग'); ?></p><h3><?php echo eh_t(count($exams) . ' exam typing tests, always free', count($exams) . ' एग्जाम टाइपिंग टेस्ट, हमेशा फ्री'); ?></h3><span><?php echo eh_t('Start typing', 'टाइपिंग शुरू करें'); ?><?php echo $arrow; ?></span></a>

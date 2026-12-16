@@ -3,6 +3,7 @@
 $lang = $eh_exam['lang'] === 'hi' ? 'hi' : 'en';
 $u = wp_get_current_user();
 $eh_win = eh_window($eh_exam['slug'], $eh_exam['lang'] === 'en' ? 'en' : 'hi');
+$eh_pown = !isset(($eh_cfg ?? [])['passages']); /* the page uses the whole passage list of its language */
 $cfg = array_merge([
     'exam' => $eh_exam,
     'passages' => eh_passages($lang),
@@ -13,6 +14,10 @@ $cfg = array_merge([
     'win' => $eh_win,
     'avatar' => is_user_logged_in() ? (string) get_user_meta($u->ID, 'eh_avatar', true) : '',
 ], $eh_cfg ?? []);
+$eh_plist = $cfg['passages'];
+/* speed: the whole list (up to 1.3 MB) is no longer written into every typing page; the browser loads it once
+   from a cached file in the background. If the file cannot be written, the list stays in the page as before. */
+if ($eh_pown && function_exists('eh_passages_file') && ($eh_purl = eh_passages_file($lang)) !== '') { $cfg['passages'] = []; $cfg['passagesUrl'] = $eh_purl; }
 wp_enqueue_script('eh-hindi', EH_URI . '/assets/eh-hindi.js', [], EH_VER, true);
 wp_enqueue_script('eh-eval', EH_URI . '/assets/eh-eval.js', [], EH_VER, true);
 wp_enqueue_script('eh-typing', EH_URI . '/assets/eh-typing.js', ['eh-hindi', 'eh-eval'], EH_VER, true);
@@ -22,7 +27,7 @@ wp_add_inline_script('eh-hindi', 'window.EH_TEST=' . wp_json_encode($cfg, JSON_U
   <!-- Setup: step 1 instructions, step 2 passage -->
   <?php
   $eh_days = empty($cfg['fixedPassage']) ? eh_passage_days($lang, 7) : [];
-  $eh_special = array_values(array_filter($cfg['passages'], function ($p) { return !empty($p['special']); }));
+  $eh_special = array_values(array_filter($eh_plist, function ($p) { return !empty($p['special']); }));
   $eh_unit = $eh_exam['unit'] === 'keys' ? 'keys' : 'words';
   $eh_lvl = ['B' => 'Basic', 'E' => 'Easy', 'M' => 'Moderate', 'H' => 'Hard', 'S' => 'Super Hard'];
   $eh_row = function ($p, $checked = false) use ($eh_lvl) {
@@ -94,7 +99,7 @@ wp_add_inline_script('eh-hindi', 'window.EH_TEST=' . wp_json_encode($cfg, JSON_U
       <div class="eh-psel">
         <div class="eh-psel-l">
           <?php if (!empty($cfg['fixedPassage'])):
-              foreach ($cfg['passages'] as $p) if ($p['id'] === $cfg['fixedPassage']) { echo '<h3>Today’s passage</h3>' . $eh_row($p, true); } ?>
+              foreach ($eh_plist as $p) if ($p['id'] === $cfg['fixedPassage']) { echo '<h3>Today’s passage</h3>' . $eh_row($p, true); } ?>
           <?php else: ?>
           <div class="eh-psel-top"><h3>Choose a passage</h3>
             <?php if ($eh_special): ?><button type="button" class="btn ghost sm" id="eh-sp-open">★ Special Passages</button><?php endif; ?></div>

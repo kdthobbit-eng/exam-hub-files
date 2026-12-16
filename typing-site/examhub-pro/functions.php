@@ -57,6 +57,8 @@ add_action('wp_enqueue_scripts', function () {
     if ($mock || $hcrp) $fam[] = 'Mukta:wght@400;500;600;700;800';
     if (is_front_page()) $fam[] = 'Tiro+Devanagari+Hindi:ital@0;1';
     wp_enqueue_style('eh-fonts', 'https://fonts.googleapis.com/css2?family=' . implode('&family=', $fam) . '&display=swap', [], null);
+    /* speed: the Google Fonts stylesheet no longer holds up the first paint (it loaded first and blocked ~0.75 s on mobile);
+       text shows at once in the fallback font and switches when the web font arrives (display=swap) */
     wp_enqueue_style('eh-style', get_stylesheet_uri(), [], EH_VER);
     wp_enqueue_script('eh-site', EH_URI . '/assets/eh-site.js', [], EH_VER, true);
     if ($mock) wp_enqueue_style('eh-mock', EH_URI . '/assets/eh-mock.css', ['eh-style'], EH_VER);
@@ -66,6 +68,12 @@ add_action('wp_enqueue_scripts', function () {
         wp_enqueue_script('eh-home', EH_URI . '/assets/eh-home.js', [], EH_VER, true);
     }
 });
+add_filter('style_loader_tag', function ($tag, $handle, $href) {
+    if ($handle !== 'eh-fonts' || is_admin()) return $tag;
+    $h = esc_url($href);
+    return '<link rel="preload" as="style" id="eh-fonts-css" href="' . $h . '" onload="this.onload=null;this.rel=\'stylesheet\'">'
+        . '<noscript><link rel="stylesheet" href="' . $h . '"></noscript>' . "\n";
+}, 10, 3);
 /* connect to Google Fonts early */
 add_filter('wp_resource_hints', function ($urls, $rel) {
     if ($rel === 'preconnect') { $urls[] = 'https://fonts.googleapis.com'; $urls[] = ['href' => 'https://fonts.gstatic.com', 'crossorigin']; }
@@ -273,7 +281,7 @@ function eh_last_em($s) { $s = esc_html(trim((string) $s)); $p = strrpos($s, ' '
 function eh_logo() {
     $v = function_exists('get_query_var') ? get_query_var('eh_view') : '';
     $name = is_front_page() || $v === 'dashboard' || get_query_var('eh_hcr') ? eh_opt('brand') : ($v === 'mockhub' ? 'MOCK ALERT' : 'TYPING ALERT');
-    return '<span class="eh-logo-mark"><img src="' . esc_url(EH_URI . '/assets/logo-mark.png') . '" alt="" width="64" height="64"></span><span class="eh-logo-txt"><span class="eh-logo-name">' . eh_last_em($name) . '</span>' . (eh_opt('brand_sub') ? '<small>' . esc_html(eh_opt('brand_sub')) . '</small>' : '') . '</span>';
+    return '<span class="eh-logo-mark"><img src="' . esc_url(EH_URI . '/assets/logo-mark-128.png') . '" alt="" width="64" height="64"></span><span class="eh-logo-txt"><span class="eh-logo-name">' . eh_last_em($name) . '</span>' . (eh_opt('brand_sub') ? '<small>' . esc_html(eh_opt('brand_sub')) . '</small>' : '') . '</span>';
 }
 /* UPSSSC Junior Assistant typing tests go first in every exam list */
 /* exams pinned at the very top of every exam list, with their own colour */
