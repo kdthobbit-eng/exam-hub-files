@@ -179,12 +179,25 @@ function eh_mns_status_en($r) {
     }
     return (string) $r['status'];
 }
+/* Hindi labels for students (owner 16 Dec: some Hindi, fewer words) */
+function eh_mns_mode_hi($m) { return ['copy' => 'कॉपी मोड', 'typing' => 'टाइपिंग मोड', 'exam' => 'एग्ज़ाम मोड'][$m] ?? $m; }
+function eh_mns_status_hi($r) {
+    switch ($r['status']) {
+        case 'writing': return (int) $r['started'] ? 'चल रहा है' : 'शुरू नहीं हुआ';
+        case 'submitted': return eh_mns_checking($r) ? 'जाँच हो रही है' : 'जमा · जाँच की कतार में';
+        case 'released': return 'रिज़ल्ट आ गया';
+        case 'expired': return 'समय खत्म · कॉपी नहीं';
+        case 'typing': return 'टाइपिंग बाकी';
+        case 'done': return 'पूरा हुआ';
+    }
+    return (string) $r['status'];
+}
 /* live status track for a copy: Written → Submitted → Checking → Result */
 function eh_mns_track($r) {
     if ($r['mode'] === 'typing' || $r['status'] === 'expired') return [];
     $st = $r['status']; $chk = eh_mns_checking($r);
     $lv = $st === 'writing' ? 0 : ($st === 'released' ? 3 : 2);
-    $o = []; foreach (['Writing', 'Submitted', $chk || $lv > 2 ? 'Checking' : 'In queue', 'Result'] as $i => $l) $o[] = ['l' => $l, 's' => $i < $lv ? 'done' : ($i === $lv ? 'now' : 'next')];
+    $o = []; foreach (['लिखना', 'जमा', $chk || $lv > 2 ? 'जाँच' : 'कतार में', 'रिज़ल्ट'] as $i => $l) $o[] = ['l' => $l, 's' => $i < $lv ? 'done' : ($i === $lv ? 'now' : 'next')];
     if ($lv === 3) $o[3]['s'] = 'done';
     return $o;
 }
@@ -284,7 +297,7 @@ add_action('rest_api_init', function () {
 function eh_mns_mine() {
     $o = []; foreach (eh_mns_user_rows(get_current_user_id()) as $r) {
         $t = eh_mns_test($r['test']); $mx = $t ? eh_mns_total_marks($t) : 150;
-        $o[] = ['id' => (int) $r['id'], 'status' => $r['status'], 'label' => eh_mns_status_en($r), 'track' => eh_mns_track_html($r),
+        $o[] = ['id' => (int) $r['id'], 'status' => $r['status'], 'label' => eh_mns_status_hi($r), 'track' => eh_mns_track_html($r),
             'score' => $r['status'] === 'released' ? ['v' => (float) $r['total'], 'of' => (float) $mx] : null, 'url' => eh_mns_next_url($r)];
     }
     $res = new WP_REST_Response(['ok' => true, 'rows' => $o]); $res->header('Cache-Control', 'no-store'); return $res;
