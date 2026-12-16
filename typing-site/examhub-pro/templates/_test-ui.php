@@ -98,7 +98,14 @@ wp_add_inline_script('eh-hindi', 'window.EH_TEST=' . wp_json_encode($cfg, JSON_U
           <?php else: ?>
           <div class="eh-psel-top"><h3>Choose a passage</h3>
             <?php if ($eh_special): ?><button type="button" class="btn ghost sm" id="eh-sp-open">★ Special Passages</button><?php endif; ?></div>
-          <p class="eh-lvl-legend"><span class="eh-lvl superhard">Super Hard</span> <span class="eh-lvl easy">Easy</span> <span class="eh-lvl moderate">Moderate</span> <span class="eh-lvl hard">Hard</span> · <span class="muted">20 new passages daily — pick a date</span></p>
+          <?php $eh_lvls = ['E' => ['Easy', 'easy', 1, 'Short, common words with few numbers or symbols. Builds rhythm.'], 'M' => ['Moderate', 'moderate', 2, 'Longer sentences and office vocabulary, close to most exam passages.'], 'H' => ['Hard', 'hard', 3, 'Legal and official terms, numbers and punctuation. Builds accuracy.'], 'S' => ['Super Hard', 'superhard', 4, 'Dense text with many special characters, for the final stage.']]; ?>
+          <?php if ($eh_days): ?>
+          <div class="eh-lvf" id="eh-lvf" role="tablist" aria-label="Difficulty">
+            <button type="button" class="on" data-lv="">All <i data-c="">0</i></button>
+            <?php foreach ($eh_lvls as $lk => $lv): ?><button type="button" class="lvf-<?php echo $lv[1]; ?>" data-lv="<?php echo $lv[1]; ?>"><span class="eh-mtr m<?php echo $lv[2]; ?>"><b></b><b></b><b></b><b></b></span><?php echo esc_html($lv[0]); ?> <i data-c="<?php echo $lv[1]; ?>">0</i></button><?php endforeach; ?>
+          </div>
+          <p class="eh-lvf-hint" id="eh-lvf-hint">20 new passages every day, from easy to super hard. Pick a date, then a level.</p>
+          <?php else: ?><p class="eh-lvl-legend"><span class="eh-lvl easy">Easy</span> <span class="eh-lvl moderate">Moderate</span> <span class="eh-lvl hard">Hard</span> <span class="eh-lvl superhard">Super Hard</span></p><?php endif; ?>
           <?php if ($eh_days): $eh_lab = function ($i, $d) { return $i === 0 ? 'Today' : ($i === 1 ? 'Yesterday' : wp_date('l', strtotime($d . ' 12:00'))); }; ?>
           <div class="eh-dp eh-pday-dp" id="eh-pday-dp">
             <button type="button" class="eh-dp-nav off" data-dgo="1" aria-label="Previous day">‹</button>
@@ -110,19 +117,33 @@ wp_add_inline_script('eh-hindi', 'window.EH_TEST=' . wp_json_encode($cfg, JSON_U
           </div>
           <?php foreach ($eh_days as $i => $day): ?>
             <div class="eh-pday" data-i="<?php echo $i; ?>" data-d="<?php echo esc_attr(wp_date('j M Y', strtotime($day['date'] . ' 12:00'))); ?>" data-l="<?php echo esc_attr($eh_lab($i, $day['date'])); ?>"<?php echo $i ? ' hidden' : ''; ?>>
-              <?php foreach (['S' => 'Super Hard', 'E' => 'Easy', 'M' => 'Moderate', 'H' => 'Hard'] as $lk => $ln):
+              <?php foreach ($eh_lvls as $lk => $lv):
                 $its = array_values(array_filter($day['items'], function ($p) use ($lk) { $l = $p['level'] ?? 'M'; return ($l === 'B' ? 'E' : $l) === $lk; }));
                 if (!$its) continue; ?>
-                <p class="eh-pday-h"><span class="eh-lvl <?php echo str_replace(' ', '', strtolower($ln)); ?>"><?php echo $ln; ?></span> <span class="muted"><?php echo count($its); ?> passages</span></p>
-                <?php foreach ($its as $p) echo $eh_row($p); ?>
+                <div class="eh-pgrp" data-lv="<?php echo $lv[1]; ?>" data-n="<?php echo count($its); ?>">
+                  <div class="eh-pday-h"><span class="eh-lvl <?php echo $lv[1]; ?>"><?php echo esc_html($lv[0]); ?></span><span class="eh-mtr m<?php echo $lv[2]; ?>"><b></b><b></b><b></b><b></b></span><span class="muted"><?php echo count($its); ?> passages</span><small><?php echo esc_html($lv[3]); ?></small></div>
+                  <?php foreach ($its as $p) echo $eh_row($p); ?>
+                </div>
               <?php endforeach; ?>
             </div>
           <?php endforeach; ?>
+          <script>(function(){var f=document.getElementById('eh-lvf');if(!f)return;var K='eh_lvf',lv='',day=null,hint=document.getElementById('eh-lvf-hint'),H0=hint?hint.textContent:'';try{lv=localStorage.getItem(K)||''}catch(e){}
+var tips={};[].forEach.call(document.querySelectorAll('.eh-pgrp'),function(g){var s=g.querySelector('small');if(s)tips[g.getAttribute('data-lv')]=s.textContent;});
+function apply(pick){if(!day)return;var any=false,tot=0;[].forEach.call(day.querySelectorAll('.eh-pgrp'),function(g){var k=g.getAttribute('data-lv'),n=+g.getAttribute('data-n');tot+=n;var c=f.querySelector('[data-c="'+k+'"]');if(c)c.textContent=n;});
+[].forEach.call(f.querySelectorAll('[data-c]'),function(c){var k=c.getAttribute('data-c');if(k===''){c.textContent=tot;return;}if(!day.querySelector('.eh-pgrp[data-lv="'+k+'"]'))c.textContent=0;c.parentNode.disabled=c.textContent==='0';});
+if(lv&&!day.querySelector('.eh-pgrp[data-lv="'+lv+'"]'))lv='';
+[].forEach.call(document.querySelectorAll('.eh-pgrp'),function(g){g.hidden=!!lv&&g.getAttribute('data-lv')!==lv;});
+[].forEach.call(f.querySelectorAll('button'),function(b){b.classList.toggle('on',b.getAttribute('data-lv')===lv);});
+if(hint)hint.textContent=lv&&tips[lv]?tips[lv]:H0;
+if(pick){var c=document.querySelector('input[name=eh-psg]:checked');if(!c||c.closest('[hidden]')){var r=day.querySelector('.eh-pgrp:not([hidden]) input[name=eh-psg]');if(r){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));}}}}
+document.addEventListener('ehday',function(e){day=e.detail;apply(false);});
+window.addEventListener('load',function(){var c=document.querySelector('input[name=eh-psg]:checked');if(c&&c.closest('.eh-pgrp[hidden]')){lv='';apply(false);}});
+f.addEventListener('click',function(e){var b=e.target.closest('button');if(!b||b.disabled)return;lv=b.getAttribute('data-lv');try{localStorage.setItem(K,lv)}catch(x){}apply(true);});})();</script>
           <script>(function(){var box=document.getElementById('eh-pday-dp');if(!box)return;var days=[].slice.call(document.querySelectorAll('.eh-pday')),pop=document.getElementById('eh-pday-pop'),btn=document.getElementById('eh-pday-btn'),cur=0;
           function show(i){if(i<0||i>=days.length)return;cur=i;days.forEach(function(d,k){d.hidden=k!==i;});var d=days[i];btn.querySelector('b').textContent=d.getAttribute('data-d');btn.querySelector('small').textContent=d.getAttribute('data-l');
           box.querySelector('[data-dgo="1"]').classList.toggle('off',i>=days.length-1);box.querySelector('[data-dgo="-1"]').classList.toggle('off',i<=0);
           [].forEach.call(pop.querySelectorAll('button'),function(b){b.classList.toggle('on',+b.getAttribute('data-i')===i);});pop.hidden=true;
-          var sel=document.querySelector('input[name=eh-psg]:checked');if(!sel||sel.closest('.eh-pday')!==d){var f=d.querySelector('input[name=eh-psg]');if(f){f.checked=true;f.dispatchEvent(new Event('change',{bubbles:true}));}}}
+          document.dispatchEvent(new CustomEvent('ehday',{detail:d}));var sel=document.querySelector('input[name=eh-psg]:checked');if(!sel||sel.closest('.eh-pday')!==d||sel.closest('[hidden]')){var f=d.querySelector('.eh-pgrp:not([hidden]) input[name=eh-psg]')||d.querySelector('input[name=eh-psg]');if(f){f.checked=true;f.dispatchEvent(new Event('change',{bubbles:true}));}}}
           box.addEventListener('click',function(e){var t=e.target.closest('button');if(!t)return;e.stopPropagation();if(t===btn){pop.hidden=!pop.hidden;return;}if(t.hasAttribute('data-dgo')){show(cur+(+t.getAttribute('data-dgo')));return;}if(t.hasAttribute('data-i'))show(+t.getAttribute('data-i'));});
           document.addEventListener('click',function(){pop.hidden=true;});show(0);
           window.addEventListener('load',function(){var c=document.querySelector('input[name=eh-psg]:checked'),d=c&&c.closest('.eh-pday');if(d&&d.hidden)show(+d.getAttribute('data-i'));});})();</script>

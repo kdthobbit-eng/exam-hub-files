@@ -1752,3 +1752,26 @@ body.eh-mockauth .eh-footer{display:none!important}
 .eh-hc-cta small{flex-basis:100%;font-size:12.5px;font-weight:600;opacity:.92}
 .eh-hc-cta:hover{filter:brightness(1.08)}
 @media(max-width:560px){.eh-hc-band a.go{flex:1 1 100%;text-align:center}}
+/* passage chooser: level filter, easy to super hard (16 Dec) */
+.eh-lvf{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}
+.eh-lvf button{display:inline-flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;font-weight:700;color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
+.eh-lvf button i{font-style:normal;font-size:12px;font-weight:800;color:var(--mute);background:#f4f1ea;border-radius:999px;padding:1px 7px}
+.eh-lvf button:hover{border-color:#cfc6b6}
+.eh-lvf button.on{background:#111;border-color:#111;color:#fff}
+.eh-lvf button.on i{background:rgba(255,255,255,.16);color:#fff}
+.eh-lvf button:disabled{opacity:.45;cursor:default}
+.eh-lvf-hint{font-size:13.5px;color:var(--mute);margin:2px 0 10px;min-height:1.4em}
+.eh-mtr{display:inline-flex;gap:2px;align-items:flex-end}
+.eh-mtr b{display:block;width:4px;border-radius:2px;background:#ddd6c9}
+.eh-mtr b:nth-child(1){height:6px}.eh-mtr b:nth-child(2){height:9px}.eh-mtr b:nth-child(3){height:12px}.eh-mtr b:nth-child(4){height:15px}
+.eh-mtr.m1 b:nth-child(-n+1){background:#16a34a}.eh-mtr.m2 b:nth-child(-n+2){background:#d97706}.eh-mtr.m3 b:nth-child(-n+3){background:#dc2626}.eh-mtr.m4 b{background:#1c1917}
+.eh-lvf button.on .eh-mtr b{background:rgba(255,255,255,.3)}.eh-lvf button.on .eh-mtr.m1 b:nth-child(-n+1),.eh-lvf button.on .eh-mtr.m2 b:nth-child(-n+2),.eh-lvf button.on .eh-mtr.m3 b:nth-child(-n+3),.eh-lvf button.on .eh-mtr.m4 b{background:#fde047}
+.eh-pgrp{border:1px solid var(--line);border-radius:14px;background:#fff;margin:0 0 12px;overflow:hidden}
+.eh-pgrp[hidden]{display:none}
+.eh-pgrp .eh-pday-h{margin:0;padding:11px 14px;background:#fbf8f2;border-bottom:1px solid var(--line);flex-wrap:wrap;row-gap:4px}
+.eh-pgrp .eh-pday-h small{flex-basis:100%;font-weight:500;font-size:13px;color:var(--mute)}
+.eh-pgrp .eh-prow{border-bottom:1px solid #f1ece3}
+.eh-pgrp .eh-prow:last-child{border-bottom:0}
+.eh-prow:has(input:checked){background:#fff7ed;box-shadow:inset 3px 0 0 #e8590c}
+.eh-prow:has(input:checked) .t{color:#111}
+@media(max-width:600px){.eh-lvf{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.eh-lvf button{flex:none}}
