@@ -101,3 +101,7 @@ Last update: 14 Nov 2026.
 - Google Fonts load without blocking (style_loader_tag for `eh-fonts`). Hero uses `<picture>` with webp (assets/hero-banner-640/960/1774.webp); `.uh-hero-in > picture{display:contents}` keeps the grid. Unsplash photos q=60 with srcset. Logo is assets/logo-mark-128.png.
 - PageSpeed mobile home: 93 → 98 (FCP/LCP 1.7 → 1.2 s, TBT 40 → 0, SI 6.6 → 4.0).
 - Still open (server only, user's step): Caddy sends no Cache-Control on static files (theme can't set it).
+
+## Admin Panel speed (Dec 16, 0c8ce2d)
+- Slow because every tab (KPI strip) and every save re-counted the whole eh_results table (73k+ rows, mediumtext). Now `eh_xlv_cache()` in inc/xl-admin-views.php keeps visits/typing/mocks numbers 60 s and rank 120 s in transients; `?fresh=1` skips the cache. Typing KPI scans only the last 7 days; all-time total is a plain COUNT(*).
+- eh-xla.js: any form in `.xla` shows "सेव हो रहा है…"/"खुल रहा है…", a thin top bar, blocks a double submit and keeps the pressed button's name/value (copy form `go`). Tab links dim + top bar while loading.
