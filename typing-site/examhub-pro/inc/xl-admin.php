@@ -36,7 +36,7 @@ add_action('template_redirect', function () {
             /* checking a copy: save keeps marks hidden; release (the admin's own press, with a confirm) shows them to the student */
             $id = (int) ($_POST['a'] ?? 0); $go = sanitize_key($_POST['go'] ?? 'save'); if (!in_array($go, ['save', 'release', 'unrelease'], true)) $go = 'save';
             $ok = eh_mns_release($id, wp_unslash((array) ($_POST['mk'] ?? [])), get_current_user_id(), $go);
-            wp_safe_redirect(add_query_arg(['c' => $id] + ($ok ? ['saved' => $go] : []), eh_xla_url('copies'))); exit;
+            wp_safe_redirect(add_query_arg(['c' => $id] + ($ok ? ['saved' => $go] : []), eh_xla_url('check'))); exit;
         }
         wp_safe_redirect(add_query_arg('ok', 1, eh_xla_url(sanitize_key($_POST['t'] ?? '')))); exit;
     }
@@ -51,6 +51,7 @@ add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style('eh-mns', EH_URI . '/assets/eh-mains.css', ['eh-style'], EH_VER);
     wp_enqueue_style('eh-xla', EH_URI . '/assets/eh-xla.css', ['eh-mns'], EH_VER);
     wp_enqueue_script('eh-xla', EH_URI . '/assets/eh-xla.js', [], EH_VER, true);
+    if (!empty($_GET['c']) && in_array(sanitize_key($_GET['t'] ?? ''), ['check', 'copies'], true)) wp_enqueue_script('eh-xlk', EH_URI . '/assets/eh-xlk.js', ['eh-xla'], EH_VER, true);
     wp_add_inline_script('eh-xla', 'window.EHX=' . wp_json_encode(['api' => esc_url_raw(rest_url('eh/v1/mns/')), 'nonce' => wp_create_nonce('wp_rest')]) . ';', 'before');
 }, 20);
 

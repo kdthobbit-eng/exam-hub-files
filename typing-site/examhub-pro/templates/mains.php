@@ -171,7 +171,16 @@ $pass = (float) $mx * 50 / 150; /* Stage-II minimum 50 of 150, scaled for a sect
         <?php if (!empty($v['c'])) echo '<p class="mn-cmt">' . nl2br(esc_html($v['c'])) . '</p>'; ?></div>
     <?php endforeach; ?></div>
     <?php if (!empty($mk['F'])) echo '<div class="mn-fb"><b>Overall feedback</b><p>' . nl2br(esc_html($mk['F'])) . '</p></div>'; ?>
+    <?php if (!empty($mk['G'])) echo '<div class="mn-fb mn-guide"><b>How to improve</b><p>' . nl2br(esc_html($mk['G'])) . '</p></div>'; ?>
+    <p class="mn-c mn-noprint"><button type="button" class="mn-btn mn-btn-o" onclick="window.print()">Print or save report card</button></p>
   </div>
+  <?php $ann = eh_mns_ann_sorted($R); if ($ann): ?>
+  <div class="mn-card mn-checked"><h3 class="mn-ch">Your checked copy <small><?php echo count($ann); ?> <?php echo count($ann) === 1 ? 'page' : 'pages'; ?></small></h3>
+    <p class="mn-small">Red marks show mistakes, yellow shows what matters most. Tap a page to see it full size.</p>
+    <div class="mn-thumbs mn-cpages"><?php foreach ($ann as $k => $a) { $u = eh_mns_ann_url($R, (string) $k); $pp = explode('-', (string) $k);
+      echo '<a href="' . esc_url($u) . '" target="_blank" rel="noopener"><img loading="lazy" src="' . esc_url($u) . '" alt=""><small>Page ' . ((int) $pp[0] + 1) . (isset($pp[1]) ? '.' . (int) $pp[1] : '') . '</small></a>'; } ?></div>
+  </div>
+  <?php endif; ?>
   <?php elseif ($st === 'submitted'): ?>
   <div class="mn-card mn-wait"><span class="mn-dot"></span><div><h2><?php echo eh_mns_checking($R) ? 'Your copy is being checked' : 'Your copy is in the checking queue'; ?></h2><p>Marks, comments and your rank will appear here as soon as the result is out; this page refreshes by itself. Meanwhile, <b>compare your copy with the model answers below</b>.</p></div></div>
   <?php elseif ($st === 'expired'): ?>
@@ -191,7 +200,7 @@ $pass = (float) $mx * 50 / 150; /* Stage-II minimum 50 of 150, scaled for a sect
 <?php endif; ?>
 
 <?php if ($files): ?>
-  <div class="mn-card"><h3 class="mn-ch">Your copy</h3><?php
+  <div class="mn-card mn-noprint"><h3 class="mn-ch"><?php echo $st === 'released' && eh_mns_ann($R) ? 'Your copy as you uploaded it' : 'Your copy'; ?></h3><?php
     $grp = []; foreach ($files as $f) $grp[$f['sec']][] = $f;
     $order = array_merge(array_map(function ($s) { return strtoupper($s['k']); }, $T['sections']), ['']);
     foreach ($order as $k) { if (empty($grp[$k])) continue;
@@ -200,7 +209,7 @@ $pass = (float) $mx * 50 / 150; /* Stage-II minimum 50 of 150, scaled for a sect
 <?php endif; ?>
 
 <?php if ($mode !== 'typing' && in_array($st, ['submitted', 'released'], true)): ?>
-  <div class="mn-card"><h3 class="mn-ch">Questions and model answers</h3>
+  <div class="mn-card mn-noprint"><h3 class="mn-ch">Questions and model answers</h3>
   <?php foreach ($T['sections'] as $i => $s): ?>
     <details class="mn-ma"<?php echo $i === 0 ? ' open' : ''; ?>><summary><b><?php echo esc_html($sec_label($s['k'])); ?></b><?php echo esc_html($sname($s)); ?><i><?php echo (float) $s['marks']; ?></i></summary>
       <div class="mn-qb mn-qsm"><?php echo wp_kses_post($s['q']); ?></div><div class="mn-model"><p class="mn-k2">Model answer</p><?php echo wp_kses_post($s['model']); ?></div></details>

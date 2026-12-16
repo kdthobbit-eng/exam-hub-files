@@ -531,3 +531,16 @@ html.mn-isfs body{background:#fff}
 .mn-glance .mn-rb{font-size:15.5px}
 .mn-toc li.on>a{color:var(--saf);font-weight:700}
 @media (max-width:700px){.mn-art{padding:22px 18px;border-radius:16px}}
+/* checked copy and report card (16 Dec 2026) */
+.mn-guide{background:linear-gradient(180deg,#fff7ef,#fff);border:1px solid #f3d6bf;border-radius:14px;padding:12px 14px}
+.mn-guide b{color:var(--br1)}
+.mn-ch small{font-size:14px;color:var(--mute);font-weight:600;margin-left:6px}
+.mn-cpages{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.mn-cpages img{height:200px!important;object-position:top}
+.mn-cpages a{border-color:#9ad3b4}
+@media print{
+  header,footer,.site-header,.site-footer,nav,.mn-noprint,.mn-live,.mn-break,.mn-btn{display:none!important}
+  .mn-card{break-inside:avoid;box-shadow:none!important;border:1px solid #ccc!important}
+  .mn-cpages{grid-template-columns:1fr 1fr}.mn-cpages img{height:auto!important}
+  body{background:#fff!important}
+}

@@ -11,7 +11,7 @@
  * Payment: inc/mains-pay.php (Razorpay, fee in WP admin). eh_mns_gate on = only batch students (user meta eh_mns_paid) can start a test. */
 if (!defined('ABSPATH')) exit;
 
-define('EH_MNS_VER', '1');
+define('EH_MNS_VER', '2'); /* 2: ann (checked, marked pages) */
 define('EH_MNS_SLUG', 'ahc-mains');
 define('EH_MNS_RW', '2'); /* rewrite rules version: 2 = learning guides */
 define('EH_MNS_CHUNK', 1048576);          /* upload chunk, under the 2 MB PHP default */
@@ -94,6 +94,7 @@ add_action('init', function () {
         total decimal(7,2) NOT NULL DEFAULT 0,
         checked_by bigint(20) unsigned NOT NULL DEFAULT 0,
         released int(10) unsigned NOT NULL DEFAULT 0,
+        ann longtext NULL,
         created datetime NOT NULL DEFAULT '1970-01-01 00:00:00',
         PRIMARY KEY  (id),
         KEY uid (uid),
@@ -226,14 +227,48 @@ function eh_mns_sniff($path) {
 /* files open only through this handler: the student who wrote the copy, or a site admin */
 add_action('admin_post_eh_mns_file', 'eh_mns_file_out');
 function eh_mns_file_out() {
-    $r = eh_mns_row((int) ($_GET['a'] ?? 0)); $i = (int) ($_GET['i'] ?? -1);
-    if (!$r || (!current_user_can('manage_options') && (int) $r['uid'] !== get_current_user_id())) wp_die('No access', 403);
-    $f = eh_mns_files($r)[$i] ?? null; $p = $f ? eh_mns_dir() . '/' . basename($f['f']) : '';
+    $r = eh_mns_row((int) ($_GET['a'] ?? 0)); $i = (int) ($_GET['i'] ?? -1); $k = eh_mns_ann_key($_GET['k'] ?? '');
+    $adm = current_user_can('manage_options');
+    if (!$r || (!$adm && (int) $r['uid'] !== get_current_user_id())) wp_die('No access', 403);
+    if ($k !== '') { /* a checked page: admins always, the student only once the result is out */
+        if (!$adm && $r['status'] !== 'released') wp_die('No access', 403);
+        $a = eh_mns_ann($r)[$k] ?? null; $f = $a ? ['f' => $a['f'], 't' => 'image/jpeg'] : null; $i = $k;
+    } else $f = eh_mns_files($r)[$i] ?? null;
+    $p = $f ? eh_mns_dir() . '/' . basename($f['f']) : '';
     if (!$f || !is_file($p)) wp_die('File not found', 404);
     nocache_headers();
     header('Content-Type: ' . $f['t']); header('Content-Length: ' . filesize($p)); header('X-Content-Type-Options: nosniff');
-    header('Content-Disposition: ' . (!empty($_GET['dl']) ? 'attachment' : 'inline') . '; filename="mains-' . (int) $r['id'] . '-' . ($i + 1) . '.' . pathinfo($f['f'], PATHINFO_EXTENSION) . '"');
+    header('Content-Disposition: ' . (!empty($_GET['dl']) ? 'attachment' : 'inline') . '; filename="mains-' . (int) $r['id'] . '-' . (is_int($i) ? $i + 1 : 'checked-' . $i) . '.' . pathinfo($f['f'], PATHINFO_EXTENSION) . '"');
     readfile($p); exit;
+}
+/* checked pages (16 Dec 2026): the checker draws on a page in the Admin Panel; the drawn copy is saved as a JPEG next to the originals.
+ * key "3" = file 3 (a photo), "3-2" = file 3 (a PDF), its page 2. Map: [key => ['f' => file, 's' => size, 'at' => time]] */
+function eh_mns_ann_key($k) { $k = (string) $k; return preg_match('/^\d{1,2}(-\d{1,3})?$/', $k) ? $k : ''; }
+function eh_mns_ann($r) { return eh_mns_json($r['ann'] ?? ''); }
+function eh_mns_ann_url($r, $k) { $a = eh_mns_ann($r)[$k] ?? null; return add_query_arg(['action' => 'eh_mns_file', 'a' => (int) $r['id'], 'k' => $k, 'v' => (int) ($a['at'] ?? 0)], admin_url('admin-post.php')); }
+function eh_mns_ann_sorted($r) {
+    $a = eh_mns_ann($r); uksort($a, function ($x, $y) { $p = array_map('intval', explode('-', $x . '-0')); $q = array_map('intval', explode('-', $y . '-0')); return $p[0] <=> $q[0] ?: $p[1] <=> $q[1]; });
+    return $a;
+}
+function eh_mns_ann_save(WP_REST_Request $q) {
+    $r = eh_mns_row((int) $q->get_param('a')); $k = eh_mns_ann_key($q->get_param('k'));
+    if (!$r || $k === '') return eh_mns_err('Copy or page not found', 404);
+    if (!in_array($r['status'], ['submitted', 'released'], true)) return eh_mns_err('यह कॉपी अभी जमा नहीं हुई');
+    $i = (int) explode('-', $k)[0]; if (!isset(eh_mns_files($r)[$i])) return eh_mns_err('Page not found', 404);
+    $dir = eh_mns_dir(); if ($dir === '') return eh_mns_err('Storage not ready', 500);
+    $map = eh_mns_ann($r); $old = $map[$k]['f'] ?? '';
+    if ($q->get_param('clear')) { unset($map[$k]); }
+    else {
+        $body = $q->get_body(); if (strlen($body) < 100 || strlen($body) > 9 * MB_IN_BYTES) return eh_mns_err('Image too small or too big');
+        if (strncmp($body, "\xFF\xD8\xFF", 3) !== 0) return eh_mns_err('Only JPEG');
+        $name = 'ann-' . (int) $r['id'] . '-' . $k . '-' . wp_generate_password(10, false) . '.jpg';
+        if (@file_put_contents($dir . '/' . $name, $body) === false) return eh_mns_err('Could not save', 500);
+        $map[$k] = ['f' => $name, 's' => strlen($body), 'at' => time()];
+    }
+    if ($old !== '' && basename($old) !== ($map[$k]['f'] ?? '')) @unlink($dir . '/' . basename($old));
+    global $wpdb; $wpdb->update(eh_mns_table(), ['ann' => $map ? wp_json_encode($map) : ''], ['id' => (int) $r['id']]);
+    $r['ann'] = wp_json_encode($map);
+    return new WP_REST_Response(['ok' => true, 'url' => isset($map[$k]) ? eh_mns_ann_url($r, $k) : '', 'n' => count($map)]);
 }
 function eh_mns_file_url($r, $i, $dl = false) { return add_query_arg(['action' => 'eh_mns_file', 'a' => (int) $r['id'], 'i' => (int) $i] + ($dl ? ['dl' => 1] : []), admin_url('admin-post.php')); }
 
@@ -244,6 +279,7 @@ add_action('rest_api_init', function () {
     register_rest_route('eh/v1', '/mns/mine', ['methods' => 'GET', 'permission_callback' => $in, 'callback' => 'eh_mns_mine']);
     foreach (['start' => 'eh_mns_start', 'upload' => 'eh_mns_upload', 'remove' => 'eh_mns_remove', 'move' => 'eh_mns_move', 'submit' => 'eh_mns_submit', 'typing' => 'eh_mns_typing', 'begin' => 'eh_mns_begin'] as $k => $cb)
         register_rest_route('eh/v1', '/mns/' . $k, ['methods' => 'POST', 'permission_callback' => $in, 'callback' => $cb]);
+    register_rest_route('eh/v1', '/mns/ann', ['methods' => 'POST', 'permission_callback' => function () { return current_user_can('manage_options'); }, 'callback' => 'eh_mns_ann_save']);
 });
 function eh_mns_mine() {
     $o = []; foreach (eh_mns_user_rows(get_current_user_id()) as $r) {
@@ -402,6 +438,7 @@ function eh_mns_clean_marks($r, $in) {
         if ($m !== null) $sum += $m;
     }
     $o['F'] = mb_substr(sanitize_textarea_field((string) ($in['F'] ?? '')), 0, 4000);
+    $o['G'] = mb_substr(sanitize_textarea_field((string) ($in['G'] ?? '')), 0, 4000); /* how to improve: the checker's guidance */
     return [$o, $sum];
 }
 /* $act: release = save and show to the student; save = keep as it is (a released copy stays released); unrelease = hide again */
