@@ -108,11 +108,80 @@
     setInterval(live, 30000); document.addEventListener('visibilitychange', function () { if (!document.hidden) live(); });
   }
 
+  /* ================= paid batch: Razorpay checkout (inc/mains-pay.php) ================= */
+  var payBtns = $$('[data-pay]');
+  if (payBtns.length) {
+    var pmsg = function (t, ok) { var m = $('#mn-paymsg'); if (!m) return; m.hidden = !t; m.textContent = t || ''; m.classList.toggle('ok', !!ok); };
+    var joined = function () { var u = new URL(location.href); u.searchParams.set('joined', '1'); u.hash = 'tests'; location.replace(u.toString()); };
+    var rzpLib = function () {
+      return new Promise(function (ok, no) {
+        if (window.Razorpay) return ok();
+        var s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s);
+      });
+    };
+    payBtns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (b.disabled) return; b.disabled = true; pmsg('Opening payment…', true);
+        Promise.all([post('order'), rzpLib().catch(function () { return 'nolib'; })]).then(function (a) {
+          var j = a[0];
+          if (j && j.paid) { joined(); return; }
+          if (!j || !j.ok) { b.disabled = false; pmsg(j && j.msg || 'Could not start the payment.'); return; }
+          if (a[1] === 'nolib' || !window.Razorpay) { b.disabled = false; pmsg('The payment page did not load. Check your internet and press again.'); return; }
+          var r = new window.Razorpay({
+            key: j.key, amount: j.amount, currency: j.currency, order_id: j.order, name: j.name, description: j.desc, prefill: j.prefill,
+            theme: { color: '#e8590c' },
+            handler: function (res) {
+              pmsg('Confirming payment…', true);
+              post('paid', res).then(function (v) { if (v && v.ok) joined(); else { b.disabled = false; pmsg(v && v.msg || 'Could not confirm. Please reload the page.'); } });
+            },
+            modal: { ondismiss: function () { b.disabled = false; pmsg(''); } }
+          });
+          r.on('payment.failed', function (e) { b.disabled = false; pmsg('Payment failed' + (e && e.error && e.error.description ? ': ' + e.error.description : '') + '. Please try again.'); });
+          pmsg(''); r.open();
+        });
+      });
+    });
+  }
+
+  /* ================= guide reading view: progress line, text size, current part in the contents ================= */
+  var art = $('#mn-art');
+  if (art) {
+    var bar = $('#mn-rdp'), fz = function (k) { art.classList.remove('fs-s', 'fs-l', 'fs-xl'); if (k) art.classList.add('fs-' + k); try { localStorage.setItem('mn_fz', k); } catch (e) {} };
+    try { fz(localStorage.getItem('mn_fz') || ''); } catch (e) {}
+    $$('[data-fz]').forEach(function (b) { b.addEventListener('click', function () { fz(b.getAttribute('data-fz')); }); });
+    var hs = $$('h2[id]', art), links = $$('.mn-toc a[href^="#"]');
+    var onScroll = function () {
+      var r = art.getBoundingClientRect(), h = art.offsetHeight - innerHeight;
+      if (bar) bar.style.width = Math.max(0, Math.min(100, 100 * -r.top / Math.max(1, h))) + '%';
+      var cur = ''; hs.forEach(function (x) { if (x.getBoundingClientRect().top < 140) cur = x.id; });
+      links.forEach(function (l) { l.parentNode.classList.toggle('on', l.getAttribute('href') === '#' + cur); });
+    };
+    addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  }
+
   var A = M.a;
   if (!A) return;
 
+  var fsBox, fsBar;
+  /* ================= full screen while writing (owner: the test opens full screen) ================= */
+  var fsOK = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  var fsOn = function () { return !!(document.fullscreenElement || document.webkitFullscreenElement); };
+  var fsGo = function () { var d = document.documentElement; try { var p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen(); if (p && p.catch) p.catch(function () {}); } catch (e) {} };
+  function runFs(already) {
+  fsBox = $('#mn-fs'); fsBar = $('#mn-fsbar');
+  if (A.status === 'writing' && A.started && fsBox && fsOK && now() < A.uploadEnd) {
+    var fsSync = function () { var on = fsOn(); fsBox.hidden = true; if (fsBar) fsBar.hidden = on; document.documentElement.classList.toggle('mn-isfs', on); };
+    var ask = function () { if (fsOn()) fsSync(); else { fsBox.hidden = false; document.body.style.overflow = 'hidden'; } };
+    if (already) setTimeout(ask, 350); else ask();
+    $$('[data-fs]').forEach(function (b) { b.addEventListener('click', function () { fsGo(); fsBox.hidden = true; document.body.style.overflow = ''; setTimeout(fsSync, 400); }); });
+    $$('[data-fsno]').forEach(function (b) { b.addEventListener('click', function () { fsBox.hidden = true; document.body.style.overflow = ''; if (fsBar) fsBar.hidden = false; }); });
+    document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
+  }
+  }
+
   /* ================= writing: timer + upload ================= */
-  if (A.status === 'writing' && $('#mn-clock')) {
+  function runWriting() {
+  if (A.status === 'writing' && A.started && $('#mn-clock')) {
     var clock = $('#mn-clock'), ph = $('#mn-ph'), fill = $('#mn-tfill'), tbox = clock.parentNode, hint = $('#mn-hint');
     var total = A.writeEnd - A.started, phase = '';
     var tick = function () {
@@ -251,20 +320,36 @@
       post('submit', { a: A.id }).then(function (j) { if (j.ok) location.href = j.url; else { err(j.msg); render(); } });
     });
   }
-
-
-  /* ================= full screen while writing (owner: the test opens full screen) ================= */
-  var fsBox = $('#mn-fs'), fsBar = $('#mn-fsbar');
-  var fsOK = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
-  var fsOn = function () { return !!(document.fullscreenElement || document.webkitFullscreenElement); };
-  var fsGo = function () { var d = document.documentElement; try { var p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen(); if (p && p.catch) p.catch(function () {}); } catch (e) {} };
-  if (A.status === 'writing' && fsBox && fsOK && now() < A.uploadEnd) {
-    var fsSync = function () { var on = fsOn(); fsBox.hidden = true; if (fsBar) fsBar.hidden = on; document.documentElement.classList.toggle('mn-isfs', on); };
-    fsBox.hidden = false; document.body.style.overflow = 'hidden';
-    $$('[data-fs]').forEach(function (b) { b.addEventListener('click', function () { fsGo(); fsBox.hidden = true; document.body.style.overflow = ''; setTimeout(fsSync, 400); }); });
-    $$('[data-fsno]').forEach(function (b) { b.addEventListener('click', function () { fsBox.hidden = true; document.body.style.overflow = ''; if (fsBar) fsBar.hidden = false; }); });
-    document.addEventListener('fullscreenchange', fsSync); document.addEventListener('webkitfullscreenchange', fsSync);
   }
+
+
+  /* ================= instructions page: the timer starts only on Begin test; the paper is then loaded into this page so full screen holds ================= */
+  function begin() {
+    var bg = $('#mn-bgo'), ag = $('#mn-bagree'), be = $('#mn-berr');
+    if (!bg) return false;
+    ag.addEventListener('change', function () { bg.disabled = !ag.checked; });
+    bg.addEventListener('click', function () {
+      if (!ag.checked) return;
+      if (fsOK) fsGo();
+      bg.disabled = true; bg.firstChild.nodeValue = 'Starting…'; be.hidden = true;
+      post('begin', { a: A.id }).then(function (j) {
+        if (!j.ok) { be.textContent = j.msg || 'Could not start. Please try again.'; be.hidden = false; bg.disabled = false; bg.firstChild.nodeValue = 'Begin test'; return; }
+        return fetch(location.href.split('#')[0], { credentials: 'same-origin', cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (h) {
+          var d = new DOMParser().parseFromString(h, 'text/html'), nm = d.querySelector('.mn'), cf = d.getElementById('mn-cfg'), c = null;
+          try { c = cf ? JSON.parse(cf.getAttribute('data-c') || '{}') : null; } catch (x) {}
+          if (!nm || !c || !c.a || !c.a.started) { location.reload(); return; }
+          var old = M; M = c; if (!M.api) M.api = old.api; if (!M.ajax) M.ajax = old.ajax;
+          skew = (M.now || Date.now() / 1000) - Date.now() / 1000; A = M.a;
+          $('.mn').innerHTML = nm.innerHTML; window.scrollTo(0, 0);
+          runWriting(); runFs(true);
+        });
+      }).catch(function () { location.reload(); });
+    });
+    return true;
+  }
+
+  if (!(A.status === 'writing' && !A.started && begin())) { runWriting(); runFs(false); }
+
   /* ================= result page: refresh by itself when the copy's status changes ================= */
   if (A.status === 'submitted' && A.mode !== 'typing') {
     setInterval(function () {
@@ -284,39 +369,5 @@
     };
     if (tgo && tgo.firstChild.nodeType !== 3) tgo.insertBefore(document.createTextNode(''), tgo.firstChild);
     var iv = setInterval(bt, 1000); bt();
-  }
-  /* ================= paid batch: Razorpay checkout (inc/mains-pay.php) ================= */
-  var payBtns = $$('[data-pay]');
-  if (payBtns.length) {
-    var pmsg = function (t, ok) { var m = $('#mn-paymsg'); if (!m) return; m.hidden = !t; m.textContent = t || ''; m.classList.toggle('ok', !!ok); };
-    var joined = function () { var u = new URL(location.href); u.searchParams.set('joined', '1'); u.hash = 'tests'; location.replace(u.toString()); };
-    var rzpLib = function () {
-      return new Promise(function (ok, no) {
-        if (window.Razorpay) return ok();
-        var s = document.createElement('script'); s.src = 'https://checkout.razorpay.com/v1/checkout.js'; s.onload = ok; s.onerror = no; document.head.appendChild(s);
-      });
-    };
-    payBtns.forEach(function (b) {
-      b.addEventListener('click', function () {
-        if (b.disabled) return; b.disabled = true; pmsg('Opening payment…', true);
-        Promise.all([post('order'), rzpLib().catch(function () { return 'nolib'; })]).then(function (a) {
-          var j = a[0];
-          if (j && j.paid) { joined(); return; }
-          if (!j || !j.ok) { b.disabled = false; pmsg(j && j.msg || 'Could not start the payment.'); return; }
-          if (a[1] === 'nolib' || !window.Razorpay) { b.disabled = false; pmsg('The payment page did not load. Check your internet and press again.'); return; }
-          var r = new window.Razorpay({
-            key: j.key, amount: j.amount, currency: j.currency, order_id: j.order, name: j.name, description: j.desc, prefill: j.prefill,
-            theme: { color: '#e8590c' },
-            handler: function (res) {
-              pmsg('Confirming payment…', true);
-              post('paid', res).then(function (v) { if (v && v.ok) joined(); else { b.disabled = false; pmsg(v && v.msg || 'Could not confirm. Please reload the page.'); } });
-            },
-            modal: { ondismiss: function () { b.disabled = false; pmsg(''); } }
-          });
-          r.on('payment.failed', function (e) { b.disabled = false; pmsg('Payment failed' + (e && e.error && e.error.description ? ': ' + e.error.description : '') + '. Please try again.'); });
-          pmsg(''); r.open();
-        });
-      });
-    });
   }
 })();

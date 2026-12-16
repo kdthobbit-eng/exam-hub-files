@@ -21,16 +21,16 @@ if ($R && $T) {
         'secs' => array_map(function ($s) { return ['k' => strtoupper($s['k']), 'l' => eh_mns_sec_short(strtoupper($s['k'])), 'n' => $s['hi'] ?? $s['name']]; }, $T['sections'] ?? [])];
 }
 $modes = [
-    'copy' => ['Copy mode', 'Written only (Stage-II)', 'The question paper opens and the timer starts. Write by hand, then upload a PDF or photos of your copy.', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'],
+    'copy' => ['Copy mode', 'Written only (Stage-II)', 'Read the instructions, press Begin test and the timer starts. Write by hand, then upload a PDF or photos of your copy.', '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>'],
     'typing' => ['Typing mode', 'Typing only (Stage-III)', 'A long English passage for 20 minutes, longer than you can finish. Speed counts correct words only.', '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/>'],
     'exam' => ['Exam mode', 'Exactly like the exam', 'Two hours of writing, submit the copy, a 20-minute break, then 20 minutes of typing, in one sitting.', '<circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2.5h6"/>'],
 ];
 /* start-dialog instructions, shown in bold where it matters (owner: "jo bhi instructions ho bold me dikhe") */
 $cfg['rules'] = [
-    'copy' => ['The question paper opens and a <b>2-hour timer</b> starts at once. The test opens <b>full screen</b>.', 'Write on <b>plain paper</b> in clear handwriting. <b>Start every section on a new page</b> and number your pages.', 'After time is up you get <b>15 more minutes only to upload</b> your copy.', 'Upload photos or a PDF <b>section by section</b>, then press <b>Submit copy</b>. You cannot change it after that.', 'If the page closes, open the test again from <b>My tests</b>. <b>The timer does not stop.</b>'],
+    'copy' => ['First you see the <b>instructions page</b>. The <b>2-hour timer starts only when you press Begin test</b>, and the test opens <b>full screen</b>.', 'Write on <b>plain paper</b> in clear handwriting. <b>Start every section on a new page</b> and number your pages.', 'After time is up you get <b>15 more minutes only to upload</b> your copy.', 'Upload photos or a PDF <b>section by section</b>, then press <b>Submit copy</b>. You cannot change it after that.', 'If the page closes, open the test again from <b>My tests</b>. <b>The timer does not stop.</b>'],
     'typing' => ['A long English passage for <b>20 minutes</b>, longer than even a fast typist can finish.', 'Speed is counted on <b>correct words only</b>. Backspace works.', '<b>25 WPM net</b> is the practice pass mark here.'],
-    'exam' => ['This runs <b>exactly like the exam</b>: written paper first, then typing.', 'Stage-II written: <b>2 hours</b>, then upload and submit your copy.', 'After submitting, a <b>20-minute break</b>, then a <b>20-minute English typing test</b>.', 'If the page closes, open the test again from <b>My tests</b>. <b>The timer does not stop.</b>'],
-    'sec' => ['This is <b>one section</b> of the paper with a <b>{min}-minute timer</b>. The test opens <b>full screen</b>.', 'Write on <b>plain paper</b>, write the section and question number at the top, and number your pages.', 'After time is up you get <b>{grace} more minutes only to upload</b> your copy.', 'Upload photos or a PDF, then press <b>Submit copy</b>. You cannot change it after that.'],
+    'exam' => ['This runs <b>exactly like the exam</b>: written paper first, then typing.', 'Stage-II written: <b>2 hours</b>, starting when you press <b>Begin test</b>; then upload and submit your copy.', 'After submitting, a <b>20-minute break</b>, then a <b>20-minute English typing test</b>.', 'If the page closes, open the test again from <b>My tests</b>. <b>The timer does not stop.</b>'],
+    'sec' => ['This is <b>one section</b> of the paper with a <b>{min}-minute timer</b>. The timer starts only when you press <b>Begin test</b> on the instructions page.', 'Write on <b>plain paper</b>, write the section and question number at the top, and number your pages.', 'After time is up you get <b>{grace} more minutes only to upload</b> your copy.', 'Upload photos or a PDF, then press <b>Submit copy</b>. You cannot change it after that.'],
 ];
 $cfg['kick'] = ['copy' => 'Copy mode · Stage-II', 'typing' => 'Typing mode · Stage-III', 'exam' => 'Exam mode · Stage-II + III', 'sec' => 'Sectional test · copy mode'];
 wp_add_inline_script('eh-mns', 'window.EHM=' . wp_json_encode($cfg, JSON_UNESCAPED_UNICODE) . ';', 'before');
@@ -57,10 +57,42 @@ $tlen = $mins >= 60 ? (floor($mins / 60) . ' Hour' . ($mins >= 120 ? 's' : '') .
   <span class="mn-st st-<?php echo esc_attr($st); ?>"><?php echo esc_html(eh_mns_status_en($R)); ?></span>
 </div></section>
 
-<?php if ($st === 'writing'): ?>
+<?php if ($st === 'writing' && !(int) $R['started']): /* ===== instructions page: the timer starts only on Begin test ===== */
+$rules = eh_mns_sec_rules(); $gen = eh_mns_gen_rules($isSec); ?>
+<section class="mn-sec mn-ins"><div class="mn-w mn-ins-in" id="mn-begin">
+  <div class="mn-card mn-insc">
+    <p class="mn-k2">Instructions to candidates</p>
+    <h2>Read the instructions, then <em>begin</em></h2>
+    <div class="mn-insmeta">
+      <span><small>Time</small><b><?php echo esc_html($tlen); ?></b></span>
+      <span><small>Maximum marks</small><b><?php echo (float) $mx; ?></b></span>
+      <span><small><?php echo $isSec ? 'Section' : 'Sections'; ?></small><b><?php echo $isSec ? esc_html($sec_label(strtoupper($T['sections'][0]['k']))) : (int) $ns; ?></b></span>
+      <span><small>Upload time after writing</small><b><?php echo (int) $grace; ?> min</b></span>
+    </div>
+    <?php if (!$isSec): ?>
+    <table class="mn-instab"><thead><tr><th>Section</th><th>Question</th><th>Marks</th><th>Suggested time</th></tr></thead><tbody>
+    <?php foreach ($T['sections'] as $i => $s): $k = strtoupper($s['k']); ?><tr><td><b><?php echo esc_html($sec_label($k)); ?></b></td><td><?php echo esc_html($sname($s)); ?></td><td><?php echo (float) $s['marks']; ?></td><td><?php echo (int) ($smeta[$k]['min'] ?? 20); ?> min</td></tr><?php endforeach; ?>
+    </tbody></table>
+    <?php endif; ?>
+    <h3 class="mn-insh">General instructions</h3>
+    <ol class="mn-insl"><?php foreach ($gen as $g) echo '<li>' . wp_kses($g, ['b' => []]) . '</li>'; ?></ol>
+    <h3 class="mn-insh"><?php echo $isSec ? 'Rules for this section' : 'Rules for each section'; ?></h3>
+    <div class="mn-rules">
+    <?php foreach ($T['sections'] as $i => $s): $k = strtoupper($s['k']); $ru = $rules[$k] ?? null; if (!$ru) continue; ?>
+      <details class="mn-rule"<?php echo $i === 0 ? ' open' : ''; ?>><summary><b><?php echo esc_html($sec_label($k)); ?></b><span><?php echo esc_html($sname($s)); ?></span><i><?php echo (float) $s['marks']; ?> marks</i></summary>
+        <?php echo eh_mns_rule_html($ru); ?>
+      </details>
+    <?php endforeach; ?>
+    </div>
+    <label class="mn-agree"><input type="checkbox" id="mn-bagree"> <span>I have read the instructions. <b>My timer starts when I press Begin test.</b></span></label>
+    <div class="mn-bgo"><button type="button" class="mn-btn" id="mn-bgo" disabled>Begin test<?php echo $ar; ?></button><a class="mn-lnk" href="<?php echo esc_url(eh_mns_url() . '#tests'); ?>">Not now</a></div>
+    <p class="mn-err" id="mn-berr" hidden></p>
+  </div>
+</div></section>
+<?php elseif ($st === 'writing'): ?>
 <div class="mn-fs" id="mn-fs" hidden><div class="mn-fsbox" role="dialog" aria-modal="true" aria-labelledby="mn-fsh">
   <p class="mn-k2"><?php echo esc_html($T['title']); ?></p><h3 id="mn-fsh">Your test is ready</h3>
-  <ul class="mn-fsl"><li><b>The timer is already running.</b> It does not stop if you leave this page.</li><li><b>Write on plain paper.</b> <?php echo $isSec ? 'Write the question number at the top' : 'Start each section on a new page'; ?> and number your pages.</li><li><b><?php echo $isSec ? 'Upload your pages' : 'Upload section by section'; ?></b>, then press <b>Submit copy</b> before the upload time ends.</li></ul>
+  <ul class="mn-fsl"><li><b>Your timer has started.</b> It does not stop if you leave this page.</li><li><b>Write on plain paper.</b> <?php echo $isSec ? 'Write the question number at the top' : 'Start each section on a new page'; ?> and number your pages.</li><li><b><?php echo $isSec ? 'Upload your pages' : 'Upload section by section'; ?></b>, then press <b>Submit copy</b> before the upload time ends.</li></ul>
   <button type="button" class="mn-btn" data-fs>Enter full screen and begin<?php echo $ar; ?></button>
   <button type="button" class="mn-lnk" data-fsno>Continue without full screen</button>
 </div></div>

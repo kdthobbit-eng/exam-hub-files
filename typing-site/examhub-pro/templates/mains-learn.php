@@ -31,13 +31,19 @@ $tests = $sec ? eh_mns_tests_kind('sec', $sec) : []; ?>
   <aside class="mn-toc"><p class="mn-tl-h">On this page</p><ol><?php foreach ($toc as $t) echo '<li><a href="#' . esc_attr($t[0]) . '">' . esc_html($t[1]) . '</a></li>'; ?></ol>
     <?php if ($sm): ?><a class="mn-btn mn-tocgo" href="<?php echo esc_url(eh_mns_url() . '?tab=' . $sec . '#tests'); ?>">Practise <?php echo esc_html($sm['label']); ?><?php echo $ar; ?></a><?php else: ?><a class="mn-btn mn-tocgo" href="<?php echo esc_url(eh_mns_url() . '#tests'); ?>">Go to tests<?php echo $ar; ?></a><?php endif; ?>
   </aside>
-  <article class="mn-art"><?php echo wp_kses_post($html); ?>
+  <div class="mn-rdw">
+  <div class="mn-rdp" id="mn-rdp"></div>
+  <div class="mn-rdbar"><span><b><?php echo max(1, (int) round(str_word_count(wp_strip_all_tags($html)) / 200)); ?> min read</b> · <?php echo count($toc); ?> parts</span><span class="mn-rdfs" role="group" aria-label="Text size"><button type="button" data-fz="s" aria-label="Smaller text">A−</button><button type="button" data-fz="" aria-label="Normal text">A</button><button type="button" data-fz="l" aria-label="Larger text">A+</button><button type="button" data-fz="xl" aria-label="Largest text">A++</button></span></div>
+  <article class="mn-art" id="mn-art">
+    <?php $ru = $sec ? (eh_mns_sec_rules()[$sec] ?? null) : null; if ($ru): ?><div class="mn-glance"><p class="mn-k2">Exam rules at a glance</p><?php echo eh_mns_rule_html($ru); ?></div><?php endif; ?>
+    <?php echo wp_kses_post($html); ?>
     <?php if ($sm && $tests): ?><div class="mn-artcta"><div><p class="mn-k2">Practise now</p><h3>Take a <?php echo esc_html($sm['label']); ?> sectional test</h3><p><?php echo (int) $sm['min']; ?> minutes, <?php echo (int) $sm['marks']; ?> marks, a model answer after you submit.</p></div><a class="mn-btn" href="<?php echo esc_url(eh_mns_url() . '?tab=' . $sec . '#tests'); ?>">See all <?php echo count($tests); ?> tests<?php echo $ar; ?></a></div><?php endif; ?>
     <nav class="mn-pn2">
       <?php if ($i > 0): $pk = $keys[$i - 1]; ?><a href="<?php echo esc_url(eh_mns_learn_url($pk)); ?>"><small>← Previous</small><b><?php echo esc_html($pages[$pk]['t']); ?></b></a><?php else: ?><span></span><?php endif; ?>
       <?php if ($i < count($keys) - 1): $nk = $keys[$i + 1]; ?><a class="nx" href="<?php echo esc_url(eh_mns_learn_url($nk)); ?>"><small>Next →</small><b><?php echo esc_html($pages[$nk]['t']); ?></b></a><?php endif; ?>
     </nav>
   </article>
+  </div>
 </div></section>
 <?php endif; ?>
 </div>

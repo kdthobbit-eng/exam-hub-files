@@ -135,12 +135,12 @@ function eh_mns_json($s) { $j = json_decode((string) $s, true); return is_array(
 /* end of the writing time and of the upload window, unix seconds */
 function eh_mns_times($r) {
     $t = eh_mns_test($r['test']) ?: ['minutes' => 120, 'upload_grace' => 15, 'gap' => 20];
-    $w = (int) $r['started'] + 60 * (int) ($t['minutes'] ?? 120);
+    $w = ((int) $r['started'] ?: time()) + 60 * (int) ($t['minutes'] ?? 120); /* not begun yet: shown as if it began now */
     return ['write_end' => $w, 'upload_end' => $w + 60 * (int) ($t['upload_grace'] ?? 15), 'gap' => 60 * (int) ($t['gap'] ?? 20)];
 }
 /* a copy left open past the upload window is closed here: submitted if it has files, else expired */
 function eh_mns_tick($r) {
-    if ($r['status'] !== 'writing') return $r;
+    if ($r['status'] !== 'writing' || !(int) $r['started']) return $r; /* the clock starts only when the student presses Begin test */
     $tm = eh_mns_times($r);
     if (time() <= $tm['upload_end'] + 300) return $r;
     global $wpdb; $has = (bool) eh_mns_files($r);
@@ -155,7 +155,7 @@ function eh_mns_user_rows($uid) {
 }
 function eh_mns_status_label($r) {
     switch ($r['status']) {
-        case 'writing': return 'चल रहा है';
+        case 'writing': return (int) $r['started'] ? 'चल रहा है' : 'शुरू नहीं किया';
         case 'submitted': return 'जाँच में';
         case 'released': return 'रिज़ल्ट जारी';
         case 'expired': return 'समय खत्म (कॉपी नहीं आई)';
@@ -169,7 +169,7 @@ function eh_mns_mode_en($m) { return ['copy' => 'copy mode', 'typing' => 'typing
 function eh_mns_checking($r) { return $r['status'] === 'submitted' && (trim((string) $r['marks']) !== '' || trim((string) $r['draft']) !== ''); }
 function eh_mns_status_en($r) {
     switch ($r['status']) {
-        case 'writing': return 'In progress';
+        case 'writing': return (int) $r['started'] ? 'In progress' : 'Not started';
         case 'submitted': return eh_mns_checking($r) ? 'Being checked' : 'Submitted · in queue';
         case 'released': return 'Result out';
         case 'expired': return 'Time over · no copy';
@@ -242,7 +242,7 @@ add_action('rest_api_init', function () {
     $in = function () { return is_user_logged_in(); };
     /* live status of the student's own copies (home "My tests" and the result page poll this) */
     register_rest_route('eh/v1', '/mns/mine', ['methods' => 'GET', 'permission_callback' => $in, 'callback' => 'eh_mns_mine']);
-    foreach (['start' => 'eh_mns_start', 'upload' => 'eh_mns_upload', 'remove' => 'eh_mns_remove', 'move' => 'eh_mns_move', 'submit' => 'eh_mns_submit', 'typing' => 'eh_mns_typing'] as $k => $cb)
+    foreach (['start' => 'eh_mns_start', 'upload' => 'eh_mns_upload', 'remove' => 'eh_mns_remove', 'move' => 'eh_mns_move', 'submit' => 'eh_mns_submit', 'typing' => 'eh_mns_typing', 'begin' => 'eh_mns_begin'] as $k => $cb)
         register_rest_route('eh/v1', '/mns/' . $k, ['methods' => 'POST', 'permission_callback' => $in, 'callback' => $cb]);
 });
 function eh_mns_mine() {
@@ -267,10 +267,20 @@ function eh_mns_start(WP_REST_Request $q) {
     global $wpdb; $tb = eh_mns_table();
     /* an unfinished attempt of the same test and mode is resumed, never doubled */
     foreach (eh_mns_user_rows($uid) as $r) if ($r['test'] === $t['id'] && $r['mode'] === $mode && in_array($r['status'], ['writing', 'typing'], true)) return ['ok' => true, 'id' => (int) $r['id'], 'url' => eh_mns_next_url($r)];
-    $wpdb->insert($tb, ['uid' => $uid, 'test' => $t['id'], 'mode' => $mode, 'status' => $mode === 'typing' ? 'typing' : 'writing', 'started' => time(),
+    $wpdb->insert($tb, ['uid' => $uid, 'test' => $t['id'], 'mode' => $mode, 'status' => $mode === 'typing' ? 'typing' : 'writing', 'started' => $mode === 'typing' ? time() : 0,
         'files' => '[]', 'marks' => '', 'draft' => '', 'created' => current_time('mysql')]);
     $r = eh_mns_row((int) $wpdb->insert_id);
     return $r ? ['ok' => true, 'id' => (int) $r['id'], 'url' => eh_mns_next_url($r)] : eh_mns_err('Could not start. Please try again.', 500);
+}
+/* the student read the instructions and pressed Begin test: the writing timer starts now (owner's team, 16 Dec: "jb tk test chalu n ho tb tk timer mt chalu kro") */
+function eh_mns_begin(WP_REST_Request $q) {
+    $r = eh_mns_own((int) $q['a']); if (!$r) return eh_mns_err('Test not found.', 404);
+    if ($r['status'] !== 'writing') return ['ok' => true, 'url' => eh_mns_url($r['id'])];
+    if (!(int) $r['started']) {
+        global $wpdb; $now = time();
+        $wpdb->query($wpdb->prepare('UPDATE ' . eh_mns_table() . " SET started = %d WHERE id = %d AND started = 0", $now, (int) $r['id']));
+    }
+    return ['ok' => true, 'url' => eh_mns_url($r['id'])];
 }
 function eh_mns_typing_url($r) { return add_query_arg('mains', (int) $r['id'], home_url('/typing/' . eh_mns_typing_slug() . '/')); }
 function eh_mns_next_url($r) { return $r['mode'] === 'typing' && !(int) $r['typing_rid'] ? eh_mns_typing_url($r) : eh_mns_url($r['id']); }
@@ -278,6 +288,7 @@ function eh_mns_next_url($r) { return $r['mode'] === 'typing' && !(int) $r['typi
 function eh_mns_upload(WP_REST_Request $q) {
     $r = eh_mns_own((int) $q['a']); if (!$r) return eh_mns_err('Copy not found.', 404);
     if ($r['status'] !== 'writing') return eh_mns_err('This copy has already been submitted.');
+    if (!(int) $r['started']) return eh_mns_err('Please begin the test first.');
     $tm = eh_mns_times($r); if (time() > $tm['upload_end'] + 300) return eh_mns_err('Upload time is over.');
     $dir = eh_mns_dir(); if ($dir === '') return eh_mns_err('The server could not store the file. Please contact support.', 500);
     $k = preg_replace('/[^a-z0-9]/', '', strtolower((string) $q['k'])); $c = (int) $q['c']; $n = (int) $q['n'];

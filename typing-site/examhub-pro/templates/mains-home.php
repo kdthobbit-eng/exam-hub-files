@@ -39,13 +39,14 @@ $stchip = function ($t) use ($byTest) {
     </div>
   </div>
   <?php if ($open): $ot = eh_mns_test($open['test']); $tm = eh_mns_times($open); ?>
-  <div class="mn-resume" data-end="<?php echo (int) ($open['status'] === 'writing' ? $tm['upload_end'] : 0); ?>">
+  <?php $begun = $open['status'] !== 'writing' || (int) $open['started']; ?>
+  <div class="mn-resume" data-end="<?php echo (int) ($open['status'] === 'writing' && $begun ? $tm['upload_end'] : 0); ?>">
     <p class="mn-tl-h">Continue where you left</p>
     <h3><?php echo esc_html($ot['title'] ?? $open['test']); ?></h3>
-    <p><?php echo esc_html(ucfirst(eh_mns_mode_en($open['mode'])) . ' · started ' . wp_date('d M, h:i A', (int) $open['started'])); ?></p>
-    <?php if ($open['status'] === 'writing'): ?><p class="mn-rtime">Time left <b data-left>--:--</b></p><?php endif; ?>
-    <a class="mn-btn" href="<?php echo esc_url(eh_mns_next_url($open)); ?>">Resume test<?php echo $ar; ?></a>
-    <small>The timer keeps running from the moment the test began.</small>
+    <p><?php echo esc_html(ucfirst(eh_mns_mode_en($open['mode'])) . ($begun ? ' · started ' . wp_date('d M, h:i A', (int) $open['started']) : ' · not started yet')); ?></p>
+    <?php if ($open['status'] === 'writing' && $begun): ?><p class="mn-rtime">Time left <b data-left>--:--</b></p><?php endif; ?>
+    <a class="mn-btn" href="<?php echo esc_url(eh_mns_next_url($open)); ?>"><?php echo $begun ? 'Resume test' : 'Open instructions'; ?><?php echo $ar; ?></a>
+    <small><?php echo $begun ? 'The timer keeps running from the moment the test began.' : 'Your timer starts only when you press Begin test.'; ?></small>
   </div>
   <?php else: ?>
   <div class="mn-tl" aria-label="Exam day timeline">
@@ -69,6 +70,18 @@ $stchip = function ($t) use ($byTest) {
     <li><span class="mn-pn">4</span><div><h3>Upload and get checked</h3><p>Write on plain paper, upload photos or a PDF section by section. You see the status of every copy live, then marks and comments for each section.</p><?php if ($mine): ?><a href="#mine">Track my copies<?php echo $ar; ?></a><small><?php echo (int) $checked; ?> checked so far</small><?php endif; ?></div></li>
     <li><span class="mn-pn">5</span><div><h3>Improve with model answers and rank</h3><p>Compare your copy with the model answer, see your rank among students who took the same test, and rewrite your weakest answer.</p><a href="<?php echo esc_url(eh_mns_learn_url('strategy')); ?>">Eight-week plan<?php echo $ar; ?></a></div></li>
   </ol>
+</div></section>
+
+<section class="mn-sec mn-sec-rules" id="rules"><div class="mn-w">
+  <div class="mn-head"><p class="mn-k2">Exam rules</p><h2>Rules for every <em>section</em></h2><p>What each question asks, how long to write, what earns marks and what loses them. The same rules appear before every test.</p></div>
+  <div class="mn-rules">
+  <?php $sr = eh_mns_sec_rules(); $n = 0; foreach ($sm as $k => $m): $ru = $sr[$k] ?? null; if (!$ru) continue; ?>
+    <details class="mn-rule"<?php echo $n++ ? '' : ' open'; ?>><summary><b><?php echo esc_html(eh_mns_sec_short($k)); ?></b><span><?php echo esc_html($m['long']); ?></span><i><?php echo (int) $m['marks']; ?> marks · <?php echo (int) $m['min']; ?> min</i></summary>
+      <?php echo eh_mns_rule_html($ru); ?>
+      <p class="mn-small" style="padding:0 18px 14px;margin:0"><a class="mn-link" href="<?php echo esc_url(eh_mns_learn_url($m['slug'])); ?>">Read the full guide<?php echo $ar; ?></a></p>
+    </details>
+  <?php endforeach; ?>
+  </div>
 </div></section>
 
 <section class="mn-sec mn-alt" id="learn"><div class="mn-w">
@@ -129,7 +142,7 @@ $stchip = function ($t) use ($byTest) {
   <div class="mn-mine" id="mn-mine">
   <?php foreach ($mine as $r): $tt = eh_mns_test($r['test']); $mx = $tt ? eh_mns_total_marks($tt) : 150; ?>
     <a class="mn-row st-<?php echo esc_attr($r['status']); ?>" href="<?php echo esc_url(eh_mns_next_url($r)); ?>" data-row="<?php echo (int) $r['id']; ?>">
-      <span class="mn-row-t"><b><?php echo esc_html($tt['title'] ?? $r['test']); ?></b><small><?php echo esc_html(ucfirst(eh_mns_mode_en($r['mode'])) . ' · ' . wp_date('d M, h:i A', (int) $r['started'])); ?></small></span>
+      <span class="mn-row-t"><b><?php echo esc_html($tt['title'] ?? $r['test']); ?></b><small><?php echo esc_html(ucfirst(eh_mns_mode_en($r['mode'])) . ' · ' . ((int) $r['started'] ? wp_date('d M, h:i A', (int) $r['started']) : 'not started')); ?></small></span>
       <?php echo eh_mns_track_html($r); ?>
       <span class="mn-row-s" data-score><?php if ($r['status'] === 'released') echo '<b>' . esc_html((float) $r['total']) . '</b><small>/ ' . (float) $mx . '</small>'; elseif ((int) $r['typing_rid'] && $r['mode'] === 'typing') echo '<b>' . (int) $r['typing_net'] . '</b><small>WPM</small>'; else echo '<em>' . esc_html(eh_mns_status_en($r)) . '</em>'; ?></span>
       <?php echo $ar; ?>

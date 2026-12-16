@@ -37,3 +37,64 @@ function eh_mns_learn_toc($html) {
     preg_match_all('#<h2 id="([a-z0-9-]+)">(.*?)</h2>#', $html, $m, PREG_SET_ORDER);
     return array_map(function ($x) { return [$x[1], wp_strip_all_tags($x[2])]; }, $m);
 }
+
+/* exam rules for each section of the written paper, shown on the instructions page before a test begins, on the Mains home and at the top of each guide
+ * (owner's team, 16 Dec 2026: "exam rules best trike se ek ek section ke batao"). Strings may hold <b>. */
+function eh_mns_sec_rules() {
+    return [
+        'A' => [
+            'ask' => 'An essay in English on <b>any one</b> of the topics given. The topics are usually on law and justice, governance, society, economy or science.',
+            'len' => '<b>About 200 words</b> in this paper. Write the word count at the end.',
+            'do' => ['Read all the topics and <b>choose the one you can support with facts</b>, not the one that sounds grand.', 'Write the <b>topic as your heading</b>.', 'Use <b>four paragraphs</b>: introduction, two body paragraphs with facts or examples, and a conclusion.', 'Give at least <b>one fact, law, scheme or example</b> in each body paragraph.', 'End with a <b>balanced, forward-looking conclusion</b>.'],
+            'marks' => ['Relevance to the topic', 'Structure and flow', 'Facts and examples', 'Grammar, spelling and vocabulary', 'Staying near the word limit'],
+            'avoid' => ['Writing on <b>two topics</b>', 'Long quotations and memorised openings', 'One-sided or emotional writing', 'Going far over or under the word limit'],
+        ],
+        'B' => [
+            'ask' => 'A <b>précis</b> (summary) of the passage given, with a <b>suitable title</b>.',
+            'len' => '<b>About one-third</b> of the passage. The question gives the exact number of words. Write the word count at the end.',
+            'do' => ['Read the passage <b>twice</b> and underline the <b>main idea of each paragraph</b>.', 'Write a <b>rough draft</b>, count the words, then write the <b>fair copy</b>.', 'Write in <b>your own words</b>, in <b>third person</b> and in <b>past or present tense as the passage</b>.', 'Keep <b>every main point</b>; drop examples, figures of speech and repetition.', 'Give a <b>short title</b> that states the central idea.'],
+            'marks' => ['All main points present', 'Own words and clear sentences', 'Correct length', 'A fitting title', 'Grammar and spelling'],
+            'avoid' => ['Copying sentences from the passage', 'Adding your own opinion or new facts', '"The author says…" or "In this passage…"', 'Leaving out the title or the word count'],
+        ],
+        'C1' => [
+            'ask' => 'Translate an <b>English passage into Hindi</b>. The passage is usually legal or administrative.',
+            'len' => 'The whole passage, <b>sentence by sentence</b>. No word limit.',
+            'do' => ['Read the whole passage first and <b>understand the meaning</b> before you translate.', 'Translate the <b>meaning, not word for word</b>; use natural Hindi sentence order (subject, object, verb).', 'Use <b>standard legal and official Hindi terms</b> (अधिनियम, न्यायालय, अपील, याचिका).', 'Keep <b>names, numbers, dates and section numbers</b> exactly as given.', 'Write in <b>clear Devanagari</b> with correct matras and punctuation (।).'],
+            'marks' => ['Faithful meaning', 'Legal terminology', 'Sentence structure', 'Spelling and punctuation'],
+            'avoid' => ['Skipping a sentence or a clause', 'Mixing English words where a Hindi term exists', 'Changing tense or number', 'Adding explanation of your own'],
+        ],
+        'C2' => [
+            'ask' => 'Translate a <b>Hindi passage into English</b>.',
+            'len' => 'The whole passage, <b>sentence by sentence</b>. No word limit.',
+            'do' => ['Find the <b>verb and the tense</b> of each Hindi sentence first.', 'Write <b>simple, correct English</b>: subject, verb, object.', 'Take care with <b>articles (a, an, the)</b>, prepositions and singular or plural.', 'Use the <b>standard English legal term</b> (petition, appeal, decree, order).', 'Read your translation once more to check that <b>no idea is missing</b>.'],
+            'marks' => ['Faithful meaning', 'Correct tense and grammar', 'Legal terms', 'Spelling'],
+            'avoid' => ['Literal word order from Hindi', 'Hinglish or Hindi words left untranslated', 'Wrong tense', 'Very long joined sentences'],
+        ],
+        'D' => [
+            'ask' => 'Read a passage and answer the <b>questions</b> on it, plus the <b>meanings of words</b> as used in the passage.',
+            'len' => 'Answers of <b>3 to 5 sentences</b> each unless a word limit is given; word meanings in <b>a few words</b>.',
+            'do' => ['<b>Read the questions first</b>, then the passage, so you know what to look for.', 'Answer <b>only from the passage</b> and in <b>your own words</b>.', 'Write the <b>question number</b> (a, b, c…) before each answer.', 'Where a question asks for your view, give it in <b>one or two clear sentences with a reason</b>.', 'Give word meanings <b>as used in the passage</b>, in the same part of speech.'],
+            'marks' => ['Correct points from the passage', 'Own words', 'Complete answers for each part', 'Exact meanings in context'],
+            'avoid' => ['Copying whole lines from the passage', 'Answers from outside knowledge', 'Dictionary meanings that do not fit the passage', 'Leaving out a part of a question'],
+        ],
+    ];
+}
+/* general instructions on the page before a test begins */
+function eh_mns_gen_rules($sec = false) {
+    return array_filter([
+        $sec ? 'This is <b>one section</b> of the written paper.' : '<b>All five questions are compulsory.</b> Answer them in any order.',
+        'The <b>timer starts only when you press Begin test</b> below. It does not stop if you close the page; open the test again from <b>My tests</b> to continue where you left.',
+        'Write on <b>plain paper</b> with a blue or black pen. ' . ($sec ? 'Write the <b>section and question number</b> at the top.' : 'Start <b>every section on a new page</b> and write its number in the margin.'),
+        '<b>Number your pages</b> and write <b>neatly</b>; the checker marks only what can be read.',
+        'Write the <b>word count</b> at the end of the essay and the précis.',
+        'When the writing time is over you get <b>a few more minutes only to upload</b>. Upload ' . ($sec ? 'your pages' : 'section by section') . ', then press <b>Submit copy</b>. You cannot change the copy after that.',
+        'The test opens <b>full screen</b>. Keep this tab open while you write.',
+    ]);
+}
+/* one section's rules as HTML (instructions page, Mains home, guides) */
+function eh_mns_rule_html($ru) {
+    $k = ['b' => []]; $li = function ($a) use ($k) { return implode('', array_map(function ($x) use ($k) { return '<li>' . wp_kses($x, $k) . '</li>'; }, $a)); };
+    return '<div class="mn-rb"><p><span class="mn-rl">What is asked</span>' . wp_kses($ru['ask'], $k) . '</p><p><span class="mn-rl">Length</span>' . wp_kses($ru['len'], $k) . '</p>'
+        . '<div class="mn-rc"><div><span class="mn-rl">How to write it</span><ol>' . $li($ru['do']) . '</ol></div>'
+        . '<div><span class="mn-rl">Marks go to</span><ul class="mn-rm">' . $li($ru['marks']) . '</ul><span class="mn-rl no">Avoid</span><ul class="mn-ra">' . $li($ru['avoid']) . '</ul></div></div></div>';
+}
