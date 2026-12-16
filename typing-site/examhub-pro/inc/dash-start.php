@@ -7,7 +7,6 @@ function eh_dash_links($uid) {
     $l = [
         ['/exams/', 'Typing tests', 'Exam-wise passages, easy to hard', 'kb'],
         ['/mock-test/', 'Live mock tests', 'Full mocks with all-India rank', 'doc'],
-        ['/exam-hall-typing/', 'Exam Hall Typing', 'Practise on an exam-like screen', 'hall'],
         ['/live-typing/', 'Live Typing', 'Daily live test, same passage for all', 'bolt'],
     ];
     if (function_exists('eh_mns_visible') && eh_mns_visible($uid)) $l[] = ['/ahc-mains/', 'AHC Mains', 'Descriptive tests and copy checking', 'pen'];

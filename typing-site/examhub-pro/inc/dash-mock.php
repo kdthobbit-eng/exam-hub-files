@@ -112,6 +112,43 @@ B.forEach(function(b){b.onclick=function(){go(b.dataset.t)}});var s=/[?&](f|pg)=
 <?php return ob_get_clean() . (function_exists('eh_tp_picker') ? eh_tp_picker() : '');
 }
 
+/* mock-test part of the merged dashboard (16 Dec): subject picks, scores, section strength, attempts */
+function eh_dash_mock_panel($uid) {
+    [$M, $S] = eh_dash_mock_data($uid); $n = count($M);
+    $avg = $n ? round(array_sum(array_column($M, 'pct')) / $n, 1) : 0; $best = $n ? max(array_column($M, 'pct')) : 0;
+    $c = array_sum(array_column($M, 'c')); $w = array_sum(array_column($M, 'w')); $acc = $c + $w ? round($c * 100 / ($c + $w)) : 0;
+    $br = array_filter(array_column($M, 'rank')); $bestRank = $br ? min($br) : 0;
+    $hub = home_url('/mock-test/');
+    ob_start(); ?>
+ <?php $subs = function_exists('eh_tp_subjects') ? eh_tp_subjects() : []; $sp = ''; foreach (['tgt' => 'TGT', 'pgt' => 'PGT'] as $sr => $lb) { if (empty($subs[$sr])) continue; $pf = eh_tp_pref($uid, $sr);
+   $sp .= '<a class="dk-sub" data-tp="' . $sr . '" href="' . esc_url($pf ? add_query_arg(['x' => $sr, 's' => $pf], $hub) : add_query_arg(['x' => $sr, 'all' => 1], $hub)) . '"><span>' . $lb . ' विषय</span><b>' . ($pf ? esc_html($subs[$sr][$pf][0]) : 'अभी नहीं चुना') . '</b><em>' . ($pf ? 'टेस्ट देखें →' : 'चुनें →') . '</em></a>'; }
+   if ($sp) echo '<div class="dh-subs">' . $sp . '</div>'; ?>
+ <div class="dhm">
+ <?php if (!$n): ?><div class="dk-empty"><b>अभी तक कोई मॉक टेस्ट नहीं दिया</b><p><?php echo eh_stet_on() ? 'Super TET, ' : ''; ?>TGT या PGT का फ्री लाइव मॉक दें — यहाँ आपकी पूरी प्रगति दिखेगी।</p><a class="dk-btn" href="<?php echo esc_url($hub); ?>">मॉक टेस्ट दें →</a></div>
+ <?php else: ?>
+  <div class="dk-kpi"><div><b><?php echo $n; ?></b><span>टेस्ट दिए</span></div><div><b><?php echo $avg; ?>%</b><span>औसत अंक</span></div><div><b><?php echo $best; ?>%</b><span>सर्वश्रेष्ठ</span></div><div><b><?php echo $acc; ?>%</b><span>सटीकता</span></div><div><b><?php echo $bestRank ? '#' . $bestRank : '—'; ?></b><span>सर्वश्रेष्ठ रैंक</span></div></div>
+  <div class="dk-grid">
+   <div class="dk-card"><h3>अंकों का ग्राफ़ <small>(% में, हर प्रयास)</small></h3><?php echo $n > 1 ? eh_dash_spark(array_column($M, 'pct')) : '<p class="dk-note">ग्राफ़ के लिए कम से कम 2 टेस्ट दें।</p>'; ?></div>
+   <div class="dk-card"><h3>विषय / सेक्शन की पकड़</h3>
+   <?php $min = null; foreach ($S as $k => $v) { $at = $v['c'] + $v['w']; $p = $at ? round($v['c'] * 100 / $at) : 0; if ($at && ($min === null || $p < $min[1])) $min = [$k, $p]; } ?>
+   <?php foreach ($S as $k => $v): $at = $v['c'] + $v['w']; if (!$at) continue; $p = round($v['c'] * 100 / $at); ?>
+    <div class="dk-sec<?php echo $min && $min[0] === $k ? ' weak' : ''; ?>"><div><span><?php echo esc_html($k); ?></span><b><?php echo $p; ?>%</b></div><div class="dk-bar"><i style="width:<?php echo $p; ?>%"></i></div><small>सही <?php echo $v['c']; ?> · गलत <?php echo $v['w']; ?> · छोड़े <?php echo $v['q'] - $at; ?></small></div>
+   <?php endforeach; ?>
+   <?php if ($min && count($S) > 1): ?><p class="dk-tip">💡 <b><?php echo esc_html($min[0]); ?></b> में सटीकता सबसे कम है — इस पर अधिक अभ्यास करें।</p><?php endif; ?></div>
+  </div>
+  <div class="dk-card"><h3>मेरे सभी प्रयास</h3><div class="dk-list">
+  <?php foreach (array_reverse($M) as $x): $r = $x['r']; $url = function_exists('eh_tp_is') && eh_tp_is($r) ? eh_tp_url($r) : add_query_arg($r['id'] === eh_stm_round()['id'] ? [] : ['r' => $r['id']], home_url('/super-tet-mock/')); ?>
+   <div class="dk-row"><div class="dk-rl"><b><?php echo esc_html($r['name']); ?></b><small><?php echo esc_html(wp_date('d M Y, h:i A', $x['when'])); ?> · Attempt <?php echo $x['att']; ?><?php echo $x['practice'] ? ' · अभ्यास' : ''; ?></small>
+    <div class="dk-bar s"><i style="width:<?php echo $x['pct']; ?>%"></i></div></div>
+    <div class="dk-rs"><b><?php echo $x['score']; ?><small>/<?php echo $x['max']; ?></small></b><span>सही <?php echo $x['c']; ?> · गलत <?php echo $x['w']; ?><?php echo $x['rank'] ? ' · Rank ' . $x['rank'] . (current_user_can('manage_options') ? '/' . $x['tot'] : '') : ''; ?></span></div>
+    <div class="dk-ra"><a class="dk-btn ghost" href="<?php echo esc_url($url); ?>">View Results</a><?php if (eh_stm_status($r) === 'live'): ?><a class="dk-btn" href="<?php echo esc_url(add_query_arg('re', 1, $url)); ?>">↻ Reattempt</a><?php endif; ?></div></div>
+  <?php endforeach; ?></div></div>
+ <?php endif; ?>
+ </div>
+
+<?php return ob_get_clean() . (function_exists('eh_tp_picker') ? eh_tp_picker() : '');
+}
+
 /* name change (7-day cooldown) */
 add_action('rest_api_init', function () {
     register_rest_route('eh/v1', '/me/name', ['methods' => 'POST', 'permission_callback' => function () { return is_user_logged_in(); }, 'callback' => function (WP_REST_Request $q) {

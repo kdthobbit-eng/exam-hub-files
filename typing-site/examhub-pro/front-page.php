@@ -247,7 +247,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
 
     <div class="uh-tlinks" data-rv>
       <a href="<?php echo esc_url(home_url('/live-typing/')); ?>"><b><?php echo eh_t('Live Typing', 'लाइव टाइपिंग'); ?></b><span><?php echo eh_t('One passage for everyone, every day. See your rank.', 'रोज़ सबके लिए एक पैसेज। अपनी रैंक देखें।'); ?></span><?php echo $arrow; ?></a>
-      <a href="<?php echo esc_url(home_url('/exam-hall-typing/')); ?>"><b><?php echo eh_t('Exam Hall', 'एग्जाम हॉल'); ?></b><span><?php echo eh_t('A new passage at a fixed time, three times a day.', 'दिन में तीन बार, तय समय पर नया पैसेज।'); ?></span><?php echo $arrow; ?></a>
+      <a href="<?php echo esc_url(home_url('/exams/')); ?>"><b><?php echo eh_t('All exams typing', 'सभी एग्जाम टाइपिंग'); ?></b><span><?php echo eh_t('Pick your exam: its own time, passage and rules.', 'अपना एग्जाम चुनें: उसी का समय, पैसेज और नियम।'); ?></span><?php echo $arrow; ?></a>
       <a href="<?php echo esc_url(home_url('/download-passages/')); ?>"><b><?php echo eh_t('Passage PDF', 'पैसेज PDF'); ?></b><span><?php echo eh_t('Download English and Hindi passages.', 'English और हिंदी पैसेज डाउनलोड करें।'); ?></span><?php echo $arrow; ?></a>
       <a href="<?php echo esc_url(home_url('/exam-based-result/')); ?>"><b><?php echo eh_t('Results', 'रिजल्ट'); ?></b><span><?php echo eh_t('Exam-wise results and ranking.', 'एग्जाम-वाइज रिजल्ट और रैंकिंग।'); ?></span><?php echo $arrow; ?></a>
     </div>

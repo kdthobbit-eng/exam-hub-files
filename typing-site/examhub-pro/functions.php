@@ -32,6 +32,7 @@ require EH_DIR . '/inc/hc-rank.php';
 require EH_DIR . '/inc/mains.php';
 require EH_DIR . '/inc/mains-learn.php';
 require EH_DIR . '/inc/dash-start.php';
+require EH_DIR . '/inc/dash-home.php';
 require EH_DIR . '/inc/mains-pay.php';
 require EH_DIR . '/inc/mains-diag.php';
 require EH_DIR . '/inc/xl-admin.php';
@@ -59,6 +60,7 @@ add_action('wp_enqueue_scripts', function () {
     wp_enqueue_style('eh-style', get_stylesheet_uri(), [], EH_VER);
     wp_enqueue_script('eh-site', EH_URI . '/assets/eh-site.js', [], EH_VER, true);
     if ($mock) wp_enqueue_style('eh-mock', EH_URI . '/assets/eh-mock.css', ['eh-style'], EH_VER);
+    if (get_query_var('eh_view') === 'dashboard') { wp_enqueue_style('eh-dash', EH_URI . '/assets/eh-dash.css', ['eh-style'], EH_VER); }
     if (is_front_page()) {
         wp_enqueue_style('eh-home', EH_URI . '/assets/eh-home.css', ['eh-style'], EH_VER);
         wp_enqueue_script('eh-home', EH_URI . '/assets/eh-home.js', [], EH_VER, true);
@@ -281,7 +283,7 @@ function eh_ja_first($exams) {
     $f = []; $a = []; $b = [];
     foreach ($exams as $e) {
         if (eh_is_featured($e['slug'])) $f[] = $e;
-        elseif (strpos($e['slug'], 'upsssc-assistants') === 0) $a[] = $e;
+        /* UPSSSC Junior Assistant no longer pinned to the top (exam over, 16 Dec); it stays in the list */
         else $b[] = $e;
     }
     return array_merge($f, $a, $b);
@@ -321,8 +323,10 @@ function eh_menu_icon($path) {
 /* default menu if none set */
 function eh_member_links() {
     return [
-        'mock' => ['/mock-test/', 'Live Mock'], 'live' => ['/live-typing/', 'Live Typing'], 'exams' => ['/exams/', 'All Exams Typing'], 'history' => ['/my-dashboard/', 'My Dashboard'],
-        'hall' => ['/exam-hall-typing/', 'Exam Hall Typing'], 'download' => ['/download-passages/', 'Download Passages'], 'insight' => ['/typing-insight/', 'Typing Insight'],
+        /* owner's team (16 Dec): typing has two parts only, Typing (all exams) and Live Typing. Exam Hall is hidden (page kept);
+           Typing Insight now sits inside My Dashboard. */
+        'mock' => ['/mock-test/', 'Live Mock'], 'exams' => ['/exams/', 'Typing'], 'live' => ['/live-typing/', 'Live Typing'], 'history' => ['/my-dashboard/', 'My Dashboard'],
+        'download' => ['/download-passages/', 'Download Passages'],
     ];
 }
 /* extra menu links for site admins only (WordPress Administrator) */
@@ -358,6 +362,11 @@ function eh_default_menu() {
     echo '</ul>';
 }
 
+/* Typing Insight moved into My Dashboard (16 Dec): the old address opens the dashboard's Typing tab */
+add_action('template_redirect', function () {
+    if (get_query_var('eh_view') !== 'insight') return;
+    wp_safe_redirect(add_query_arg('tab', 't', home_url('/my-dashboard/')), 301); exit;
+}, 1);
 /* owner (16 Dec): a logged-in student never sees the site's home page; the dashboard is their home. ?site=1 opens the real home page */
 add_action('template_redirect', function () {
     if (!is_front_page() || !is_user_logged_in() || current_user_can('edit_posts')) return;
@@ -403,7 +412,6 @@ function eh_upcoming() {
     $j = is_array($j) ? $j : [];
     $j += ['confirmed' => [], 'next' => [
         ['tag' => 'LIVE', 'name' => 'Daily Live Typing', 'sub' => 'Live tests for many exams every day, with ranking', 'status' => 'Live Typing Active', 'url' => '/live-typing/'],
-        ['tag' => 'HALL', 'name' => 'Exam Hall Typing', 'sub' => 'Morning, afternoon and evening: a new passage at a fixed time', 'status' => '3 times a day', 'url' => '/exam-hall-typing/'],
         ['tag' => 'PDF', 'name' => 'Passage PDF Download', 'sub' => 'English and Hindi passages by date', 'status' => 'Free', 'url' => '/download-passages/'],
         ['tag' => 'COURT', 'name' => 'Special Passages', 'sub' => 'Court orders, bail orders, office orders and more', 'status' => 'Ready for Practice', 'url' => '/exams/?q=Court'],
     ]];

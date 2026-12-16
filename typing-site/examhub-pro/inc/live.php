@@ -24,12 +24,29 @@ add_action('rest_api_init', function () {
         $wpdb->query($wpdb->prepare('REPLACE INTO ' . eh_live_table() . ' (k, t, kind, uid) VALUES (%s, %d, %s, %d)', $k, $now, $kind, get_current_user_id()));
         $d = (int) wp_date('Ymd', $now); $u = get_current_user_id();
         $wpdb->query($wpdb->prepare("INSERT INTO {$wpdb->prefix}eh_visit (d, k, uid) VALUES (%d, %s, %d) ON DUPLICATE KEY UPDATE uid = GREATEST(uid, VALUES(uid))", $d, $k, $u));
+        if ($u) eh_time_add($u, $now);
         if (!empty($q['f'])) $wpdb->query($wpdb->prepare("INSERT INTO {$wpdb->prefix}eh_vday (d, pv) VALUES (%d, 1) ON DUPLICATE KEY UPDATE pv = pv + 1", $d));
         if (mt_rand(1, 50) === 1) $wpdb->query($wpdb->prepare('DELETE FROM ' . eh_live_table() . ' WHERE t < %d', $now - 3600));
         return ['ok' => 1];
     }]);
     register_rest_route('eh/v1', '/live', ['methods' => 'GET', 'permission_callback' => function () { return current_user_can('manage_options'); }, 'callback' => 'eh_live_now']);
 });
+
+/* time a signed-in student spends on the site: each visible-tab ping (once a minute) adds the time since the last one, at most 90 s */
+function eh_time_add($uid, $now) {
+    $last = (int) get_user_meta($uid, 'eh_time_last', true); if ($last && $now - $last < 30) return;
+    $add = $last && $now - $last <= 120 ? min(90, $now - $last) : 30;
+    $day = wp_date('Ymd', $now); $d = (string) get_user_meta($uid, 'eh_time_day', true);
+    $today = strpos($d, $day . ':') === 0 ? (int) substr($d, 9) : 0;
+    update_user_meta($uid, 'eh_time_last', $now);
+    update_user_meta($uid, 'eh_time_total', (int) get_user_meta($uid, 'eh_time_total', true) + $add);
+    update_user_meta($uid, 'eh_time_day', $day . ':' . ($today + $add));
+}
+function eh_time_get($uid) {
+    $d = (string) get_user_meta($uid, 'eh_time_day', true); $day = wp_date('Ymd');
+    return ['total' => (int) get_user_meta($uid, 'eh_time_total', true), 'today' => strpos($d, $day . ':') === 0 ? (int) substr($d, 9) : 0];
+}
+function eh_time_fmt($s) { $s = (int) $s; if ($s < 60) return $s ? '1 min' : '0 min'; $h = intdiv($s, 3600); $m = intdiv($s % 3600, 60); return $h ? $h . ' h ' . $m . ' min' : $m . ' min'; }
 
 function eh_live_now() {
     global $wpdb; $now = time(); $L = eh_live_table(); $T = eh_stm_table();
