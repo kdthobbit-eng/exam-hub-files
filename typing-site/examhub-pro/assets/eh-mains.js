@@ -92,14 +92,40 @@
     tick(); setInterval(tick, 1000);
 
     var list = $('#mn-files'), sub = $('#mn-submit'), uerr = $('#mn-uerr'), files = A.files || [], queue = [], busy = false;
+    /* section-wise: the paper shows one section at a time and every page is uploaded under a section */
+    var secs = A.secs || [], curSec = secs.length ? secs[0].k : '', paper = $('.mn-paper');
+    var lab = function (k) { for (var i = 0; i < secs.length; i++) if (secs[i].k === k) return secs[i].l; return k ? k : 'बिना खण्ड'; };
+    var secName = function (k) { for (var i = 0; i < secs.length; i++) if (secs[i].k === k) return secs[i].n; return ''; };
+    var showSec = function (k, scroll) {
+      if (!secs.length) return;
+      var all = k === 'all'; if (!all) curSec = k;
+      if (paper) paper.classList.toggle('tabbed', !all);
+      $$('.mn-q[data-sec]').forEach(function (q) { q.classList.toggle('on', all || q.getAttribute('data-sec') === k); });
+      $$('#mn-jump [data-tab]').forEach(function (a) { a.classList.toggle('on', a.getAttribute('data-tab') === k); });
+      $$('#mn-secpick [data-sec]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-sec') === curSec); });
+      var sn = $('#mn-secnow'); if (sn) sn.innerHTML = 'अभी चुना: <b>' + esc(secName(curSec) || 'खण्ड ' + lab(curSec)) + '</b>';
+      if (scroll && paper) { var y = paper.getBoundingClientRect().top + window.pageYOffset - (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--mn-hh'), 10) || 68) - 10; window.scrollTo({ top: Math.max(0, y), behavior: 'smooth' }); }
+    };
+    $$('#mn-jump [data-tab]').forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); showSec(a.getAttribute('data-tab'), true); }); });
+    $$('.mn-qnav [data-go]').forEach(function (b) { b.addEventListener('click', function () { showSec(b.getAttribute('data-go'), true); }); });
+    $$('#mn-secpick [data-sec]').forEach(function (b) { b.addEventListener('click', function () { showSec(b.getAttribute('data-sec'), false); }); });
+    showSec(curSec, false);
     var err = function (m) { uerr.textContent = m || ''; uerr.hidden = !m; };
+    var row = function (f, n) {
+      return '<li><span class="fi">' + (f.img ? '<img src="' + esc(f.url) + '" alt="">' : 'PDF') + '</span><span class="fn"><b>' + esc(f.name) + '</b><small>' + size(f.size) + ' · अपलोड हो गई</small></span>' + (n > 0 ? '<button type="button" class="rm up" data-up="' + f.i + '" aria-label="ऊपर करें" title="ऊपर करें">↑</button>' : '') + '<button type="button" class="rm" data-rm="' + f.i + '" aria-label="हटाएँ">✕</button></li>';
+    };
+    var qrow = function (q) {
+      return '<li class="' + (q.bad ? 'bad' : '') + '"><span class="fi">' + (q.kind === 'pdf' ? 'PDF' : 'IMG') + '</span><span class="fn"><b>' + esc(q.name) + '</b><small>' + (q.bad ? esc(q.bad) : q.state) + '</small><span class="pg"><i style="width:' + q.pct + '%"></i></span></span></li>';
+    };
     var render = function () {
-      var h = files.map(function (f) {
-        return '<li><span class="fi">' + (f.img ? '<img src="' + esc(f.url) + '" alt="">' : 'PDF') + '</span><span class="fn"><b>' + esc(f.name) + '</b><small>' + size(f.size) + ' · अपलोड हो गई</small></span>' + (f.i > 0 ? '<button type="button" class="rm up" data-up="' + f.i + '" aria-label="ऊपर करें" title="ऊपर करें">↑</button>' : '') + '<button type="button" class="rm" data-rm="' + f.i + '" aria-label="हटाएँ">✕</button></li>';
-      }).join('');
-      h += queue.map(function (q) {
-        return '<li class="' + (q.bad ? 'bad' : '') + '"><span class="fi">' + (q.kind === 'pdf' ? 'PDF' : 'IMG') + '</span><span class="fn"><b>' + esc(q.name) + '</b><small>' + (q.bad ? esc(q.bad) : q.state) + '</small><span class="pg"><i style="width:' + q.pct + '%"></i></span></span></li>';
-      }).join('');
+      var order = secs.map(function (x) { return x.k; }).concat(['']), h = '';
+      order.forEach(function (k) {
+        var fl = files.filter(function (f) { return (f.sec || '') === k || (k === '' && order.indexOf(f.sec || '') < 0); }), ql = queue.filter(function (q) { return q.sec === k; });
+        if (!fl.length && !ql.length) return;
+        h += '<li class="gh"><b>' + (k ? 'खण्ड ' + esc(lab(k)) : 'बिना खण्ड') + '</b><span>' + fl.length + ' पन्ने</span></li>';
+        h += fl.map(function (f, n) { return row(f, n); }).join('') + ql.map(qrow).join('');
+      });
+      $$('#mn-secpick [data-cnt]').forEach(function (c) { var k = c.getAttribute('data-cnt'); c.textContent = files.filter(function (f) { return f.sec === k; }).length; c.parentNode.classList.toggle('has', c.textContent !== '0'); });
       list.innerHTML = h;
       var used = $('#mn-used'), tot = files.reduce(function (s, f) { return s + (f.size || 0); }, 0);
       if (used) { used.hidden = !files.length; used.textContent = 'पन्ने: ' + files.length + ' / ' + (M.filesMax || 40) + ' · कुल ' + size(tot) + ' / ' + Math.round((M.totalMax || 83886080) / 1048576) + ' MB'; }
@@ -146,7 +172,7 @@
         if (blob.size > FM) return Promise.reject('फ़ाइल 25 MB से बड़ी है।');
         q.state = 'अपलोड हो रही है…';
         var part = function (c, tries) {
-          var url = M.api + 'upload?' + ['a=' + A.id, 'k=' + k, 'c=' + c, 'n=' + n, 'name=' + encodeURIComponent(name)].join('&');
+          var url = M.api + 'upload?' + ['a=' + A.id, 'k=' + k, 'c=' + c, 'n=' + n, 'name=' + encodeURIComponent(name), 'sec=' + encodeURIComponent(q.sec || '')].join('&');
           return fetch(url, { method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream', 'X-WP-Nonce': M.nonce }, body: blob.slice(c * CH, Math.min(blob.size, (c + 1) * CH)) })
             .then(function (r) { return parse('upload', r).then(function (j) { if (j.bad) { j.retry = true; j.msg = 'सर्वर से जवाब नहीं आया (कोड ' + j.code + ')।'; } return j; }); }, function () { return { ok: false, msg: 'इंटरनेट कनेक्शन टूट गया।', retry: true }; })
             .then(function (j) {
@@ -169,7 +195,7 @@
       err('');
       Array.prototype.slice.call(fl || []).forEach(function (f) {
         var pdf = f.type === 'application/pdf' || /\.pdf$/i.test(f.name), img = /^image\//.test(f.type);
-        var q = { file: f, name: f.name || 'page.jpg', kind: pdf ? 'pdf' : 'img', pct: 0, state: 'कतार में' };
+        var q = { file: f, name: f.name || 'page.jpg', kind: pdf ? 'pdf' : 'img', pct: 0, state: 'कतार में', sec: curSec };
         if (!pdf && !img) q.bad = 'सिर्फ़ PDF या फ़ोटो चलेंगी।';
         else if (pdf && f.size > (M.fileMax || 26214400)) q.bad = 'PDF 25 MB से बड़ी है।';
         else if (/hei[cf]$/i.test(f.type + f.name)) q.state = 'फ़ोटो तैयार हो रही है…';
@@ -182,7 +208,8 @@
 
     sub.addEventListener('click', function () {
       if (!files.length) return;
-      if (!confirm('कुल ' + files.length + ' फ़ाइल जमा होंगी। जमा के बाद कॉपी नहीं बदलेगी। जमा करें?')) return;
+      var empty = secs.filter(function (x) { return !files.some(function (f) { return f.sec === x.k; }); }).map(function (x) { return x.l; });
+      if (!confirm('कुल ' + files.length + ' फ़ाइल जमा होंगी।' + (empty.length ? '\nइन खण्डों के पन्ने नहीं हैं: ' + empty.join(', ') + '।' : '') + '\nजमा के बाद कॉपी नहीं बदलेगी। जमा करें?')) return;
       sub.disabled = true; sub.firstChild.nodeValue = 'जमा हो रही है…';
       post('submit', { a: A.id }).then(function (j) { if (j.ok) location.href = j.url; else { err(j.msg); render(); } });
     });

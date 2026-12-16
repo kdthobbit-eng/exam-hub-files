@@ -248,12 +248,13 @@ function eh_mns_upload(WP_REST_Request $q) {
     if ($size > EH_MNS_FILE_MAX || $used + $size > EH_MNS_TOTAL_MAX) { @unlink($tmp); return eh_mns_err('फ़ाइल बहुत बड़ी है।'); }
     $name = 'a' . (int) $r['id'] . '-' . strtolower(wp_generate_password(32, false, false)) . '.' . $kind[0];
     if (!@rename($tmp, $dir . '/' . $name)) { @unlink($tmp); return eh_mns_err('सर्वर पर फ़ाइल नहीं रख पाए।', 500); }
-    $files[] = ['n' => mb_substr(sanitize_file_name((string) $q['name']), 0, 80), 'f' => $name, 's' => $size, 't' => $kind[1], 'at' => time()];
+    $sec = strtoupper(preg_replace('/[^A-Za-z0-9]/', '', (string) $q['sec'])); if (!in_array($sec, eh_mns_sec_keys($r), true)) $sec = '';
+    $files[] = ['n' => mb_substr(sanitize_file_name((string) $q['name']), 0, 80), 'f' => $name, 's' => $size, 't' => $kind[1], 'at' => time(), 'sec' => $sec];
     global $wpdb; $wpdb->update(eh_mns_table(), ['files' => wp_json_encode($files)], ['id' => (int) $r['id']]);
     return ['ok' => true, 'done' => true, 'files' => eh_mns_files_public(array_merge($r, ['files' => wp_json_encode($files)]))];
 }
 function eh_mns_files_public($r) {
-    $o = []; foreach (eh_mns_files($r) as $i => $f) $o[] = ['i' => $i, 'name' => $f['n'] ?: ('page-' . ($i + 1)), 'size' => (int) $f['s'], 'img' => strpos($f['t'], 'image/') === 0, 'url' => eh_mns_file_url($r, $i)];
+    $o = []; foreach (eh_mns_files($r) as $i => $f) $o[] = ['i' => $i, 'name' => $f['n'] ?: ('page-' . ($i + 1)), 'size' => (int) $f['s'], 'img' => strpos($f['t'], 'image/') === 0, 'url' => eh_mns_file_url($r, $i), 'sec' => (string) ($f['sec'] ?? '')];
     return $o;
 }
 function eh_mns_remove(WP_REST_Request $q) {
@@ -268,7 +269,10 @@ function eh_mns_remove(WP_REST_Request $q) {
 function eh_mns_move(WP_REST_Request $q) {
     $r = eh_mns_own((int) $q['a']); if (!$r || $r['status'] !== 'writing') return eh_mns_err('अब बदलाव नहीं हो सकता।');
     $files = eh_mns_files($r); $i = (int) $q['i']; if ($i < 1 || !isset($files[$i])) return eh_mns_err('फ़ाइल नहीं मिली।');
-    [$files[$i - 1], $files[$i]] = [$files[$i], $files[$i - 1]];
+    /* section-wise copy: a page moves up within its own section */
+    $j = $i - 1; $sec = (string) ($files[$i]['sec'] ?? ''); while ($j >= 0 && (string) ($files[$j]['sec'] ?? '') !== $sec) $j--;
+    if ($j < 0) return eh_mns_err('यह इस खण्ड का पहला पन्ना है।');
+    [$files[$j], $files[$i]] = [$files[$i], $files[$j]];
     global $wpdb; $wpdb->update(eh_mns_table(), ['files' => wp_json_encode($files)], ['id' => (int) $r['id']]);
     $r['files'] = wp_json_encode($files);
     return ['ok' => true, 'files' => eh_mns_files_public($r)];
@@ -314,6 +318,18 @@ var b=document.createElement('div');b.className='eh-full-break';b.style.backgrou
 
 /* ---------- checking ---------- */
 function eh_mns_sections($r) { $t = eh_mns_test($r['test']); return $t['sections'] ?? []; }
+/* section-wise copy (16 Dec 2026): each uploaded page carries the section it answers (A, B, C1, C2, D); older pages have none */
+function eh_mns_sec_keys($r) { return array_map(function ($s) { return strtoupper($s['k']); }, eh_mns_sections($r)); }
+function eh_mns_sec_short($k) { return $k === 'C1' ? 'C(i)' : ($k === 'C2' ? 'C(ii)' : $k); }
+function eh_mns_files_by_sec($r) {
+    $g = ['' => []]; foreach (eh_mns_sec_keys($r) as $k) $g[$k] = [];
+    foreach (eh_mns_files($r) as $i => $f) { $k = (string) ($f['sec'] ?? ''); if (!isset($g[$k])) $k = ''; $g[$k][$i] = $f; }
+    return $g;
+}
+function eh_mns_sec_count_txt($r) {
+    $o = []; foreach (eh_mns_files_by_sec($r) as $k => $l) if ($l) $o[] = ($k === '' ? 'बिना खण्ड' : eh_mns_sec_short($k)) . ' ' . count($l);
+    return implode(' · ', $o);
+}
 /* marks array: [K => ['m' => float, 'c' => text], 'F' => overall text] */
 function eh_mns_clean_marks($r, $in) {
     $o = []; $sum = 0;
@@ -353,7 +369,7 @@ function eh_mns_owner_ids() {
 function eh_mns_notify($r) {
     if (!function_exists('eh_tgb_api')) return;
     $t = eh_mns_test($r['test']); $c = eh_mns_counts(); $u = get_userdata((int) $r['uid']);
-    $txt = '✍️ <b>नई AHC Mains कॉपी</b>' . "\n" . esc_html(($t['title'] ?? $r['test']) . ' · ' . (eh_mns_modes()[$r['mode']] ?? $r['mode'])) . ' · ' . count(eh_mns_files($r)) . " फ़ाइल\nछात्र: " . esc_html($u ? $u->display_name : '-') . ' · #' . (int) $r['id'] . "\n\nजाँच बाकी: <b>" . (int) ($c['pend'] ?? 0) . '</b>';
+    $txt = '✍️ <b>नई AHC Mains कॉपी</b>' . "\n" . esc_html(($t['title'] ?? $r['test']) . ' · ' . (eh_mns_modes()[$r['mode']] ?? $r['mode'])) . ' · ' . count(eh_mns_files($r)) . ' फ़ाइल' . (($sc = eh_mns_sec_count_txt($r)) ? ' (' . $sc . ')' : '') . "\nछात्र: " . esc_html($u ? $u->display_name : '-') . ' · #' . (int) $r['id'] . "\n\nजाँच बाकी: <b>" . (int) ($c['pend'] ?? 0) . '</b>';
     foreach (eh_mns_owner_ids() as $oid) eh_tgb_api('sendMessage', ['chat_id' => $oid, 'text' => $txt, 'parse_mode' => 'HTML', 'reply_markup' => ['inline_keyboard' => [[['text' => '✍️ Mains कॉपियाँ', 'callback_data' => 'mns']]]]]);
 }
 function eh_mns_bot_view() {
@@ -496,7 +512,7 @@ function eh_mns_admin_review($id) {
 <p>मोड: <?php echo esc_html(eh_mns_modes()[$r['mode']] ?? ''); ?> · स्थिति: <b><?php echo esc_html(eh_mns_status_label($r)); ?></b> · जमा: <?php echo $r['submitted'] ? esc_html(wp_date('d M Y, h:i A', (int) $r['submitted'])) : '-'; ?>
 <?php if ((int) $r['typing_rid']) echo ' · टाइपिंग: <b>' . (int) $r['typing_net'] . ' WPM</b>, ' . esc_html((float) $r['typing_acc']) . '% सटीक'; ?></p>
 <h2>कॉपी (<?php echo count(eh_mns_files($r)); ?> फ़ाइल)</h2>
-<p><?php foreach (eh_mns_files($r) as $i => $f) echo '<a class="button" target="_blank" href="' . esc_url(eh_mns_file_url($r, $i)) . '">' . ($i + 1) . '. ' . esc_html(strpos($f['t'], 'pdf') ? 'PDF' : 'फ़ोटो') . ' · ' . esc_html(size_format($f['s'])) . '</a> '; ?></p>
+<p><?php foreach (eh_mns_files($r) as $i => $f) echo '<a class="button" target="_blank" href="' . esc_url(eh_mns_file_url($r, $i)) . '">' . ($i + 1) . '. ' . (!empty($f['sec']) ? esc_html('खण्ड ' . eh_mns_sec_short($f['sec'])) . ' · ' : '') . esc_html(strpos($f['t'], 'pdf') ? 'PDF' : 'फ़ोटो') . ' · ' . esc_html(size_format($f['s'])) . '</a> '; ?></p>
 <div style="display:flex;flex-wrap:wrap;gap:8px"><?php foreach (eh_mns_files($r) as $i => $f) if (strpos($f['t'], 'image/') === 0) echo '<a target="_blank" href="' . esc_url(eh_mns_file_url($r, $i)) . '"><img src="' . esc_url(eh_mns_file_url($r, $i)) . '" style="height:180px;border:1px solid #ccc"></a>'; ?></div>
 <h2>अंक और टिप्पणी <?php if ($fromDraft) echo '<span style="background:#fff3cd;padding:2px 8px;border-radius:4px;font-size:13px">ड्राफ़्ट से भरा है, जाँचकर जारी करें</span>'; ?></h2>
 <form method="post" action="<?php echo esc_url(admin_url('admin-post.php')); ?>"><?php wp_nonce_field('eh_mns_save_' . (int) $r['id']); ?><input type="hidden" name="action" value="eh_mns_save"><input type="hidden" name="a" value="<?php echo (int) $r['id']; ?>">

@@ -16,7 +16,8 @@ $cfg = ['api' => esc_url_raw(rest_url('eh/v1/mns/')), 'nonce' => wp_create_nonce
 if ($R && $T) {
     $tm = eh_mns_times($R);
     $cfg['a'] = ['id' => (int) $R['id'], 'status' => $R['status'], 'mode' => $R['mode'], 'started' => (int) $R['started'], 'writeEnd' => $tm['write_end'], 'uploadEnd' => $tm['upload_end'],
-        'gap' => $tm['gap'], 'submitted' => (int) $R['submitted'], 'typed' => (int) $R['typing_rid'] > 0, 'typingUrl' => eh_mns_typing_url($R), 'files' => eh_mns_files_public($R)];
+        'gap' => $tm['gap'], 'submitted' => (int) $R['submitted'], 'typed' => (int) $R['typing_rid'] > 0, 'typingUrl' => eh_mns_typing_url($R), 'files' => eh_mns_files_public($R),
+        'secs' => array_map(function ($s) { return ['k' => strtoupper($s['k']), 'l' => eh_mns_sec_short(strtoupper($s['k'])), 'n' => $s['hi'] ?? $s['name']]; }, $T['sections'] ?? [])];
 }
 wp_add_inline_script('eh-mns', 'window.EHM=' . wp_json_encode($cfg, JSON_UNESCAPED_UNICODE) . ';', 'before');
 $modes = [
@@ -152,14 +153,17 @@ $sec_label = function ($k) { return $k === 'C1' ? 'C(i)' : ($k === 'C2' ? 'C(ii)
 <section class="mn-run"><div class="mn-w mn-run-in">
   <aside class="mn-side" id="mn-side">
     <div class="mn-timer"><small id="mn-ph">लिखने का समय बाकी</small><b id="mn-clock">--:--:--</b><span class="mn-tbar"><i id="mn-tfill"></i></span></div>
-    <p class="mn-hint" id="mn-hint">सादे कागज़ पर लिखिए। हर उत्तर से पहले खण्ड लिखें (A, B, C(i), C(ii), D)। पन्नों पर नंबर डालें।</p>
+    <p class="mn-hint" id="mn-hint">सादे कागज़ पर लिखिए। हर खण्ड (A, B, C(i), C(ii), D) नए पन्ने से शुरू करें और पन्नों पर नंबर डालें।</p>
     <div class="mn-up">
-      <p class="mn-up-h">कॉपी अपलोड करें</p>
+      <p class="mn-up-h">कॉपी अपलोड करें · खण्डवार</p>
+      <p class="mn-small mn-secq">पहले खण्ड चुनें, फिर उसी खण्ड के पन्ने चढ़ाएँ:</p>
+      <div class="mn-secpick" id="mn-secpick"><?php foreach ($T['sections'] as $i => $s): $k = strtoupper($s['k']); ?><button type="button" data-sec="<?php echo esc_attr($k); ?>" class="<?php echo $i ? '' : 'on'; ?>" title="<?php echo esc_attr($s['hi'] ?? $s['name']); ?>"><b><?php echo esc_html($sec_label($k)); ?></b><i data-cnt="<?php echo esc_attr($k); ?>">0</i></button><?php endforeach; ?></div>
+      <p class="mn-small mn-secnow" id="mn-secnow"></p>
       <div class="mn-pick">
         <label class="mn-pk"><input type="file" id="mn-cam" accept="image/*" capture="environment" multiple hidden><?php echo $mi('<path d="M3 8h3l2-3h8l2 3h3v12H3z"/><circle cx="12" cy="13.5" r="3.5"/>'); ?>फ़ोटो खींचें</label>
         <label class="mn-pk"><input type="file" id="mn-file" accept="application/pdf,image/jpeg,image/png,image/webp" multiple hidden><?php echo $mi('<path d="M12 15V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 15v5h16v-5"/>'); ?>PDF / गैलरी</label>
       </div>
-      <ul class="mn-uphelp"><li><b>फ़ोटो खींचें</b>: फ़ोन का कैमरा खुलेगा। हर पन्ने के लिए दोबारा दबाएँ।</li><li><b>PDF / गैलरी</b>: पहले से खींची फ़ोटो या स्कैन की हुई PDF, एक साथ कई चुन सकते हैं।</li><li>एक फ़ाइल <?php echo (int) (EH_MNS_FILE_MAX / 1048576); ?> MB तक, पूरी कॉपी <?php echo (int) (EH_MNS_TOTAL_MAX / 1048576); ?> MB और <?php echo (int) EH_MNS_FILES_MAX; ?> फ़ाइल तक। फ़ोटो अपने आप छोटी होकर जाती हैं।</li><li>पन्ने क्रम से लगाएँ, ↑ से ऊपर-नीचे कर सकते हैं।</li></ul>
+      <ul class="mn-uphelp"><li><b>फ़ोटो खींचें</b>: फ़ोन का कैमरा खुलेगा। हर पन्ने के लिए दोबारा दबाएँ।</li><li><b>PDF / गैलरी</b>: पहले से खींची फ़ोटो या स्कैन की हुई PDF, एक साथ कई चुन सकते हैं।</li><li>एक फ़ाइल <?php echo (int) (EH_MNS_FILE_MAX / 1048576); ?> MB तक, पूरी कॉपी <?php echo (int) (EH_MNS_TOTAL_MAX / 1048576); ?> MB और <?php echo (int) EH_MNS_FILES_MAX; ?> फ़ाइल तक। फ़ोटो अपने आप छोटी होकर जाती हैं।</li><li>हर खण्ड के पन्ने अलग दिखेंगे, ↑ से खण्ड के अंदर क्रम बदल सकते हैं।</li></ul>
       <p class="mn-small" id="mn-used" hidden></p>
       <ul class="mn-files" id="mn-files"></ul>
       <p class="mn-err" id="mn-uerr" hidden></p>
@@ -169,9 +173,10 @@ $sec_label = function ($k) { return $k === 'C1' ? 'C(i)' : ($k === 'C2' ? 'C(ii)
   </aside>
   <div class="mn-paper">
     <div class="mn-ptop"><div><b>HIGH COURT OF JUDICATURE AT ALLAHABAD</b><small>RO / ARO / CA Recruitment 2026 · Stage-II (Practice)</small></div><span>Time 2 Hours · Max. Marks <?php echo (float) $mx; ?></span></div>
-    <nav class="mn-jump"><?php foreach ($T['sections'] as $s) echo '<a href="#sec-' . esc_attr($s['k']) . '">' . esc_html($sec_label($s['k'])) . '<i>' . (float) $s['marks'] . '</i></a>'; ?></nav>
-    <?php foreach ($T['sections'] as $s): ?>
-    <section class="mn-q" id="sec-<?php echo esc_attr($s['k']); ?>"><h2><?php echo esc_html($s['name']); ?><span><?php echo (float) $s['marks']; ?></span></h2><p class="mn-qhi"><?php echo esc_html($s['hi']); ?></p><div class="mn-qb"><?php echo wp_kses_post($s['q']); ?></div></section>
+    <nav class="mn-jump" id="mn-jump"><?php foreach ($T['sections'] as $s) echo '<a href="#sec-' . esc_attr($s['k']) . '" data-tab="' . esc_attr(strtoupper($s['k'])) . '">' . esc_html($sec_label($s['k'])) . '<i>' . (float) $s['marks'] . '</i></a>'; ?><a href="#mn-all" data-tab="all" class="all">पूरा पेपर</a></nav>
+    <?php $ns = count($T['sections']); foreach ($T['sections'] as $i => $s): $k = strtoupper($s['k']); ?>
+    <section class="mn-q" id="sec-<?php echo esc_attr($s['k']); ?>" data-sec="<?php echo esc_attr($k); ?>"><h2><?php echo esc_html($s['name']); ?><span><?php echo (float) $s['marks']; ?></span></h2><p class="mn-qhi"><?php echo esc_html($s['hi']); ?></p><div class="mn-qb"><?php echo wp_kses_post($s['q']); ?></div>
+      <div class="mn-qnav"><?php if ($i) echo '<button type="button" class="mn-btn mn-btn-o" data-go="' . esc_attr(strtoupper($T['sections'][$i - 1]['k'])) . '">← खण्ड ' . esc_html($sec_label(strtoupper($T['sections'][$i - 1]['k']))) . '</button>'; ?><span>खण्ड <?php echo $i + 1; ?> / <?php echo $ns; ?></span><?php if ($i < $ns - 1) echo '<button type="button" class="mn-btn" data-go="' . esc_attr(strtoupper($T['sections'][$i + 1]['k'])) . '">खण्ड ' . esc_html($sec_label(strtoupper($T['sections'][$i + 1]['k']))) . ' →</button>'; ?></div></section>
     <?php endforeach; ?>
     <p class="mn-endp">*** प्रश्न-पत्र समाप्त ***</p>
   </div>
@@ -232,7 +237,12 @@ $needTyping = in_array($mode, ['exam', 'typing'], true) && !(int) $R['typing_rid
 <?php endif; ?>
 
 <?php if ($files): ?>
-  <div class="mn-card"><h3 class="mn-ch">आपकी कॉपी</h3><div class="mn-thumbs"><?php foreach ($files as $f) echo '<a href="' . esc_url($f['url']) . '" target="_blank" rel="noopener">' . ($f['img'] ? '<img loading="lazy" src="' . esc_url($f['url']) . '" alt="">' : '<span class="pdf">PDF</span>') . '<small>' . esc_html($f['name']) . '</small></a>'; ?></div></div>
+  <div class="mn-card"><h3 class="mn-ch">आपकी कॉपी</h3><?php
+    $grp = []; foreach ($files as $f) $grp[$f['sec']][] = $f;
+    $order = array_merge(array_map(function ($s) { return strtoupper($s['k']); }, $T['sections']), ['']);
+    foreach ($order as $k) { if (empty($grp[$k])) continue;
+      if (count($grp) > 1 || $k !== '') echo '<p class="mn-tgh">' . esc_html($k === '' ? 'बिना खण्ड' : 'खण्ड ' . $sec_label($k)) . ' · ' . count($grp[$k]) . ' पन्ने</p>';
+      echo '<div class="mn-thumbs">'; foreach ($grp[$k] as $f) echo '<a href="' . esc_url($f['url']) . '" target="_blank" rel="noopener">' . ($f['img'] ? '<img loading="lazy" src="' . esc_url($f['url']) . '" alt="">' : '<span class="pdf">PDF</span>') . '<small>' . esc_html($f['name']) . '</small></a>'; echo '</div>'; } ?></div>
 <?php endif; ?>
 
 <?php if ($mode !== 'typing' && in_array($st, ['submitted', 'released'], true)): ?>

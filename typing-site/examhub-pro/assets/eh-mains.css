@@ -288,3 +288,27 @@
 .mn-files .rm.up{color:var(--saf);margin-right:-4px}
 .mn-uphelp{margin:10px 0 0;padding:0 0 0 18px;font-size:13px;line-height:1.6;color:var(--mute)}
 .mn-uphelp b{color:var(--ink,#2b2620);font-weight:700}
+/* section-wise paper and copy (16 Dec 2026) */
+.mn-paper.tabbed .mn-q{display:none}
+.mn-paper.tabbed .mn-q.on{display:block;border-bottom:0}
+.mn-paper.tabbed .mn-endp{display:none}
+.mn-jump{position:sticky;top:var(--mn-hh,0);z-index:3;background:#fff;padding:8px 0}
+.mn-jump a.on{background:var(--saf);border-color:var(--saf);color:#fff}
+.mn-jump a.on i{color:#fff;opacity:.85}
+.mn-jump a.all{margin-left:auto;font-weight:600;color:var(--mute)}
+.mn-qnav{display:none;align-items:center;justify-content:space-between;gap:10px;margin-top:22px;padding-top:14px;border-top:1px dashed var(--line)}
+.mn-paper.tabbed .mn-qnav{display:flex}
+.mn-qnav span{color:var(--mute);font-size:13.5px;font-weight:600;margin:0 auto}
+.mn-qnav .mn-btn{padding:9px 14px;font-size:14.5px}
+.mn-secq{margin:0 0 6px}
+.mn-secpick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.mn-secpick button{display:flex;flex-direction:column;align-items:center;gap:1px;border:1.5px solid var(--line);border-radius:10px;background:#fff;padding:6px 2px;cursor:pointer;color:var(--br);font:inherit}
+.mn-secpick button b{font-weight:800;font-size:14.5px}
+.mn-secpick button i{font-style:normal;font-size:11.5px;color:var(--mute)}
+.mn-secpick button.has i{color:var(--ok,#2b8a3e);font-weight:700}
+.mn-secpick button.on{border-color:var(--saf);background:var(--saf2);color:var(--saf)}
+.mn-secnow{margin:8px 0 10px}
+.mn-files li.gh{border:0;padding:8px 2px 0;justify-content:space-between;font-size:13.5px;color:var(--br)}
+.mn-files li.gh b{font-weight:800}
+.mn-files li.gh span{color:var(--mute);font-size:12.5px}
+.mn-tgh{margin:14px 0 6px;font-weight:800;font-size:14.5px;color:var(--br)}
