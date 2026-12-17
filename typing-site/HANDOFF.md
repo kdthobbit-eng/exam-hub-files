@@ -143,3 +143,6 @@ Last update: 14 Nov 2026.
 - footer.php: `footer.eh-footer.hf` → `.hf-panel` grid (brand+tagline+QR, Typing, Results & Help, Legal (.hf-legal), Social pills), `.hf-bar` copyright row. CSS block "Footer: column layout (Dec 17)" at end of style.css (overrides older .eh-footer rules).
 - Phone ≤640px: brand full width, Typing + Results side by side, Legal full width with 2-column list, Social pills full width. 641–980px: 3 cols. Desktop: 5 cols.
 - Commits cb94c57, 8f08611. Restore: branch backup/before-footer-2026-12-17 (35bc1b5).
+
+- **AHC Mains study PDFs** (17 Dec 2026): `inc/mains-study.php`. Repo public hai, isliye PDF theme me NAHI. Admin Panel `/xl-admin/?t=study` (Mains → स्टडी PDF) se 5 slot (00 Master Guide, 01 A, 02 B, 03 C, 04 D) upload; file private `eh_mns_dir()` me, option `eh_mns_study`. Padhna/download sirf `admin-post.php?action=eh_mns_study&p=NN` (login + `eh_mns_access`). Dikhti hain: Mains home `#notes`, `/ahc-mains/learn/` aur har guide ke side me "PDF notes".
+- **AHC Mains typing tests** (17 Dec): `data/ahc-mains-typing.json` ty01–ty50, kind `typ`, mode sirf typing, Typing tab (`?tab=typ`).

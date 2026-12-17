@@ -32,6 +32,9 @@ add_action('template_redirect', function () {
             update_option('eh_mns_gate', !empty($_POST['gate']) ? '1' : '0', false);
         } elseif ($k === 'fee') {
             $f = (int) ($_POST['fee'] ?? 0); if ($f >= 1 && $f <= 100000) update_option('eh_mns_fee', $f, false);
+        } elseif ($k === 'study' && function_exists('eh_mns_study_save')) {
+            $e = eh_mns_study_save();
+            wp_safe_redirect(add_query_arg($e === '' ? ['ok' => 1] : ['err' => rawurlencode($e)], eh_xla_url('study'))); exit;
         } elseif ($k === 'mark' && function_exists('eh_mns_release')) {
             /* checking a copy: save keeps marks hidden; release (the admin's own press, with a confirm) shows them to the student */
             $id = (int) ($_POST['a'] ?? 0); $go = sanitize_key($_POST['go'] ?? 'save'); if (!in_array($go, ['save', 'release', 'unrelease'], true)) $go = 'save';

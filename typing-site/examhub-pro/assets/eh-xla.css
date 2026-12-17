@@ -196,3 +196,9 @@ html.xla-busy::before{content:"";position:fixed;left:0;top:0;height:3px;width:10
 .xla-live h3{margin:0 0 8px;font-size:16px}
 .xla-live ol{margin:0 0 8px 18px;padding:0;line-height:1.6;font-size:14px}
 .xla-live .mn-btn{margin-top:6px}
+/* study PDFs upload (17 Dec) */
+.xla-ok.xla-bad{background:#fde6e2;color:#c2281d}
+.xla-study .xla-up{align-items:center;gap:12px}
+.xla-study .xla-up input[type=file]{max-width:100%;font-size:14px}
+.xla-study .mn-btn{margin-top:14px}
+@media (max-width:640px){.xla-study .xla-up{flex-direction:column;align-items:stretch}.xla-study .xla-r{text-align:left}}

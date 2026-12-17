@@ -1,9 +1,9 @@
 <?php
 /* Admin Panel (/xl-admin/). Logic: inc/xl-admin.php, look: assets/eh-mains.css + assets/eh-xla.css. Admin-only (checked before this file loads). */
 if (!defined('ABSPATH')) exit;
-$tab = sanitize_key($_GET['t'] ?? 'home'); if (!in_array($tab, ['home', 'typing', 'mocks', 'rank', 'ahc', 'pay', 'students', 'copies', 'check', 'admins'], true)) $tab = 'home';
+$tab = sanitize_key($_GET['t'] ?? 'home'); if (!in_array($tab, ['home', 'typing', 'mocks', 'rank', 'ahc', 'pay', 'students', 'copies', 'check', 'admins', 'study'], true)) $tab = 'home';
 $isChk = $tab === 'check' || ($tab === 'copies' && !empty($_GET['c']));
-$isMns = !$isChk && in_array($tab, ['ahc', 'pay', 'students', 'copies'], true);
+$isMns = !$isChk && in_array($tab, ['ahc', 'pay', 'students', 'copies', 'study'], true);
 $vis = function_exists('eh_xlv_visits') ? eh_xlv_visits() : ['today' => 0, 'week' => 0];
 $s = function_exists('eh_mns_pay_stats') ? eh_mns_pay_stats() : ['students' => 0, 'today' => 0, 'live_n' => 0, 'live_sum' => 0, 'test_n' => 0, 'open' => 0];
 $c = function_exists('eh_mns_counts') ? eh_mns_counts() : [];
@@ -16,7 +16,7 @@ get_header(); ?>
   <p class="mn-kick"><i></i> सिर्फ़ एडमिन को दिखता है</p>
   <h1><?php echo $isChk ? 'कॉपी <em>जाँच</em>' : 'Admin <em>Panel</em>'; ?></h1>
   <p class="xla-sub">पूरी वेबसाइट का हाल: टाइपिंग, मॉक टेस्ट, रैंक चेकर और AHC Mains। <?php echo esc_html(wp_date('d M, h:i A')); ?> तक।</p>
-  <?php if (!empty($_GET['ok'])) echo '<p class="xla-ok">सेव हो गया।</p>'; ?>
+  <?php if (!empty($_GET['ok'])) echo '<p class="xla-ok">सेव हो गया।</p>'; if (!empty($_GET['err'])) echo '<p class="xla-ok xla-bad">' . esc_html(sanitize_text_field(rawurldecode(wp_unslash($_GET['err'])))) . '</p>'; ?>
   <?php if ($isChk): ?>
   <div class="xla-kpis">
     <div><b><?php echo (int) ($c['pend'] ?? 0); ?></b><span>कॉपियाँ जाँच बाकी</span></div>
@@ -90,7 +90,7 @@ get_header(); ?>
   </div>
   <?php endif; ?>
 
-  <nav class="xla-sub2"><?php foreach (['ahc' => 'स्टूडेंट-वाइज़ कॉपियाँ', 'copies' => 'सभी कॉपियाँ', 'pay' => 'पेमेंट', 'students' => 'बैच के विद्यार्थी'] as $k => $l) echo '<a class="' . ($k === $tab ? 'on' : '') . '" href="' . esc_url(eh_xla_url($k)) . '">' . esc_html($l) . '</a>'; ?></nav>
+  <nav class="xla-sub2"><?php foreach (['ahc' => 'स्टूडेंट-वाइज़ कॉपियाँ', 'copies' => 'सभी कॉपियाँ', 'pay' => 'पेमेंट', 'students' => 'बैच के विद्यार्थी', 'study' => 'स्टडी PDF'] as $k => $l) echo '<a class="' . ($k === $tab ? 'on' : '') . '" href="' . esc_url(eh_xla_url($k)) . '">' . esc_html($l) . '</a>'; ?></nav>
   <?php endif; ?>
 
   <div class="xla-list">
@@ -107,7 +107,18 @@ get_header(); ?>
     <div class="xla-row"><div><b><?php echo esc_html($r['name']); ?></b><small><?php echo esc_html($r['email']); ?></small></div>
       <div class="xla-r"><b><?php echo esc_html($rs($r['amount'])); ?></b><small><?php if (eh_mns_pay_kind_label($r)) echo '<span class="xla-tag">' . esc_html(eh_mns_pay_kind_label($r)) . '</span> '; ?><span class="xla-tag <?php echo $r['status'] === 'paid' ? 'ok' : ''; ?>"><?php echo esc_html(eh_mns_pay_status_label($r['status'])); ?></span> <?php echo $r['mode'] === 'live' ? 'Live' : 'Test'; ?> · <?php echo esc_html($dt($r['paid'] ?: $r['created'])); ?></small></div></div>
   <?php endforeach;
-  elseif ($tab === 'students'):
+  elseif ($tab === 'study'):
+    $have = eh_mns_study(); ?>
+    <form method="post" enctype="multipart/form-data" class="xla-card xla-study"><?php wp_nonce_field('eh_xla_set'); ?><input type="hidden" name="xla" value="study"><input type="hidden" name="t" value="study">
+      <h3>Mains स्टडी PDF</h3>
+      <p class="xla-muted">हर खाने में उसकी PDF चुनें और <b>अपलोड करें</b> दबाएँ। फ़ाइलें private फ़ोल्डर में रहती हैं: सिर्फ़ लॉगिन किए Mains विद्यार्थी (बैच वाला नियम चालू हो तो सिर्फ़ paid) ही पढ़/डाउनलोड कर पाएँगे। Mains पेज और हर सेक्शन की गाइड पर दिखेंगी। नई PDF चुनने पर पुरानी बदल जाती है। अधिकतम 40 MB।</p>
+      <?php foreach (eh_mns_study_slots() as $k => $m): $x = $have[$k] ?? null; ?>
+      <div class="xla-row xla-up"><div><b><?php echo esc_html($k . ' · ' . $m['t']); ?></b><small><?php echo $x ? 'अपलोड है · ' . esc_html(($x['p'] ? $x['p'] . ' पेज · ' : '') . size_format((int) $x['s'], 0) . ' · ' . $dt($x['at'])) . ' · <a href="' . esc_url(eh_mns_study_url($k)) . '" target="_blank" rel="noopener">खोलें</a>' : 'अभी कोई फ़ाइल नहीं'; ?></small></div>
+        <div class="xla-r"><input type="file" name="pdf[<?php echo esc_attr($k); ?>]" accept="application/pdf,.pdf"></div></div>
+      <?php endforeach; ?>
+      <button class="mn-btn">अपलोड करें</button>
+    </form>
+  <?php elseif ($tab === 'students'):
     $st = eh_mns_batch_students(300);
     if (!$st) echo '<p class="xla-empty">बैच में अभी कोई विद्यार्थी नहीं।</p>';
     foreach ($st as $x): ?>

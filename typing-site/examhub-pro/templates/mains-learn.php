@@ -18,7 +18,9 @@ get_header(); ?>
   <?php $n = 0; foreach ($pages as $k => $p): $n++; ?>
   <a class="mn-lc<?php echo $k === 'pattern' ? ' is-first' : ''; ?>" href="<?php echo esc_url(eh_mns_learn_url($k)); ?>"><span class="mn-mi"><?php echo $mi($p['ic']); ?></span><small><?php echo esc_html(sprintf('%02d · %s', $n, $p['k'])); ?></small><h3><?php echo esc_html($p['t']); ?></h3><p><?php echo esc_html($p['s']); ?></p><b>Read guide<?php echo $ar; ?></b></a>
   <?php endforeach; ?>
-</div></div></section>
+</div>
+<?php $pdfs = function_exists('eh_mns_study_cards') ? eh_mns_study_cards() : ''; if ($pdfs): ?><h2 class="mn-pdfh2">Study material · PDF notes</h2><?php echo $pdfs; endif; ?>
+</div></section>
 <?php else: $html = eh_mns_learn_html($slug); $toc = eh_mns_learn_toc($html); $sec = $g['sec'] ?? ''; $sm = $sec ? eh_mns_secmeta()[$sec] : null;
 $tests = $sec ? eh_mns_tests_kind('sec', $sec) : []; ?>
 <section class="mn-hero mn-hero-s"><div class="mn-w">
@@ -30,6 +32,7 @@ $tests = $sec ? eh_mns_tests_kind('sec', $sec) : []; ?>
 <section class="mn-sec"><div class="mn-w mn-lnw">
   <aside class="mn-toc"><p class="mn-tl-h">On this page</p><ol><?php foreach ($toc as $t) echo '<li><a href="#' . esc_attr($t[0]) . '">' . esc_html($t[1]) . '</a></li>'; ?></ol>
     <?php if ($sm): ?><a class="mn-btn mn-tocgo" href="<?php echo esc_url(eh_mns_url() . '?tab=' . $sec . '#tests'); ?>">Practise <?php echo esc_html($sm['label']); ?><?php echo $ar; ?></a><?php else: ?><a class="mn-btn mn-tocgo" href="<?php echo esc_url(eh_mns_url() . '#tests'); ?>">Go to tests<?php echo $ar; ?></a><?php endif; ?>
+    <?php $sp = function_exists('eh_mns_study_for_learn') ? eh_mns_study_for_learn($slug) : null; if ($sp && is_user_logged_in() && eh_mns_access()): ?><a class="mn-btn mn-btn-o mn-tocgo mn-tocpdf" href="<?php echo esc_url(eh_mns_study_url($sp[0])); ?>" target="_blank" rel="noopener">PDF notes · <?php echo $sp[1]['p'] ? (int) $sp[1]['p'] . ' pages' : 'Read'; ?></a><?php endif; ?>
   </aside>
   <div class="mn-rdw">
   <div class="mn-rdp" id="mn-rdp"></div>

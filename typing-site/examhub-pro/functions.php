@@ -31,6 +31,7 @@ require EH_DIR . '/inc/survey.php';
 require EH_DIR . '/inc/hc-rank.php';
 require EH_DIR . '/inc/mains.php';
 require EH_DIR . '/inc/mains-learn.php';
+require EH_DIR . '/inc/mains-study.php';
 require EH_DIR . '/inc/dash-start.php';
 require EH_DIR . '/inc/dash-home.php';
 require EH_DIR . '/inc/mains-pay.php';
