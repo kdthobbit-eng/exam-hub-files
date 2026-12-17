@@ -585,8 +585,11 @@ function eh_mns_bot_view() {
         . (function_exists('eh_xla_admins') ? "\n\n🔐 वेबसाइट एडमिन (WordPress): " . esc_html(implode(', ', array_column(eh_xla_admins(), 'email'))) . "\n🛠 Admin Panel: " . esc_html(eh_xla_url()) : '')
         . "\n\nड्राफ़्ट अंक भेजने का तरीका:\n<code>#mains 12\nA 24 | टिप्पणी\nB 22 | …\nC1 20 | …\nC2 19 | …\nD 31 | …\nF | पूरी कॉपी पर राय</code>\nजाँचना और जारी करना: Admin Panel (xlstudy.in/xl-admin) → कॉपियाँ → जाँचें, या ड्राफ़्ट के नीचे ✅ बटन।"
         . (function_exists('eh_mns_diag_txt') ? eh_mns_diag_txt() : '');
+    $txt .= "\n\n🔒 सिर्फ़ बैच वाले (paid) टेस्ट दें: <b>" . (eh_mns_gate() ? 'चालू' : 'बंद') . '</b> · सेक्शन: <b>' . (eh_mns_public() ? 'सबको दिखता है' : 'सिर्फ़ एडमिन को') . '</b>';
     $kb = [];
     if ($n('unsent')) $kb[] = [['text' => '📥 नई कॉपियाँ यहाँ भेजो (' . $n('unsent') . ')', 'callback_data' => 'mns:send']];
+    $kb[] = [['text' => eh_mns_gate() ? '🔓 ₹' . eh_mns_fee() . ' बैच gate बंद करो' : '💰 ₹' . eh_mns_fee() . ' बैच (paid) चालू करो', 'callback_data' => 'mns:gate:' . (eh_mns_gate() ? '0' : '1')]];
+    $kb[] = [['text' => eh_mns_public() ? '🙈 सेक्शन सिर्फ़ एडमिन को' : '👁 सेक्शन सबको दिखाओ', 'callback_data' => 'mns:pub:' . (eh_mns_public() ? '0' : '1')]];
     $kb[] = [['text' => '🔄 Refresh', 'callback_data' => 'mns'], ['text' => '☰ Menu', 'callback_data' => 'menu']];
     return [$txt, ['inline_keyboard' => $kb]];
 }
@@ -640,6 +643,12 @@ function eh_mns_bot_cb($data, $chat, $uid) {
     if ($data === 'mns:send') {
         $n = eh_mns_bot_send($chat); [$t, $k] = eh_mns_bot_view();
         return [$t . "\n\n" . ($n ? '📨 ' . $n . ' कॉपी ऊपर भेजी।' : '⚠️ कोई कॉपी नहीं भेज पाए।'), $k, ''];
+    }
+    /* owner switches, same options as Admin Panel / WP admin */
+    if (preg_match('/^mns:(gate|pub):([01])$/', $data, $m)) {
+        update_option($m[1] === 'gate' ? 'eh_mns_gate' : 'eh_mns_public', $m[2], false);
+        [$t, $k] = eh_mns_bot_view();
+        return [$t . "\n\n✅ " . ($m[1] === 'gate' ? 'बैच gate ' : 'सेक्शन ') . ($m[2] === '1' ? 'चालू' : 'बंद') . ' कर दिया।', $k, 'सेव हो गया'];
     }
     if (preg_match('/^mns:rel:(\d+)$/', $data, $m)) {
         $r = eh_mns_row((int) $m[1]); $d = $r ? eh_mns_json($r['draft']) : [];
