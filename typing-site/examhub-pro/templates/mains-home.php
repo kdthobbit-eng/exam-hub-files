@@ -94,6 +94,10 @@ $feat = [
   <div class="mn-pay mx-pay"><div class="mn-pay-txt"><p class="mx-eye">AHC Mains Batch · Full Access</p><h3>All tests, with copy evaluation</h3>
     <ul class="mx-ticks"><li><?php echo $ck; ?>Section-wise marks &amp; remarks</li><li><?php echo $ck; ?>Batch rank on every test</li><li><?php echo $ck; ?>Model answers + Stage-III typing</li></ul></div>
     <div class="mn-pay-go"><p class="mn-fee"><b>₹<?php echo esc_html(number_format_i18n($fee)); ?></b><span>one-time</span></p><button type="button" class="mn-btn" data-pay>Join Batch<?php echo $ar; ?></button><p class="mn-pay-msg" id="mn-paymsg" hidden></p><small>UPI · Card · Net Banking · Secured by Razorpay</small></div></div>
+  <?php elseif (!$uid && $pay && eh_mns_gate()): ?>
+  <div class="mn-pay mx-pay"><div class="mn-pay-txt"><p class="mx-eye">AHC Mains Batch · Full Access</p><h3>All tests, with copy evaluation</h3>
+    <ul class="mx-ticks"><li><?php echo $ck; ?>Section-wise marks &amp; remarks</li><li><?php echo $ck; ?>Batch rank on every test</li><li><?php echo $ck; ?>Model answers + Stage-III typing</li></ul></div>
+    <div class="mn-pay-go"><p class="mn-fee"><b>₹<?php echo esc_html(number_format_i18n($fee)); ?></b><span>one-time</span></p><a class="mn-btn" href="<?php echo esc_url($login); ?>">Login &amp; Join<?php echo $ar; ?></a><small>पहले लॉगिन करें, फिर UPI · Card · Net Banking से जुड़ें</small></div></div>
   <?php elseif ($uid && !$access): ?><div class="mn-note">This series is for batch students. To join, <a href="<?php echo esc_url(eh_wa_url('Hello, I want to join the AHC Mains batch.')); ?>" target="_blank" rel="noopener">message us on WhatsApp</a>.</div>
   <?php elseif ($uid && $pay && !$paid && current_user_can('manage_options')): ?><div class="mn-note">एडमिन के लिए: पेमेंट आज़माने के लिए <button type="button" class="mn-lnk" data-pay>Join Batch ₹<?php echo esc_html(number_format_i18n($fee)); ?></button> (<?php echo eh_rzp_mode() === 'live' ? 'Live keys, असली पैसा कटेगा' : 'Test keys, असली पैसा नहीं कटेगा'; ?>)। यह पट्टी विद्यार्थियों को नहीं दिखती। <span class="mn-pay-msg" id="mn-paymsg" hidden></span></div>
   <?php endif; ?>
