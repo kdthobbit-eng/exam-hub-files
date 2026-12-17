@@ -87,6 +87,13 @@ $feat = [
   </div>
 </div></section>
 
+<?php $pdfs = function_exists('eh_mns_study_cards') ? eh_mns_study_cards() : ''; if ($pdfs): ?>
+<section class="mn-sec mn-notes" id="notes"><div class="mn-w">
+  <div class="mx-h mx-hr"><div><p class="mx-eye">Premium notes · PDF</p><h2>Study <em>Material</em></h2></div><span class="mn-small">Master Guide + Section A to D · पढ़ें या डाउनलोड करें</span></div>
+  <?php echo $pdfs; ?>
+</div></section>
+<?php endif; ?>
+
 <section class="mn-sec mn-alt" id="tests"><div class="mn-w">
   <div class="mx-h mx-hr"><div><p class="mx-eye">Test Library</p><h2>Choose your <em>test</em></h2></div><span class="mn-small">Every test comes with model answers · हर टेस्ट के साथ मॉडल उत्तर</span></div>
   <?php if ($uid && $access && $paid && isset($_GET['joined'])): ?><div class="mn-note mn-ok">Payment received. Welcome to the AHC Mains batch! अब कोई भी टेस्ट शुरू करें।</div>
@@ -209,9 +216,6 @@ $feat = [
     </div>
   <?php endforeach; ?>
   </div>
-  <?php $pdfs = function_exists('eh_mns_study_cards') ? eh_mns_study_cards() : ''; if ($pdfs): ?>
-  <div class="mx-h mx-hr mn-pdfh" id="notes"><div><p class="mx-eye">Premium notes · PDF</p><h3>Study <em>Material</em></h3></div><span class="mn-small">Master Guide + Section A to D · पढ़ें या डाउनलोड करें</span></div>
-  <?php echo $pdfs; endif; ?>
 </div></section>
 
 <section class="mn-sec<?php echo $mine ? '' : ' mn-alt'; ?>"><div class="mn-w"><?php echo $pic($PH['keys'], 'Stage-II writing + Stage-III typing', 'लिखित + टाइपिंग, एक ही दिन'); ?></div><div class="mn-w mn-2">
