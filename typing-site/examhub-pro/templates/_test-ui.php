@@ -54,6 +54,10 @@ wp_add_inline_script('eh-hindi', 'window.EH_TEST=' . wp_json_encode($cfg, JSON_U
           <span>🖥 Window: <b><?php echo esc_html(strtoupper($eh_win['family'])); ?></b></span>
         </p></div>
       </div>
+      <?php if (!empty($cfg['mains']) && function_exists('eh_mns_typing_rules')): /* AHC Mains typing: the passage rules in easy words (team, 17 Dec) */ ?>
+      <div class="eh-mnrules" style="background:#fff8f1;border:1px solid #f3d3b8;border-radius:14px;padding:14px 16px;margin:0 0 14px"><b style="display:block;color:#8a431f;margin-bottom:6px">Passage टाइप करने के नियम · AHC Mains Stage-III</b>
+        <ol style="margin:0;padding-left:20px;line-height:1.75"><?php foreach (eh_mns_typing_rules() as $x) echo '<li>' . wp_kses($x, ['b' => []]) . '</li>'; ?></ol></div>
+      <?php endif; ?>
       <ol class="eh-ins">
         <li>The test is <b><?php echo (int) $eh_exam['minutes']; ?> minutes</b> long. The timer starts as soon as the typing screen opens; time left is shown at the top right.</li>
         <li><?php echo $eh_win['layout'] === 'nopass' ? 'In this exam the passage is not shown on screen; you type from a printed copy. For practice the passage is shown on screen; press the "Passage" button at the top to hide or show it.' : 'The passage is shown in the top box. Type it in the box below.'; ?></li>

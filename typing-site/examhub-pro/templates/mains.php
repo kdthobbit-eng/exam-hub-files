@@ -29,9 +29,10 @@ $modes = [
 ];
 /* start-dialog instructions: short, English with a light Hindi touch, bold where it matters (owner: "jo bhi instructions ho bold me dikhe"; 16 Dec: fewer words) */
 $cfg['rules'] = [
-    'copy' => ['The <b>2-hour timer starts only on Begin test</b>, in full screen.', 'Write on <b>plain paper</b>, <b>each section on a new page</b>. हर खण्ड नए पन्ने से।', 'Then <b>15 minutes only for upload</b>.', 'Upload in <b>each section\'s own box</b>, then press <b>Submit Copy</b>.', 'Left the page? The <b>timer pauses</b> and runs again only when you press <b>Resume Test</b>.'],
-    'typing' => ['<b>20 minutes</b>, a long English passage.', 'Speed counts <b>correct words only</b>.', 'Practice pass mark: <b>25 WPM net</b>.'],
-    'exam' => ['<b>Exactly like the exam</b>: written first, then typing.', 'Written: <b>2 hours</b> from Begin test, then upload and submit.', 'Then a <b>20-minute break</b> and <b>20 minutes of typing</b>.', 'Left the page? The written <b>timer pauses</b> until you press <b>Resume Test</b>.'],
+    /* team 17 Dec: full rules in easy words inside the test (inc/mains.php eh_mns_write_rules / eh_mns_typing_rules) */
+    'copy' => array_merge(['<b>2 घंटे</b> लिखने के, फिर <b>15 मिनट</b> सिर्फ़ upload के।'], eh_mns_write_rules()),
+    'typing' => eh_mns_typing_rules(),
+    'exam' => ['<b>Exactly like the exam</b>: written first, then typing.', 'Written: <b>2 hours</b> from Begin test, then upload and submit.', 'Then a <b>20-minute break</b> and <b>20 minutes of typing</b>.', 'Left the page? The written <b>timer pauses</b> until you press <b>Resume Test</b>.', 'Typing और copy के पूरे नियम Test Library के नीचे <b>"नियम"</b> में हैं।'],
     'sec' => ['<b>One section</b>, <b>{min}-minute timer</b>, starts on Begin test.', 'Write on <b>plain paper</b>, question number at the top.', 'Then <b>{grace} minutes only for upload</b>.', 'Upload photos or a PDF, then press <b>Submit Copy</b>.'],
 ];
 $cfg['kick'] = ['copy' => 'Copy Mode · Stage-II', 'typing' => 'Typing · Stage-III', 'exam' => 'Exam Mode · Stage-II + III', 'sec' => 'Sectional Test · Copy Mode'];

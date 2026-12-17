@@ -211,6 +211,64 @@ function eh_mns_track_html($r) {
     $t = eh_mns_track($r); if (!$t) return '<span class="mn-trk"></span>';
     $h = '<span class="mn-trk" data-trk>'; foreach ($t as $x) $h .= '<i class="' . esc_attr($x['s']) . '">' . esc_html($x['l']) . '</i>'; return $h . '</span>';
 }
+/* the test card's own status box (team, 17 Dec 2026): Start/Resume inside the test, "Test Submitted" + evaluation progress, then "View Results" once the admin releases it.
+ * Same HTML is sent by /mns/mine so the box updates by itself. */
+function eh_mns_state_html($r) {
+    $ar = '<svg class="mn-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+    $st = $r['status']; $u = esc_url(eh_mns_next_url($r)); $det = esc_url(eh_mns_url($r['id']));
+    $md = esc_html(ucfirst(eh_mns_mode_en($r['mode'])));
+    $box = function ($cls, $kick, $body) { return '<div class="mx-st ' . $cls . '">' . '<p class="mx-stk">' . $kick . '</p>' . $body . '</div>'; };
+    if ($st === 'writing' && !(int) $r['started'])
+        return $box('is-new', '<i></i>' . $md . ' · शुरू नहीं हुआ', '<a class="mn-btn mx-stb" href="' . $u . '">Start Test' . $ar . '</a><small>Timer <b>Begin test</b> दबाने पर ही चलेगा।</small>');
+    if ($st === 'writing') {
+        $tm = eh_mns_times($r); $l = max(0, $tm['write_end'] - time()) ?: max(0, $tm['upload_end'] - time());
+        $left = sprintf('%d:%02d:%02d', intdiv($l, 3600), intdiv($l % 3600, 60), $l % 60);
+        return $box('is-run', '<i></i>' . $md . ' · ' . ($tm['paused'] ? 'Paused' : 'In progress') . ' · <b>' . esc_html($left) . '</b> left', '<a class="mn-btn mx-stb" href="' . $u . '">Resume Test' . $ar . '</a><small>Timer रुका है, <b>Resume Test</b> दबाने पर ही चलेगा।</small>');
+    }
+    if ($st === 'typing')
+        return $box('is-run', '<i></i>' . $md . ' · Typing pending', '<a class="mn-btn mx-stb" href="' . $u . '">Resume Test' . $ar . '</a><small>20 मिनट का timer typing page पर <b>Start</b> दबाने पर ही चलेगा।</small>');
+    if ($st === 'submitted') {
+        $chk = eh_mns_checking($r); $p = $chk ? 75 : 50;
+        $at = (int) $r['submitted'] ? ' · ' . esc_html(wp_date('d M, h:i A', (int) $r['submitted'])) : '';
+        $ty = $r['mode'] === 'exam' && !(int) $r['typing_rid'] ? '<a class="mn-lnk" href="' . $det . '">Stage-III typing बाकी है' . $ar . '</a>' : '';
+        return $box('is-sub', '<i></i>Test Submitted ✓' . $at,
+            '<div class="mx-ev"><span>Evaluation progress · जाँच</span><b>' . ($chk ? 'Being checked' : 'In queue') . '</b></div>'
+            . '<span class="mx-evbar"><i style="width:' . $p . '%"></i></span>' . eh_mns_track_html($r)
+            . '<small>Result आते ही यहीं <b>View Results</b> दिखेगा।</small>' . $ty);
+    }
+    if ($st === 'released') {
+        $t = eh_mns_test($r['test']); $mx = $t ? eh_mns_total_marks($t) : 150;
+        $ty = (int) $r['typing_rid'] ? ' · Typing <b>' . (int) $r['typing_net'] . '</b> WPM' : '';
+        return $box('is-res', '<i></i>Result Out · रिज़ल्ट आ गया', '<p class="mx-sc2">Score <b>' . esc_html((float) $r['total']) . '</b> / ' . (float) $mx . $ty . '</p><a class="mn-btn mx-stb" href="' . $det . '">View Results' . $ar . '</a>');
+    }
+    if ($st === 'done')
+        return $box('is-res', '<i></i>Typing complete ✓', '<p class="mx-sc2">Net speed <b>' . (int) $r['typing_net'] . '</b> WPM' . ((int) $r['typing_pass'] ? ' · Qualified' : '') . '</p><a class="mn-btn mx-stb" href="' . $det . '">View Results' . $ar . '</a>');
+    return '';
+}
+/* easy rules shown in the test (team, 17 Dec: "passage likhne ke sare rule easy me dikhe") */
+function eh_mns_typing_rules() {
+    return [
+        'Timer <b>20 मिनट</b>, typing screen पर <b>Start</b> दबाने पर ही चलेगा।',
+        'Passage <b>जैसा दिखे वैसा ही</b> टाइप करें: Capital/small letter, comma, full stop, brackets सब वैसे ही।',
+        'हर दो शब्दों के बीच <b>सिर्फ़ एक Space</b>। <b>Enter</b> नहीं चलता, नया paragraph हो तो भी एक Space देकर आगे लिखें।',
+        '<b>पूरी गलती:</b> गलत शब्द, छूटा हुआ शब्द या अपनी ओर से जोड़ा शब्द।',
+        '<b>आधी गलती:</b> Capital/small गलत, comma/full stop छूटा या ज़्यादा, फ़ालतू Space।',
+        '<b>Backspace</b> चलता है, गलती तुरंत ठीक करें। Copy-paste और right-click बंद हैं।',
+        'Speed में <b>सिर्फ़ सही शब्द</b> गिने जाते हैं (Net WPM)। Pass के लिए <b>25 WPM net</b>।',
+        'Passage लंबा है, बीच में खत्म नहीं होगा, <b>20 मिनट पूरे टाइप करते रहें</b>। Time पूरा होते ही अपने-आप submit; पहले खत्म करना हो तो <b>Submit</b> दो बार दबाएँ।',
+        'बीच में page <b>refresh या बंद न करें</b>, वरना typing दोबारा शुरू करनी होगी।',
+    ];
+}
+function eh_mns_write_rules() {
+    return [
+        'Timer <b>Begin test</b> दबाने पर ही चलेगा। Page छोड़ा तो timer <b>रुक जाएगा</b>, <b>Resume Test</b> दबाने पर ही फिर चलेगा।',
+        '<b>सादे काग़ज़</b> पर साफ़ लिखें, <b>हर खण्ड नए पन्ने से</b>, ऊपर प्रश्न संख्या लिखें।',
+        'हर पन्ने पर <b>page number</b> डालें, फ़ोटो सीधी और पूरी आए।',
+        'Word limit का ध्यान रखें: Essay, Precis, Translation, Comprehension, हर खण्ड की गाइड में लिखा है।',
+        'लिखने के बाद <b>upload का अलग समय</b> मिलता है। हर खण्ड <b>अपने बॉक्स</b> में अपलोड करें, फिर <b>Submit Copy</b> दबाएँ।',
+        'Submit के बाद कॉपी <b>जाँच</b> में जाती है; result आने पर इसी test में <b>View Results</b> दिखेगा।',
+    ];
+}
 /* rank among released copies of the same test: each student's best total counts once */
 function eh_mns_rank($r) {
     global $wpdb; $t = eh_mns_table();
@@ -304,7 +362,7 @@ function eh_mns_mine() {
     $o = []; foreach (eh_mns_user_rows(get_current_user_id()) as $r) {
         $t = eh_mns_test($r['test']); $mx = $t ? eh_mns_total_marks($t) : 150;
         $o[] = ['id' => (int) $r['id'], 'status' => $r['status'], 'label' => eh_mns_status_en($r), 'track' => eh_mns_track_html($r),
-            'score' => $r['status'] === 'released' ? ['v' => (float) $r['total'], 'of' => (float) $mx] : null, 'url' => eh_mns_next_url($r)];
+            'score' => $r['status'] === 'released' ? ['v' => (float) $r['total'], 'of' => (float) $mx] : null, 'url' => eh_mns_next_url($r), 'state' => eh_mns_state_html($r)];
     }
     $res = new WP_REST_Response(['ok' => true, 'rows' => $o]); $res->header('Cache-Control', 'no-store'); return $res;
 }

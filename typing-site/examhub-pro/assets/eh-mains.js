@@ -98,6 +98,8 @@
       mine().then(function (j) {
         if (!j || !j.ok) return;
         (j.rows || []).forEach(function (x) {
+          /* the test card's own status box (Submitted, evaluation progress, View Results): server-made HTML */
+          $$('[data-st="' + x.id + '"]').forEach(function (b) { if (x.state && b.innerHTML !== x.state) b.innerHTML = x.state; });
           var a = $('[data-row="' + x.id + '"]', mineBox); if (!a) return;
           a.className = 'mn-row st-' + x.status; if (x.url) a.href = x.url;
           var tr = $('.mn-trk', a); if (tr && x.track) tr.outerHTML = x.track;

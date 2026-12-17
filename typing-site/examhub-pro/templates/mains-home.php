@@ -1,7 +1,7 @@
 <?php
 /* AHC Mains home (/ahc-mains/). Owner 16 Dec 2026 (2nd pass): sell it as a premium paid course; English first with light Hindi, professional, few words, section-wise.
  * Old version: git branch backup/mains-old-2026-12-16. Included from templates/mains.php: $uid, $ar, $mi, $modes are set there.
- * Order: hero (+ sample report preview, or "continue"), features, 4-step path, five sections, test library (+ batch box), my tests, pattern + modes. */
+ * Order (team, 17 Dec: tests near the top): hero (+ sample report preview, or "continue"), test library (+ batch box, rules), my tests, features, 4-step path, five sections, pattern + modes. */
 if (!defined('ABSPATH')) exit;
 $sm = eh_mns_secmeta();
 $full = eh_mns_tests_kind('full'); $mine = $uid ? eh_mns_user_rows($uid) : []; $access = eh_mns_access($uid);
@@ -33,10 +33,17 @@ $act = function ($t, $mode, $label, $cls) use ($uid, $access, $mine, $login, $sm
         . (eh_mns_kind($t) === 'sec' ? ' data-kind="sec" data-min="' . (int) ($t['minutes'] ?? ($m['min'] ?? 25)) . '" data-grace="' . (int) ($t['upload_grace'] ?? 10) . '"' : '') . '>' . esc_html($label) . '</button>';
 };
 $stchip = function ($t) use ($byTest) {
-    $r = $byTest[$t['id']] ?? null; if (!$r) return '';
+    $r = $byTest[$t['id']] ?? null; if (!$r || $r['status'] !== 'expired') return ''; /* other states live in the test's own status box */
     $mx = eh_mns_total_marks($t);
     if ($r['status'] === 'released') return '<a class="mn-chip ok" href="' . esc_url(eh_mns_url($r['id'])) . '">Scored ' . esc_html((float) $r['total']) . '/' . (float) $mx . '</a>';
     return '<a class="mn-chip st-' . esc_attr($r['status']) . '" href="' . esc_url(eh_mns_url($r['id'])) . '">' . esc_html(eh_mns_status_en($r)) . '</a>';
+};
+/* the test's own status box (team, 17 Dec): Resume/Start, Submitted + evaluation progress, View Results; updated live by eh-mains.js */
+$stbox = function ($t) use ($mine, $byTest) {
+    $r = null; foreach ($mine as $x) if ($x['test'] === $t['id'] && in_array($x['status'], ['writing', 'typing'], true)) { $r = $x; break; }
+    if (!$r) $r = $byTest[$t['id']] ?? null;
+    if (!$r || $r['status'] === 'expired') return '';
+    return '<div class="mx-stw" data-st="' . (int) $r['id'] . '">' . eh_mns_state_html($r) . '</div>';
 };
 $feat = [
     ['Exam Simulator', 'असली परीक्षा जैसा माहौल', '2 hrs written, 20-min break, then typing.', '<rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8M12 17v4M7 9l2.5 2.5L7 14M12 14h5"/>'],
@@ -92,46 +99,8 @@ $feat = [
   </div>
 </div></section>
 
-<section class="mn-sec mx-feat"><div class="mn-w">
-  <div class="mx-h"><p class="mx-eye">Why this series</p><h2>Built like the <em>real exam</em></h2></div>
-  <?php echo $pic($PH['write'], 'Write on paper, like the exam hall', 'परीक्षा हॉल जैसा अभ्यास'); ?>
-  <div class="mx-fgrid">
-  <?php foreach ($feat as $f): ?>
-    <div class="mx-f"><span class="mx-fi"><?php echo $mi($f[3]); ?></span><h3><?php echo esc_html($f[0]); ?></h3><p class="mx-fh"><?php echo esc_html($f[1]); ?></p><p><?php echo esc_html($f[2]); ?></p></div>
-  <?php endforeach; ?>
-  </div>
-</div></section>
-
-<section class="mn-sec mn-alt mx-how2" id="how"><div class="mn-w">
-  <div class="mx-h"><p class="mx-eye">How it works</p><h2>4 steps to <em>Mains</em></h2></div>
-  <?php echo $pic($PH['paper'], 'Write, click, upload, get checked', 'लिखें, फ़ोटो लें, अपलोड करें'); ?>
-  <ol class="mx-path">
-    <li><span class="mx-n">01</span><b>Learn</b><small>Guide for every section · हर खण्ड की गाइड</small><a href="#learn">Open guides<?php echo $ar; ?></a></li>
-    <li><span class="mx-n">02</span><b>Practise Sections</b><small><?php echo $uid ? (int) $doneSec . ' of ' . (int) $nSec . ' done' : 'One section, own timer · अलग टाइमर'; ?></small><?php if ($uid): ?><em class="mn-prog"><i style="width:<?php echo $nSec ? round(100 * $doneSec / $nSec) : 0; ?>%"></i></em><?php endif; ?><a href="#tests" data-tabgo="A">Sectional tests<?php echo $ar; ?></a></li>
-    <li><span class="mx-n">03</span><b>Write Full Papers</b><small><?php echo $uid ? (int) $doneFull . ' of ' . count($full) . ' done' : '2 hours, exam pattern · पूरा पेपर'; ?></small><?php if ($uid): ?><em class="mn-prog"><i style="width:<?php echo $full ? round(100 * min($doneFull, count($full)) / count($full)) : 0; ?>%"></i></em><?php endif; ?><a href="#tests" data-tabgo="full">Full-length<?php echo $ar; ?></a></li>
-    <li><span class="mx-n">04</span><b>Get Evaluated</b><small><?php echo $uid ? (int) $checked . ' copies checked' : 'Marks, remarks, rank · अंक और रैंक'; ?></small><a href="<?php echo esc_url($mine ? '#mine' : eh_mns_learn_url('strategy')); ?>"><?php echo $mine ? 'My copies' : '8-week plan'; ?><?php echo $ar; ?></a></li>
-  </ol>
-</div></section>
-
-<section class="mn-sec" id="learn"><div class="mn-w">
-  <div class="mx-h mx-hr"><div><p class="mx-eye">Stage-II · 150 marks</p><h2>Five <em>Sections</em></h2></div><a class="mn-link" href="<?php echo esc_url(eh_mns_learn_url('pattern')); ?>">Pattern &amp; rules<?php echo $ar; ?></a></div>
-  <?php echo $pic($PH['books'], 'Guides and model answers for every section', 'हर खण्ड की गाइड'); ?>
-  <div class="mx-secs">
-  <?php foreach ($sm as $k => $m): ?>
-    <div class="mx-sc">
-      <div class="mx-sc-t"><span class="mx-badge"><?php echo esc_html(eh_mns_sec_short($k)); ?></span><span class="mx-mk"><?php echo (int) $m['marks']; ?><small>marks</small></span></div>
-      <h3><?php echo esc_html($m['label']); ?></h3>
-      <p class="mx-fh"><?php echo esc_html($hi($k)); ?></p>
-      <p class="mx-sc-m"><?php echo (int) $m['min']; ?> min · <?php echo count(eh_mns_tests_kind('sec', $k)); ?> tests</p>
-      <div class="mx-sc-a"><a href="<?php echo esc_url(eh_mns_learn_url($m['slug'])); ?>">Guide</a><a href="#tests" data-tabgo="<?php echo esc_attr($k); ?>">Practice<?php echo $ar; ?></a></div>
-    </div>
-  <?php endforeach; ?>
-  </div>
-</div></section>
-
 <section class="mn-sec mn-alt" id="tests"><div class="mn-w">
   <div class="mx-h mx-hr"><div><p class="mx-eye">Test Library</p><h2>Choose your <em>test</em></h2></div><span class="mn-small">Every test comes with model answers · हर टेस्ट के साथ मॉडल उत्तर</span></div>
-  <?php echo $pic($PH['desk'], 'Full papers and sectional tests', 'पूरा पेपर और खण्ड-वार टेस्ट'); ?>
   <?php if ($uid && $access && $paid && isset($_GET['joined'])): ?><div class="mn-note mn-ok">Payment received. Welcome to the AHC Mains batch! अब कोई भी टेस्ट शुरू करें।</div>
   <?php elseif ($uid && !$access && $pay): ?>
   <div class="mn-pay mx-pay"><div class="mn-pay-txt"><p class="mx-eye">AHC Mains Batch · Full Access</p><h3>All tests, with copy evaluation</h3>
@@ -151,8 +120,9 @@ $feat = [
     <?php foreach ($full as $t): $tm = eh_mns_test_modes($t); ?>
       <article class="mn-test">
         <div class="mn-test-top"><span class="mn-no"><?php echo esc_html(str_pad((string) ($t['no'] ?? ''), 2, '0', STR_PAD_LEFT)); ?></span><div><h3><?php echo esc_html($t['title']); ?></h3><p><?php echo esc_html($t['theme'] ?? ''); ?></p></div><?php echo $stchip($t); ?></div>
+        <?php echo $stbox($t); ?>
         <ul class="mx-secl"><?php foreach ($t['sections'] as $s) { $k = strtoupper($s['k']); echo '<li title="' . esc_attr(($sm[$k]['label'] ?? $s['name']) . ' · ' . $hi($k)) . '"><b>' . esc_html(eh_mns_sec_short($k)) . '</b>' . (float) $s['marks'] . '</li>'; } ?><?php if (!empty($t['typing'])): ?><li class="ty" title="Stage-III typing"><b>T</b>20 min</li><?php endif; ?><li class="tt">150 + 50</li></ul>
-        <div class="mn-go"><?php foreach ($modes as $k => $m) if (in_array($k, $tm, true)) echo $act($t, $k, $m[0], 'mn-gb mn-gb-' . $k); ?></div>
+        <div class="mn-go"><?php foreach ($modes as $k => $m) if (in_array($k, $tm, true)) echo $act($t, $k, 'Start ' . preg_replace('/ Mode$/', '', $m[0]), 'mn-gb mn-gb-' . $k); ?></div>
       </article>
     <?php endforeach; if (!$full) echo '<p class="mn-empty">A new test is coming soon.</p>'; ?>
     </div>
@@ -165,12 +135,18 @@ $feat = [
       <article class="mn-stest">
         <span class="mn-no"><?php echo esc_html(str_pad((string) ($t['no'] ?? ''), 2, '0', STR_PAD_LEFT)); ?></span>
         <div class="mn-stx"><h3><?php echo esc_html($t['theme'] ?? $t['title']); ?></h3><p><?php echo (int) ($t['minutes'] ?? $m['min']); ?> min · <?php echo (float) eh_mns_total_marks($t); ?> marks</p></div>
-        <div class="mn-sgo"><?php echo $stchip($t); echo $act($t, 'copy', 'Start', 'mn-gb'); ?></div>
+        <div class="mn-sgo"><?php echo $stchip($t); echo $act($t, 'copy', isset($byTest[$t['id']]) ? 'Retake' : 'Start', 'mn-gb'); ?></div>
+        <?php echo $stbox($t); ?>
       </article>
     <?php endforeach; if (!$list) echo '<p class="mn-empty">Tests for this section are being added.</p>'; ?>
     </div>
   </div>
   <?php endforeach; ?>
+
+  <div class="mx-rules" id="rules">
+    <div class="mx-rcol"><h3><span>⌨</span>Typing passage के नियम<small>Stage-III · 20 min</small></h3><ol><?php foreach (eh_mns_typing_rules() as $x) echo '<li>' . wp_kses($x, ['b' => []]) . '</li>'; ?></ol></div>
+    <div class="mx-rcol"><h3><span>✍</span>Copy लिखने के नियम<small>Stage-II · written</small></h3><ol><?php foreach (eh_mns_write_rules() as $x) echo '<li>' . wp_kses($x, ['b' => []]) . '</li>'; ?></ol></div>
+  </div>
 </div></section>
 
 <?php if ($mine): ?>
@@ -189,7 +165,44 @@ $feat = [
 </div></section>
 <?php endif; ?>
 
-<section class="mn-sec<?php echo $mine ? ' mn-alt' : ''; ?>"><div class="mn-w"><?php echo $pic($PH['keys'], 'Stage-II writing + Stage-III typing', 'लिखित + टाइपिंग, एक ही दिन'); ?></div><div class="mn-w mn-2">
+<section class="mn-sec mx-feat<?php echo $mine ? ' mn-alt' : ''; ?>"><div class="mn-w">
+  <div class="mx-h"><p class="mx-eye">Why this series</p><h2>Built like the <em>real exam</em></h2></div>
+  <?php echo $pic($PH['write'], 'Write on paper, like the exam hall', 'परीक्षा हॉल जैसा अभ्यास'); ?>
+  <div class="mx-fgrid">
+  <?php foreach ($feat as $f): ?>
+    <div class="mx-f"><span class="mx-fi"><?php echo $mi($f[3]); ?></span><h3><?php echo esc_html($f[0]); ?></h3><p class="mx-fh"><?php echo esc_html($f[1]); ?></p><p><?php echo esc_html($f[2]); ?></p></div>
+  <?php endforeach; ?>
+  </div>
+</div></section>
+
+<section class="mn-sec mx-how2<?php echo $mine ? '' : ' mn-alt'; ?>" id="how"><div class="mn-w">
+  <div class="mx-h"><p class="mx-eye">How it works</p><h2>4 steps to <em>Mains</em></h2></div>
+  <?php echo $pic($PH['paper'], 'Write, click, upload, get checked', 'लिखें, फ़ोटो लें, अपलोड करें'); ?>
+  <ol class="mx-path">
+    <li><span class="mx-n">01</span><b>Learn</b><small>Guide for every section · हर खण्ड की गाइड</small><a href="#learn">Open guides<?php echo $ar; ?></a></li>
+    <li><span class="mx-n">02</span><b>Practise Sections</b><small><?php echo $uid ? (int) $doneSec . ' of ' . (int) $nSec . ' done' : 'One section, own timer · अलग टाइमर'; ?></small><?php if ($uid): ?><em class="mn-prog"><i style="width:<?php echo $nSec ? round(100 * $doneSec / $nSec) : 0; ?>%"></i></em><?php endif; ?><a href="#tests" data-tabgo="A">Sectional tests<?php echo $ar; ?></a></li>
+    <li><span class="mx-n">03</span><b>Write Full Papers</b><small><?php echo $uid ? (int) $doneFull . ' of ' . count($full) . ' done' : '2 hours, exam pattern · पूरा पेपर'; ?></small><?php if ($uid): ?><em class="mn-prog"><i style="width:<?php echo $full ? round(100 * min($doneFull, count($full)) / count($full)) : 0; ?>%"></i></em><?php endif; ?><a href="#tests" data-tabgo="full">Full-length<?php echo $ar; ?></a></li>
+    <li><span class="mx-n">04</span><b>Get Evaluated</b><small><?php echo $uid ? (int) $checked . ' copies checked' : 'Marks, remarks, rank · अंक और रैंक'; ?></small><a href="<?php echo esc_url($mine ? '#mine' : eh_mns_learn_url('strategy')); ?>"><?php echo $mine ? 'My copies' : '8-week plan'; ?><?php echo $ar; ?></a></li>
+  </ol>
+</div></section>
+
+<section class="mn-sec<?php echo $mine ? ' mn-alt' : ''; ?>" id="learn"><div class="mn-w">
+  <div class="mx-h mx-hr"><div><p class="mx-eye">Stage-II · 150 marks</p><h2>Five <em>Sections</em></h2></div><a class="mn-link" href="<?php echo esc_url(eh_mns_learn_url('pattern')); ?>">Pattern &amp; rules<?php echo $ar; ?></a></div>
+  <?php echo $pic($PH['books'], 'Guides and model answers for every section', 'हर खण्ड की गाइड'); ?>
+  <div class="mx-secs">
+  <?php foreach ($sm as $k => $m): ?>
+    <div class="mx-sc">
+      <div class="mx-sc-t"><span class="mx-badge"><?php echo esc_html(eh_mns_sec_short($k)); ?></span><span class="mx-mk"><?php echo (int) $m['marks']; ?><small>marks</small></span></div>
+      <h3><?php echo esc_html($m['label']); ?></h3>
+      <p class="mx-fh"><?php echo esc_html($hi($k)); ?></p>
+      <p class="mx-sc-m"><?php echo (int) $m['min']; ?> min · <?php echo count(eh_mns_tests_kind('sec', $k)); ?> tests</p>
+      <div class="mx-sc-a"><a href="<?php echo esc_url(eh_mns_learn_url($m['slug'])); ?>">Guide</a><a href="#tests" data-tabgo="<?php echo esc_attr($k); ?>">Practice<?php echo $ar; ?></a></div>
+    </div>
+  <?php endforeach; ?>
+  </div>
+</div></section>
+
+<section class="mn-sec<?php echo $mine ? '' : ' mn-alt'; ?>"><div class="mn-w"><?php echo $pic($PH['keys'], 'Stage-II writing + Stage-III typing', 'लिखित + टाइपिंग, एक ही दिन'); ?></div><div class="mn-w mn-2">
   <div>
     <div class="mx-h"><p class="mx-eye">Official pattern</p><h2>Stage-II &amp; <em>Stage-III</em></h2></div>
     <table class="mn-tbl"><thead><tr><th>Section</th><th>Paper</th><th>Marks</th></tr></thead><tbody>

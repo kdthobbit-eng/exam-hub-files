@@ -728,3 +728,36 @@ html.mn-isfs body{background:#fff}
 @media(max-width:900px){.mx-ph{aspect-ratio:16/7}.mx-art{padding:24px 0 0 18px;margin-top:8px}.mx-art>.mx-rep,.mx-art>.mn-resume{max-width:none}}
 @media(max-width:600px){.mx-ph{border-radius:18px;margin-bottom:18px}.mx-ph figcaption{left:12px;bottom:12px;padding:8px 12px}.mx-ph figcaption b{font-size:14.5px}.mx-ph figcaption small{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.mx-ph img{transition:none}}
+
+/* ---- test card status box (team, 17 Dec 2026): Start/Resume inside the test, Submitted + evaluation progress, View Results ---- */
+.mx-stw{margin:14px 0 12px}
+.mn-stest{flex-wrap:wrap}
+.mn-stest .mx-stw{width:100%;margin:4px 0 0}
+.mx-st{border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--ivory);display:flex;flex-direction:column;gap:9px}
+.mx-st small{color:var(--mute);font-size:13px;line-height:1.5}
+.mx-stk{margin:0;display:flex;align-items:center;gap:8px;font-weight:800;font-size:13.5px;color:var(--br1);flex-wrap:wrap}
+.mx-stk i{width:9px;height:9px;border-radius:50%;background:var(--saf);flex:none}
+.mx-st.is-run{background:var(--saf2);border-color:#f3c9a8}
+.mx-st.is-run .mx-stk i{animation:mnp 1.6s infinite}
+.mx-st.is-sub{background:var(--blueb);border-color:#bcd2f3}
+.mx-st.is-sub .mx-stk{color:var(--blue)}.mx-st.is-sub .mx-stk i{background:var(--blue);animation:mnp 1.6s infinite}
+.mx-st.is-res{background:var(--okb);border-color:#b7dfc6}
+.mx-st.is-res .mx-stk{color:var(--ok)}.mx-st.is-res .mx-stk i{background:var(--ok)}
+.mx-stb{width:100%;justify-content:center}
+.mx-ev{display:flex;justify-content:space-between;gap:8px;font-size:13.5px;color:var(--mute)}
+.mx-ev b{color:var(--blue)}
+.mx-evbar{display:block;height:7px;border-radius:8px;background:#fff;overflow:hidden}
+.mx-evbar i{display:block;height:100%;border-radius:8px;background:linear-gradient(90deg,var(--blue),#5b8fe0)}
+.mx-st .mn-trk{flex-wrap:wrap}
+.mx-sc2{margin:0;font-size:15px;color:var(--ink)}
+.mx-sc2 b{font-size:22px;color:var(--ok)}
+/* passage / copy rules in easy words */
+.mx-rules{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:22px}
+.mx-rcol{background:#fff;border:1px solid var(--line);border-radius:18px;padding:18px 20px}
+.mx-rcol h3{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:800;margin:0 0 10px;flex-wrap:wrap}
+.mx-rcol h3 span{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--saf2);color:var(--br1);font-size:17px}
+.mx-rcol h3 small{margin-left:auto;font-size:12.5px;font-weight:700;color:var(--br1);background:var(--saf2);border-radius:20px;padding:3px 10px}
+.mx-rcol ol{margin:0;padding-left:20px;font-size:14.5px;line-height:1.75;color:var(--mute)}
+.mx-rcol ol b{color:var(--ink)}
+@media (max-width:760px){.mx-rules{grid-template-columns:1fr}}
+.mx-st.is-res .mx-stb{background:var(--ok);border-color:var(--ok);box-shadow:0 8px 22px -12px rgba(15,138,79,.6)}
