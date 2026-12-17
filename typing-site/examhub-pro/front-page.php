@@ -160,7 +160,7 @@ if ($uh_old_bands): ?>
 
     <?php $f = $batches[0]; ?>
     <article class="uh-feat" data-rv>
-      <div class="uh-feat-img"><img src="<?php echo esc_url($ph($P['mech'], 1200)); ?>"<?php echo $phs($P['mech'], 1200); ?> alt="" loading="lazy"><span class="uh-new"><?php echo eh_t('New batch', 'नया बैच'); ?></span></div>
+      <?php $mp = EH_URI . '/assets/batch-mech-'; ?><div class="uh-feat-img uh-poster"><img src="<?php echo esc_url($mp . '1000.webp'); ?>" srcset="<?php echo esc_url($mp . '600.webp'); ?> 600w, <?php echo esc_url($mp . '1000.webp'); ?> 1000w" sizes="(max-width: 900px) 100vw, 45vw" width="1000" height="1000" alt="UPSSSC Mechanical JE Batch" loading="lazy" decoding="async"><span class="uh-new"><?php echo eh_t('New batch', 'नया बैच'); ?></span></div>
       <div class="uh-feat-txt">
         <p class="uh-tag"><?php echo esc_html($f[0]); ?></p>
         <h3><?php echo eh_t($f[2][0], $f[2][1]); ?> <em><?php echo eh_t($f[3][0], $f[3][1]); ?></em></h3>

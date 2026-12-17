@@ -436,3 +436,9 @@ body.home{animation:uhfade .6s ease both}
 @media(min-width:960px){.uh-mn{padding:0 0 60px}.uh-mn-in{grid-template-columns:1.25fr .75fr;gap:40px;align-items:center;padding:32px 40px}.uh-mn-h{font-size:34px}.uh-mn-p{font-size:16.5px}}
 /* hero (17 Dec): three buttons; the HC RO/ARO typing one takes the full second row */
 .uh-hero .uh-cta .uh-btn.uh-btn-hc{grid-column:1/-1}
+
+/* Mechanical batch poster (square, has text: show whole, no crop) */
+.uh-poster{background:#dcebfa;min-height:0;aspect-ratio:1/1;align-self:center}
+.uh-poster img{object-fit:contain}
+.uh-feat:hover .uh-poster img{transform:none}
+.uh-poster .uh-new{display:none}
