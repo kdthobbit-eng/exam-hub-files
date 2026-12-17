@@ -132,3 +132,9 @@ Last update: 14 Nov 2026.
 - Markup in header.php (classes `xh-*`), items in `eh_side_items()` (functions.php), CSS at the end of style.css, JS at the end of assets/eh-site.js. `/exams/?lang=en|hi` now preselects the language filter.
 - Old header classes (`eh-header`, `eh-nav`, `eh-menu`) are no longer printed; their CSS is left in place but unused.
 - Restore point: branch `backup/header-before-sidebar-2026-12-17` (= bd46569).
+
+## Inner pages hub layout + UPSSSC ALERT caps (Dec 17)
+- Brand shows as "UPSSSC ALERT" everywhere (eh_caps_brand on eh_opt('brand'), blogname front-end, Rank Math JSON-LD names). e15987d.
+- Inner pages (not home): eh_hub_head() = Home pill + right pill + soft tinted hero (icon, kicker, big title, watermark letter); eh_hub_tiles() = "अपनी प्रैक्टिस चुनें" tile grid (2 col desktop, 1 col phone). Used in exams, results, download, blog, info (slim), index (slim), live list view (bare). CSS block "Inner pages: hero band" at end of style.css. Tones: br/green/blue/gold/rose/violet. 8b5d1f5, 3b731bc.
+- Layout idea from stenomitra.com only; no text/logo/images copied. Home page and footer unchanged.
+- Restore: branch backup/before-redesign-2-2026-12-17 (e586e1f).
