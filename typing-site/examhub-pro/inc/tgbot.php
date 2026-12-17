@@ -372,7 +372,13 @@ function eh_tgb_hook(WP_REST_Request $req) {
         return ['ok' => true];
     }
 
-    $m = $u['message'] ?? null; if (!$m || empty($m['text'])) return ['ok' => true];
+    $m = $u['message'] ?? null;
+    /* owner sends a study PDF with caption "#study 00" (AHC Mains notes, 17 Dec 2026) */
+    if ($m && !empty($m['document']) && ($m['chat']['type'] ?? '') === 'private' && function_exists('eh_mns_bot_study') && eh_tgb_role((string) ($m['from']['id'] ?? '')) === 'owner') {
+        $r = eh_mns_bot_study($m); if ($r !== '') eh_tgb_api('sendMessage', ['chat_id' => $m['chat']['id'], 'text' => $r, 'parse_mode' => 'HTML']);
+        return ['ok' => true];
+    }
+    if (!$m || empty($m['text'])) return ['ok' => true];
     $chat = $m['chat']['id']; $from = $m['from'] ?? []; $id = (string) ($from['id'] ?? '');
     if (($m['chat']['type'] ?? '') !== 'private') return ['ok' => true];
     $name = trim(($from['first_name'] ?? '') . ' ' . ($from['last_name'] ?? '')) ?: ('@' . ($from['username'] ?? $id));

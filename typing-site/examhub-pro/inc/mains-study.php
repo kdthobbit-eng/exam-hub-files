@@ -40,20 +40,14 @@ function eh_mns_pdf_pages($path) {
 function eh_mns_study_save() {
     if (!current_user_can('manage_options')) return 'No access';
     $dir = eh_mns_dir(); if ($dir === '') return 'Private folder not writable';
-    $have = eh_mns_study(); $slots = eh_mns_study_slots(); $done = 0; $err = [];
+    $slots = eh_mns_study_slots(); $done = 0; $err = [];
     foreach (array_keys($slots) as $k) {
         $f = $_FILES['pdf'] ?? null; if (!$f || empty($f['tmp_name'][$k])) continue;
         if ((int) $f['error'][$k] !== UPLOAD_ERR_OK || !is_uploaded_file($f['tmp_name'][$k])) { $err[] = $k . ': upload failed'; continue; }
         if ((int) $f['size'][$k] > 40 * 1048576) { $err[] = $k . ': over 40 MB'; continue; }
-        $t = eh_mns_sniff($f['tmp_name'][$k]); if (!$t || $t[0] !== 'pdf') { $err[] = $k . ': not a PDF'; continue; }
-        $name = 'study-' . $k . '-' . wp_generate_password(16, false) . '.pdf';
-        if (!@move_uploaded_file($f['tmp_name'][$k], $dir . '/' . $name)) { $err[] = $k . ': could not save'; continue; }
-        @chmod($dir . '/' . $name, 0640);
-        if (!empty($have[$k]['f'])) @unlink($dir . '/' . basename($have[$k]['f']));
-        $have[$k] = ['f' => $name, 's' => (int) filesize($dir . '/' . $name), 'p' => eh_mns_pdf_pages($dir . '/' . $name), 'at' => time(), 'n' => sanitize_file_name((string) $f['name'][$k])];
+        $e = eh_mns_study_store($k, $f['tmp_name'][$k], (string) $f['name'][$k], true); if ($e !== '') { $err[] = $k . ': ' . $e; continue; }
         $done++;
     }
-    update_option('eh_mns_study', $have, false);
     return $err ? implode(' · ', $err) : ($done ? '' : 'No file chosen');
 }
 
@@ -88,4 +82,43 @@ function eh_mns_study_cards($compact = false) {
         $o .= '</div></div>';
     }
     return $o . '</div>';
+}
+
+/* store one PDF in a slot (admin upload or the owner's bot); replaces the old file of that slot. '' = ok, else the reason */
+function eh_mns_study_store($k, $tmp, $orig, $uploaded = false) {
+    if (!isset(eh_mns_study_slots()[$k])) return 'unknown slot';
+    $dir = eh_mns_dir(); if ($dir === '') return 'private folder not writable';
+    if (!is_file($tmp)) return 'upload failed';
+    if (filesize($tmp) > 40 * 1048576) return 'over 40 MB';
+    $t = eh_mns_sniff($tmp); if (!$t || $t[0] !== 'pdf') return 'not a PDF';
+    $name = 'study-' . $k . '-' . wp_generate_password(16, false) . '.pdf';
+    $ok = $uploaded ? @move_uploaded_file($tmp, $dir . '/' . $name) : @rename($tmp, $dir . '/' . $name);
+    if (!$ok && !$uploaded) $ok = @copy($tmp, $dir . '/' . $name);
+    if (!$ok) return 'could not save';
+    @chmod($dir . '/' . $name, 0640);
+    $have = eh_mns_study();
+    if (!empty($have[$k]['f'])) @unlink($dir . '/' . basename($have[$k]['f']));
+    $have[$k] = ['f' => $name, 's' => (int) filesize($dir . '/' . $name), 'p' => eh_mns_pdf_pages($dir . '/' . $name), 'at' => time(), 'n' => sanitize_file_name($orig)];
+    update_option('eh_mns_study', $have, false);
+    return '';
+}
+
+/* owner's bot: a PDF sent to the bot with caption "#study 00" (or a file name starting 00_ … 04_) goes into that slot */
+function eh_mns_bot_study($m) {
+    $d = $m['document'] ?? []; $cap = (string) ($m['caption'] ?? ''); $fn = (string) ($d['file_name'] ?? '');
+    $k = '';
+    if (preg_match('/#study\s*(\d{2})/i', $cap, $mm)) $k = $mm[1];
+    elseif (stripos($cap, '#study') !== false && preg_match('/^(\d{2})[\s_\-.]/', $fn, $mm)) $k = $mm[1];
+    if ($k === '') return '';
+    if (!isset(eh_mns_study_slots()[$k])) return '⚠️ Slot ' . esc_html($k) . ' नहीं है। 00 से 04 तक लिखिए।';
+    if ((int) ($d['file_size'] ?? 0) > 20 * 1048576) return '⚠️ Telegram से 20 MB तक की फ़ाइल ही आ सकती है। बड़ी फ़ाइल Admin Panel से डालिए।';
+    $g = eh_tgb_api('getFile', ['file_id' => (string) ($d['file_id'] ?? '')]); $fp = $g['result']['file_path'] ?? '';
+    if (!$fp) return '⚠️ फ़ाइल Telegram से नहीं मिली, फिर भेजिए।';
+    $r = wp_remote_get('https://api.telegram.org/file/bot' . eh_tgb_token() . '/' . $fp, ['timeout' => 60]);
+    if (is_wp_error($r) || (int) wp_remote_retrieve_response_code($r) !== 200) return '⚠️ फ़ाइल डाउनलोड नहीं हुई, फिर भेजिए।';
+    $tmp = (string) tempnam(get_temp_dir(), 'ehs'); file_put_contents($tmp, wp_remote_retrieve_body($r));
+    $e = eh_mns_study_store($k, $tmp, $fn ?: ('study-' . $k . '.pdf')); @unlink($tmp);
+    if ($e !== '') return '⚠️ ' . esc_html($k) . ': ' . esc_html($e);
+    $x = eh_mns_study()[$k]; $m2 = eh_mns_study_slots()[$k];
+    return '✅ स्टडी PDF सेव: <b>' . esc_html($k . ' · ' . $m2['t']) . '</b>' . "\n" . ($x['p'] ? (int) $x['p'] . ' पेज · ' : '') . esc_html(size_format((int) $x['s'], 0)) . "\nMains पेज, Learn पेज और गाइड पर दिखेगी (सिर्फ़ लॉगिन वाले Mains विद्यार्थी)।";
 }
