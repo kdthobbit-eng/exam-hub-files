@@ -218,8 +218,7 @@ if ($row):
   <?php endif; ?>
   </div></div>
   <?php else: ?>
-  <h1 class="eh-live-h">Live Typing — same passage, same time, for everyone</h1>
-  <p class="muted">Each exam has a live test at a fixed time every day. Everyone gets the same passage and the day's ranking is by net speed.</p>
+  <?php echo eh_hub_head(['bare' => true, 'title' => 'Live <em>Typing</em>', 'kick' => 'एक पैसेज, एक समय, सबके लिए', 'sub' => 'हर एग्जाम का रोज़ तय समय पर लाइव टेस्ट। सबको एक ही पैसेज मिलता है और दिन की रैंकिंग नेट स्पीड से बनती है।', 'icon' => '/live-typing/', 'glyph' => 'L', 'tone' => 'green']); ?>
   <div class="eh-chips eh-live-chips"><button type="button" class="on" data-f="">All</button><button type="button" data-f="en">English</button><button type="button" data-f="hi">Hindi</button></div>
   <div class="eh-chips eh-live-lv"><button type="button" class="on" data-l="">All levels</button><button type="button" class="lv-s" data-l="superhard">Super Hard</button><button type="button" class="lv-e" data-l="easy">Easy</button><button type="button" class="lv-m" data-l="moderate">Moderate</button><button type="button" class="lv-h" data-l="hard">Hard</button></div>
   <?php endif; ?>

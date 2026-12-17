@@ -471,3 +471,27 @@ function eh_is_3284_exam($x) { $s = (string) ($x['slug'] ?? ''); return ($x['eva
 
 /* 15-12-2026: hidden study pages (PYQ + CA one-liner) removed — clear their old rewrite rules once */
 add_action('init', function () { if (get_option('eh_rm_study_pages') !== '1') { flush_rewrite_rules(false); update_option('eh_rm_study_pages', '1', false); } }, 99);
+
+/* ---------- inner page hero + practice tiles (Dec 17; layout idea from the owner's reference site, our colours and words) ---------- */
+function eh_hub_head($o) {
+    $o += ['title' => '', 'sub' => '', 'kick' => '', 'icon' => '/exams/', 'glyph' => '', 'tone' => 'br', 'right' => null, 'slim' => false];
+    $back = is_user_logged_in() ? home_url('/my-dashboard/') : home_url('/');
+    if (!empty($o['bare'])) return '<div class="hb-hero hb-bare hb-' . esc_attr($o['tone']) . '">' . ($o['glyph'] !== '' ? '<b class="hb-glyph" aria-hidden="true">' . esc_html($o['glyph']) . '</b>' : '') . '<span class="hb-ico">' . eh_menu_icon($o['icon']) . '</span>' . ($o['kick'] ? '<p class="hb-kick">' . esc_html($o['kick']) . '</p>' : '') . '<h1>' . $o['title'] . '</h1>' . ($o['sub'] ? '<p class="hb-sub">' . $o['sub'] . '</p>' : '') . '</div>';
+    $h = '<section class="hb-top' . ($o['slim'] ? ' slim' : '') . '"><div class="wrap">';
+    $h .= '<div class="hb-nav"><a class="hb-pill" href="' . esc_url($back) . '"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>' . (is_user_logged_in() ? 'Dashboard' : 'Home') . '</a>';
+    if ($o['right']) $h .= '<a class="hb-pill hb-pill-r" href="' . esc_url(home_url($o['right'][1])) . '">' . esc_html($o['right'][0]) . '</a>';
+    $h .= '</div><div class="hb-hero hb-' . esc_attr($o['tone']) . '">' . ($o['glyph'] !== '' ? '<b class="hb-glyph" aria-hidden="true">' . esc_html($o['glyph']) . '</b>' : '');
+    $h .= '<span class="hb-ico">' . eh_menu_icon($o['icon']) . '</span>';
+    if ($o['kick']) $h .= '<p class="hb-kick">' . esc_html($o['kick']) . '</p>';
+    $h .= '<h1>' . $o['title'] . '</h1>' . ($o['sub'] ? '<p class="hb-sub">' . $o['sub'] . '</p>' : '') . '</div></div></section>';
+    return $h;
+}
+/* $items: [path, title, line, action, tone] — tones: br, green, blue, gold, rose, violet */
+function eh_hub_tiles($title, $items) {
+    $h = '<section class="hb-tiles-wrap"><div class="hb-row"><h2>' . esc_html($title) . '</h2><span>' . count($items) . ' विकल्प</span></div><div class="hb-tiles">';
+    foreach ($items as $i) {
+        $p = strtok($i[0], '?');
+        $h .= '<a class="hb-tile hb-' . esc_attr($i[4]) . '" href="' . esc_url(home_url($i[0])) . '"><span class="hb-ti">' . eh_menu_icon($p) . '</span><span class="hb-tx"><b>' . esc_html($i[1]) . '</b><small>' . esc_html($i[2]) . '</small></span><span class="hb-go">' . esc_html($i[3]) . ' <i>→</i></span></a>';
+    }
+    return $h . '</div></section>';
+}

@@ -2,7 +2,7 @@
 $slug = get_query_var('eh_slug'); $I = eh_info_pages(); $pg = $I[$slug] ?? null;
 if (!$pg) { global $wp_query; $wp_query->set_404(); status_header(404); include get_404_template(); exit; }
 get_header(); ?>
-<section class="eh-page-head slim"><div class="wrap"><h1><?php echo esc_html($pg['title']); ?></h1></div></section>
+<?php echo eh_hub_head(['slim' => true, 'title' => esc_html($pg['title']), 'icon' => $slug === 'faqs' ? '/blog/' : '/', 'tone' => 'br']); ?>
 <section class="wrap eh-section eh-info">
 <?php if ($slug === 'faqs'): $F = eh_faqs(); ?>
   <div class="eh-faq-grid">

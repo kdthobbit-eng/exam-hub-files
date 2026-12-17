@@ -9,8 +9,8 @@ $total = (int) $wpdb->get_var("SELECT COUNT(*) FROM $t WHERE $where");
 $rows = $wpdb->get_results("SELECT id, user_id, name, exam, passage, title, minutes, keys_count, words, full_m, half_m, gross, net, acc, pass, created FROM $t WHERE $where ORDER BY " . ($sort === 'top' ? 'net DESC, acc DESC' : 'id DESC') . " LIMIT $size OFFSET " . (($pg - 1) * $size), ARRAY_A);
 $ps = []; foreach (eh_passages() as $p) $ps[$p['id']] = $p;
 get_header(); ?>
-<section class="wrap eh-section">
-  <h1>Exam Based Typing Results</h1>
+<?php echo eh_hub_head(['title' => 'Exam Based <em>Results</em>', 'kick' => 'टाइपिंग रिजल्ट', 'sub' => 'हर एग्जाम का रिजल्ट और रैंकिंग। एग्जाम चुनिए और टॉप नेट स्पीड देखिए।', 'icon' => '/exam-based-result/', 'glyph' => 'R', 'tone' => 'gold', 'right' => ['सभी एग्जाम', '/exams/']]); ?>
+<section class="wrap eh-section hb-after">
   <form class="eh-res-filters" method="get">
     <label>Page Size <select name="size" onchange="this.form.submit()"><?php foreach ([10, 25, 50, 100] as $z) echo '<option' . selected($size, $z, false) . '>' . $z . '</option>'; ?></select></label>
     <label>Exam <select name="exam" onchange="this.form.submit()"><option value="">All</option><?php foreach (eh_ja_first(eh_exams()) as $e) echo '<option value="' . esc_attr($e['slug']) . '"' . selected($exam, $e['slug'], false) . '>' . esc_html($e['name']) . '</option>'; ?></select></label>

@@ -5,9 +5,8 @@ $args = ['post_type' => 'post', 'post_status' => 'publish', 'posts_per_page' => 
 if ($q) $args['s'] = $q;
 $Q = new WP_Query($args);
 get_header(); ?>
-<section class="wrap eh-section eh-blog">
-  <p class="eh-kicker center">Typing Tips</p>
-  <h1 class="center">एग्ज़ाम के हिसाब से Typing Rules और Tips</h1>
+<?php echo eh_hub_head(['title' => 'Typing <em>Tips</em>', 'kick' => 'नियम और टिप्स', 'sub' => 'एग्ज़ाम के हिसाब से Typing Rules और Tips।', 'icon' => '/blog/', 'glyph' => 'T', 'tone' => 'green', 'right' => ['सभी एग्जाम', '/exams/']]); ?>
+<section class="wrap eh-section eh-blog hb-after">
   <form class="eh-blog-search" method="get"><input name="s2" value="<?php echo esc_attr($q); ?>" placeholder="<?php echo esc_attr((int) $Q->found_posts); ?> पोस्ट में खोजें — जैसे SSC, High Court, UPSSSC"><button class="btn dark">खोजें</button></form>
   <div class="eh-blog-grid">
     <?php if (!$Q->have_posts()): ?><p class="muted center">कोई पोस्ट नहीं मिली।</p><?php endif; ?>

@@ -34,9 +34,8 @@ $data = [];
 foreach ($days as $d) $data[$d['date']] = array_map(function ($p) { return ['id' => $p['id'], 't' => $p['title'], 'l' => $p['level'], 'c' => $p['chars'], 'w' => $p['words']]; }, $d['items']);
 get_header(); ?>
 <?php echo eh_member_nav('download'); ?>
-<section class="wrap eh-section">
-  <p class="muted small">Passages for typing exams</p>
-  <h1>Free Typing Passage PDF Download</h1>
+<?php echo eh_hub_head(['title' => 'Passage <em>PDF</em>', 'kick' => 'फ्री टाइपिंग पैसेज डाउनलोड', 'sub' => 'कोर्ट और ऑफिस ऑर्डर वाले खास पैसेज, और तारीख के हिसाब से English और हिंदी पैसेज।', 'icon' => '/download-passages/', 'glyph' => 'अ', 'tone' => 'violet', 'right' => ['सभी एग्जाम', '/exams/']]); ?>
+<section class="wrap eh-section hb-after">
   <div class="eh-panel eh-dl">
     <p>Download special passages (court orders, office orders) or English and Hindi passages by date. <b>B</b> - Basic, <b>E</b> - Easy, <b>M</b> - Moderate, <b>H</b> - Hard</p>
     <?php if ($special): ?><details class="eh-day"><summary>★ Special Passages (<?php echo count($special); ?>)</summary>
