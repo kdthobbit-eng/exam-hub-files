@@ -121,8 +121,10 @@ $feat = [
       <article class="mn-test">
         <div class="mn-test-top"><span class="mn-no"><?php echo esc_html(str_pad((string) ($t['no'] ?? ''), 2, '0', STR_PAD_LEFT)); ?></span><div><h3><?php echo esc_html($t['title']); ?></h3><p><?php echo esc_html($t['theme'] ?? ''); ?></p></div><?php echo $stchip($t); ?></div>
         <?php echo $stbox($t); ?>
-        <ul class="mx-secl"><?php foreach ($t['sections'] as $s) { $k = strtoupper($s['k']); echo '<li title="' . esc_attr(($sm[$k]['label'] ?? $s['name']) . ' · ' . $hi($k)) . '"><b>' . esc_html(eh_mns_sec_short($k)) . '</b>' . (float) $s['marks'] . '</li>'; } ?><?php if (!empty($t['typing'])): ?><li class="ty" title="Stage-III typing"><b>T</b>20 min</li><?php endif; ?><li class="tt">150 + 50</li></ul>
-        <div class="mn-go"><?php foreach ($modes as $k => $m) if (in_array($k, $tm, true)) echo $act($t, $k, 'Start ' . preg_replace('/ Mode$/', '', $m[0]), 'mn-gb mn-gb-' . $k); ?></div>
+        <div class="mx-mk6"><?php foreach ($t['sections'] as $s) { $k = strtoupper($s['k']); echo '<span title="' . esc_attr(($sm[$k]['label'] ?? $s['name']) . ' · ' . $hi($k)) . '"><small>' . esc_html(eh_mns_sec_short($k)) . '</small><b>' . (float) $s['marks'] . '</b></span>'; } ?><?php if (!empty($t['typing'])): ?><span class="ty" title="Stage-III typing · 20 min"><small>Typing</small><b>50</b></span><?php endif; ?></div>
+        <?php $wm = (float) eh_mns_total_marks($t); ?><p class="mx-mkt"><?php if (!empty($t['typing'])): ?><b><?php echo $wm + 50; ?> marks</b> · लिखित <?php echo $wm; ?> + टाइपिंग 50 · Typing 20 min<?php else: ?><b><?php echo $wm; ?> marks</b> · लिखित<?php endif; ?></p>
+        <div class="mn-go mx-go"><?php $lb = ['exam' => 'Start Full Exam', 'copy' => 'Copy · लिखित', 'typing' => 'Typing · टाइपिंग'];
+          foreach (['exam', 'copy', 'typing'] as $k) if (isset($modes[$k]) && in_array($k, $tm, true)) echo $act($t, $k, $lb[$k], 'mn-gb mn-gb-' . $k); ?></div>
       </article>
     <?php endforeach; if (!$full) echo '<p class="mn-empty">A new test is coming soon.</p>'; ?>
     </div>

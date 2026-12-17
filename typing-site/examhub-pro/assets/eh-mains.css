@@ -864,3 +864,29 @@ body.mn-focus .mn-paper{padding:34px 40px 30px}
 .mn-pdfa .mn-gb-dl:hover{background:#cf4e09;color:#fff}
 .mn-tocpdf{margin-top:8px}
 @media (max-width:760px){.mn-pdfs{grid-template-columns:1fr}.mn-pdf{flex-wrap:wrap}.mn-pdfa{width:100%}.mn-pdfa .mn-gb{flex:1}}
+/* test cards, 17 Dec (owner: "professional lage"): one-row marks strip, one main button, two small ones */
+.mx-mk6{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;margin:16px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--ivory);overflow:hidden}
+.mx-mk6 span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:8px 2px;border-left:1px solid var(--line);min-width:0}
+.mx-mk6 span:first-child{border-left:0}
+.mx-mk6 small{font:700 10.5px var(--fb);letter-spacing:.04em;text-transform:uppercase;color:var(--mute);white-space:nowrap}
+.mx-mk6 b{font:800 17px var(--fd);color:var(--br);line-height:1.1}
+.mx-mk6 span.ty{background:var(--blueb)}.mx-mk6 span.ty small,.mx-mk6 span.ty b{color:var(--blue)}
+.mx-mkt{margin:8px 0 16px;font-size:13px;color:var(--mute)}.mx-mkt b{color:var(--ink)}
+.mn-test .mx-go{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:auto}
+.mn-test .mx-go .mn-gb{height:42px;font-size:14px;border-radius:11px;color:var(--ink)}
+.mn-test .mx-go .mn-gb-exam{grid-column:1/-1;height:48px;font-size:15.5px;color:#fff!important;background:var(--saf);border-color:var(--saf);box-shadow:0 10px 22px -14px rgba(232,89,12,.8)}
+.mn-test .mx-go .mn-gb-exam:hover{background:#d44f08}
+.mn-test .mx-go .mn-gb-exam:after{content:"→";margin-left:8px}
+.mn-test .mx-go .mn-gb.is-run{color:var(--blue)}
+.mn-test .mx-go .mn-gb-exam.is-run{background:var(--blue);border-color:var(--blue);color:#fff!important}
+@media (max-width:600px){
+  .mn-test{padding:16px;border-radius:16px}
+  .mn-test .mn-no{width:42px;height:42px;font-size:17px;border-radius:12px}
+  .mn-test-top h3{font-size:17.5px}
+  .mn-test-top p{font-size:13.5px}
+  .mx-mk6 b{font-size:15.5px}
+  .mx-mk6 small{font-size:9.5px;letter-spacing:.02em}
+  .mn-test .mx-go{grid-template-columns:1fr 1fr}
+  .mn-test .mx-go .mn-gb{font-size:13px;padding:0 4px}
+  .mn-tests{gap:14px}
+}
