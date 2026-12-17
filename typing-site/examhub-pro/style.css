@@ -1881,7 +1881,9 @@ html.xh-lock{overflow:hidden}
 .hb-hero.hb-bare{margin:6px 0 18px}
 .hb-glyph{position:absolute;right:-6px;top:50%;transform:translateY(-52%);font-size:clamp(150px,22vw,260px);line-height:1;font-weight:900;color:var(--hbt,#8a431f);opacity:.07;pointer-events:none;font-family:inherit}
 .hb-ico{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:17px;background:#fff;border:1px solid var(--hbl,#efd5c2);color:var(--hbt,#8a431f);box-shadow:0 8px 20px -14px rgba(75,49,29,.5);margin-bottom:12px}
+.hb-ico .eh-mi,.hb-ti .eh-mi{display:inline-grid;place-items:center;color:inherit}
 .hb-ico .eh-mi svg{width:26px;height:26px}
+.hb-ico .eh-mi-live i,.hb-ti .eh-mi-live i{display:block;width:10px;height:10px;border-radius:50%;background:#e11d48;animation:ehLiveDot 1.6s infinite}
 .hb-kick{margin:0 0 6px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--hbt,#8a431f)}
 .hb-hero h1{margin:0;font-size:clamp(30px,4.4vw,48px);line-height:1.1;color:var(--br2);position:relative}
 .hb-hero h1 em{color:var(--hbt,#8a431f)}
@@ -1913,6 +1915,8 @@ html.xh-lock{overflow:hidden}
   .hb-tiles{grid-template-columns:1fr;gap:10px}
   .hb-hero{padding:26px 16px 22px;border-radius:22px}
   .hb-sub{font-size:14.5px}
-  .hb-tile{padding:13px 13px 12px}
-  .hb-go{height:32px;font-size:13px}
+  .hb-tile{grid-template-columns:auto 1fr auto;align-items:center;padding:12px}
+  .hb-ti{grid-row:auto;width:40px;height:40px}
+  .hb-go{grid-column:3;grid-row:1;margin-top:0;height:32px;padding:0 11px;font-size:12.5px;white-space:nowrap}
+  .hb-tx b{font-size:15.5px}.hb-tx small{font-size:12.5px}
 }
