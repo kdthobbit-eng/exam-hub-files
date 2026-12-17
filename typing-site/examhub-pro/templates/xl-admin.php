@@ -108,12 +108,12 @@ get_header(); ?>
       <div class="xla-r"><b><?php echo esc_html($rs($r['amount'])); ?></b><small><?php if (eh_mns_pay_kind_label($r)) echo '<span class="xla-tag">' . esc_html(eh_mns_pay_kind_label($r)) . '</span> '; ?><span class="xla-tag <?php echo $r['status'] === 'paid' ? 'ok' : ''; ?>"><?php echo esc_html(eh_mns_pay_status_label($r['status'])); ?></span> <?php echo $r['mode'] === 'live' ? 'Live' : 'Test'; ?> · <?php echo esc_html($dt($r['paid'] ?: $r['created'])); ?></small></div></div>
   <?php endforeach;
   elseif ($tab === 'study'):
-    $have = eh_mns_study(); ?>
+    $have = eh_mns_study_list(); ?>
     <form method="post" enctype="multipart/form-data" class="xla-card xla-study"><?php wp_nonce_field('eh_xla_set'); ?><input type="hidden" name="xla" value="study"><input type="hidden" name="t" value="study">
       <h3>Mains स्टडी PDF</h3>
       <p class="xla-muted">हर खाने में उसकी PDF चुनें और <b>अपलोड करें</b> दबाएँ। फ़ाइलें private फ़ोल्डर में रहती हैं: सिर्फ़ लॉगिन किए Mains विद्यार्थी (बैच वाला नियम चालू हो तो सिर्फ़ paid) ही पढ़/डाउनलोड कर पाएँगे। Mains पेज और हर सेक्शन की गाइड पर दिखेंगी। नई PDF चुनने पर पुरानी बदल जाती है। अधिकतम 40 MB।</p>
       <?php foreach (eh_mns_study_slots() as $k => $m): $x = $have[$k] ?? null; ?>
-      <div class="xla-row xla-up"><div><b><?php echo esc_html($k . ' · ' . $m['t']); ?></b><small><?php echo $x ? 'अपलोड है · ' . esc_html(($x['p'] ? $x['p'] . ' पेज · ' : '') . size_format((int) $x['s'], 0) . ' · ' . $dt($x['at'])) . ' · <a href="' . esc_url(eh_mns_study_url($k)) . '" target="_blank" rel="noopener">खोलें</a>' : 'अभी कोई फ़ाइल नहीं'; ?></small></div>
+      <div class="xla-row xla-up"><div><b><?php echo esc_html($k . ' · ' . $m['t']); ?></b><small><?php echo $x ? (!empty($x['theme']) ? 'theme वाली PDF · ' : 'अपलोड है · ') . esc_html(($x['p'] ? $x['p'] . ' पेज · ' : '') . size_format((int) $x['s'], 0) . ' · ' . $dt($x['at'])) . ' · <a href="' . esc_url(eh_mns_study_url($k)) . '" target="_blank" rel="noopener">खोलें</a>' : 'अभी कोई फ़ाइल नहीं'; ?></small></div>
         <div class="xla-r"><input type="file" name="pdf[<?php echo esc_attr($k); ?>]" accept="application/pdf,.pdf"></div></div>
       <?php endforeach; ?>
       <button class="mn-btn">अपलोड करें</button>

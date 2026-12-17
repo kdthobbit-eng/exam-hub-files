@@ -18,9 +18,15 @@ function eh_mns_study() { $v = get_option('eh_mns_study', []); return is_array($
 /* uploaded PDFs in slot order, each with its slot meta */
 function eh_mns_study_list() {
     $have = eh_mns_study(); $o = [];
-    foreach (eh_mns_study_slots() as $k => $m) if (!empty($have[$k]['f'])) $o[$k] = $m + $have[$k];
+    /* owner 17 Dec 2026 ("मेरी तरफ से हाँ"): the five PDFs also ship with the theme in data/study-pdf/NN.pdf; an Admin Panel upload replaces them */
+    $pg = json_decode((string) @file_get_contents(EH_DIR . '/data/study-pdf/pages.json'), true) ?: [];
+    foreach (eh_mns_study_slots() as $k => $m) {
+        if (!empty($have[$k]['f'])) $o[$k] = $m + $have[$k];
+        elseif (is_file($tp = EH_DIR . '/data/study-pdf/' . $k . '.pdf')) $o[$k] = $m + ['f' => $k . '.pdf', 'theme' => 1, 's' => (int) filesize($tp), 'p' => (int) ($pg[$k] ?? 0), 'at' => (int) filemtime($tp), 'n' => $k . '.pdf'];
+    }
     return $o;
 }
+function eh_mns_study_path($x) { return !empty($x['theme']) ? EH_DIR . '/data/study-pdf/' . basename($x['f']) : eh_mns_dir() . '/' . basename($x['f']); }
 /* the PDF for a guide page (essay, precis, english-to-hindi, hindi-to-english, comprehension, pattern) */
 function eh_mns_study_for_learn($slug) {
     if ($slug === 'hindi-to-english') $slug = 'english-to-hindi';
@@ -58,7 +64,7 @@ function eh_mns_study_out() {
     $k = preg_replace('/[^0-9]/', '', (string) ($_GET['p'] ?? ''));
     if (!is_user_logged_in()) { wp_safe_redirect(eh_login_page_url(eh_mns_url())); exit; }
     if (!eh_mns_access(get_current_user_id())) wp_die('ये नोट्स AHC Mains बैच के विद्यार्थियों के लिए हैं।', 'No access', ['response' => 403]);
-    $x = eh_mns_study()[$k] ?? null; $p = $x ? eh_mns_dir() . '/' . basename($x['f']) : '';
+    $x = eh_mns_study_list()[$k] ?? null; $p = $x ? eh_mns_study_path($x) : '';
     if (!$x || !is_file($p)) wp_die('File not found', 404);
     $slug = sanitize_title(eh_mns_study_slots()[$k]['t'] ?? 'notes');
     nocache_headers();
