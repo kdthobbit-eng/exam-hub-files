@@ -41,6 +41,19 @@ get_header(); ?>
   <div class="xla-state">
     <p><span class="xla-dot <?php echo $ready ? 'on' : 'off'; ?>"></span> पेमेंट: <b><?php echo $ready ? ($live ? 'चालू · Live keys (असली पैसा)' : 'चालू · Test keys (असली पैसा नहीं कटता)') : 'बंद · keys नहीं डाली'; ?></b> · फ़ीस ₹<?php echo esc_html(number_format_i18n(eh_mns_fee())); ?> · टेस्ट पेमेंट: <?php echo (int) $s['test_n']; ?> · अधूरे: <?php echo (int) $s['open']; ?></p>
   </div>
+  <?php if (!$live): $pk = function_exists('eh_mns_pay_check') ? eh_mns_pay_check() : []; ?>
+  <div class="xla-live">
+    <h3>असली पेमेंट (Live) कैसे चालू करें</h3>
+    <ol>
+      <li>Razorpay Dashboard में ऊपर <b>Live mode</b> चुनें → Account &amp; Settings → <b>API Keys</b> → Generate Live Key.</li>
+      <li>WP admin → UPSSSC Alert → AHC Mains → <b>बैच और पेमेंट</b> खोलें, Key ID (rzp_live_…) और Key Secret दोनों डालकर सेव करें। Keys कहीं और (चैट, बॉट, यहाँ) न डालें।</li>
+      <li>यहीं नीचे <b>₹1 से पेमेंट जाँचें</b> से ₹1 भरें। Live में यह ₹1 सच में कटेगा और आपके Razorpay खाते में आएगा।</li>
+      <li>जाँच सफल हो जाए तो नीचे "सेटिंग" में <b>सिर्फ़ बैच वाले (paid) टेस्ट दे सकें</b> चालू करें, और तैयार हों तब <b>Mains सेक्शन सबको दिखाएँ</b>।</li>
+    </ol>
+    <p class="xla-muted">Test keys से जुड़े विद्यार्थी Live keys डालते ही बैच में नहीं गिने जाएँगे, उन्हें असली ₹<?php echo esc_html(number_format_i18n(eh_mns_fee())); ?> भरना होगा। एडमिन से जोड़े गए विद्यार्थी बने रहेंगे।<?php if (($pk['auth'] ?? '') === 'bad') echo ' <b>अभी की keys Razorpay ने नहीं मानीं' . (!empty($pk['err']) ? ': ' . esc_html($pk['err']) : '') . '।</b>'; ?></p>
+    <a class="mn-btn" href="<?php echo esc_url(admin_url('admin.php?page=eh-mns#pay')); ?>">Live keys डालने का पेज खोलें</a>
+  </div>
+  <?php endif; ?>
   <div class="xla-links">
     <a class="mn-btn" href="<?php echo esc_url(eh_xla_url('check')); ?>">कॉपी जाँच डेस्क<?php echo !empty($c['pend']) ? ' · ' . (int) $c['pend'] . ' बाकी' : ''; ?></a>
     <a class="mn-btn mn-btn-o" href="<?php echo esc_url(eh_mns_url()); ?>">Mains पेज देखें</a>

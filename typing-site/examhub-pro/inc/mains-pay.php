@@ -16,7 +16,9 @@ function eh_rzp_kid() { return trim((string) get_option('eh_rzp_kid', '')); }
 function eh_rzp_sec() { return trim((string) get_option('eh_rzp_ksec', '')); }
 function eh_mns_pay_ready() { return eh_rzp_kid() !== '' && eh_rzp_sec() !== ''; }
 function eh_rzp_mode($kid = null) { $kid = $kid === null ? eh_rzp_kid() : $kid; return strpos($kid, 'rzp_live_') === 0 ? 'live' : 'test'; }
-function eh_mns_paid($uid) { return $uid && (bool) get_user_meta($uid, 'eh_mns_paid', true); }
+/* a seat bought with Test keys is a trial: it stops counting once Live keys are in, so test payers never get the live batch free */
+function eh_mns_test_seat($uid) { return strpos((string) get_user_meta($uid, 'eh_mns_paid_via', true), 'razorpay test') === 0; }
+function eh_mns_paid($uid) { return $uid && (bool) get_user_meta($uid, 'eh_mns_paid', true) && !(eh_rzp_mode() === 'live' && eh_mns_test_seat($uid)); }
 
 add_action('init', function () {
     if (get_option('eh_mns_paydb') === EH_MNS_PAY_VER) return;
@@ -46,9 +48,17 @@ function eh_rzp_api($method, $path, $body = null) {
     $a = ['method' => $method, 'timeout' => 20, 'headers' => ['Authorization' => 'Basic ' . base64_encode(eh_rzp_kid() . ':' . eh_rzp_sec())]];
     if ($body !== null) { $a['headers']['Content-Type'] = 'application/json'; $a['body'] = wp_json_encode($body); }
     $r = wp_remote_request('https://api.razorpay.com/v1/' . ltrim($path, '/'), $a);
-    if (is_wp_error($r)) return [0, []];
-    $j = json_decode(wp_remote_retrieve_body($r), true);
-    return [(int) wp_remote_retrieve_response_code($r), is_array($j) ? $j : []];
+    if (is_wp_error($r)) { eh_rzp_note($method, $path, 0, $r->get_error_message()); return [0, []]; }
+    $j = json_decode(wp_remote_retrieve_body($r), true); $code = (int) wp_remote_retrieve_response_code($r);
+    eh_rzp_note($method, $path, $code, (string) ($j['error']['description'] ?? ''));
+    return [$code, is_array($j) ? $j : []];
+}
+/* what Razorpay last said about these keys (code + its own error text, never any part of a key); the health check trusts a real order call over a probe */
+function eh_rzp_khash() { return substr(md5(eh_rzp_kid() . '|' . eh_rzp_sec()), 0, 12); }
+function eh_rzp_note($method, $path, $code, $err) {
+    $o = ['h' => eh_rzp_khash(), 'code' => (int) $code, 'at' => time(), 'what' => strtoupper($method) . ' ' . strtok($path, '?'), 'err' => mb_substr(sanitize_text_field($err), 0, 160)];
+    if ($method === 'POST' && strpos($path, 'orders') === 0) update_option('eh_rzp_last_order', $o, false);
+    update_option('eh_rzp_last', $o, false);
 }
 
 /* ---------- join ---------- */
@@ -97,16 +107,28 @@ function eh_mns_pay_reconcile($uid) {
 function eh_mns_pay_check() {
     $kid = eh_rzp_kid(); $out = ['kid' => $kid !== '', 'sec' => eh_rzp_sec() !== '', 'form' => (bool) preg_match('/^rzp_(test|live)_[A-Za-z0-9]{8,}$/', $kid), 'mode' => eh_rzp_mode(), 'auth' => 'none'];
     if (!eh_mns_pay_ready()) return $out;
-    $ck = 'eh_mns_pchk_' . md5($kid . '|' . eh_rzp_sec()); $c = get_transient($ck);
-    if (!is_string($c)) { [$code] = eh_rzp_api('GET', 'orders?count=1'); $c = $code === 200 ? 'ok' : ($code === 401 ? 'bad' : 'err' . $code); set_transient($ck, $c, 120); }
-    $out['auth'] = $c; return $out;
+    /* 1) a real order made with these same keys in the last 3 days settles it */
+    $lo = get_option('eh_rzp_last_order', []);
+    if (is_array($lo) && ($lo['h'] ?? '') === eh_rzp_khash() && (int) ($lo['code'] ?? 0) === 200 && time() - (int) ($lo['at'] ?? 0) < 3 * DAY_IN_SECONDS) { $out['auth'] = 'ok'; $out['how'] = 'order'; return $out; }
+    /* 2) otherwise ask Razorpay, read-only: our latest order in this mode, else the payments list */
+    $ck = 'eh_mns_pchk2_' . eh_rzp_khash(); $c = get_transient($ck);
+    if (!is_array($c)) {
+        global $wpdb; $t = eh_mns_pay_table();
+        $oid = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) === $t ? (string) $wpdb->get_var($wpdb->prepare("SELECT order_id FROM $t WHERE mode = %s ORDER BY id DESC LIMIT 1", eh_rzp_mode())) : '';
+        [$code] = eh_rzp_api('GET', $oid !== '' ? 'orders/' . rawurlencode($oid) : 'payments?count=1');
+        if ($code === 404 || ($code !== 200 && $oid !== '')) [$code] = eh_rzp_api('GET', 'payments?count=1');
+        $l = get_option('eh_rzp_last', []);
+        $c = ['a' => $code === 200 ? 'ok' : ($code === 401 ? 'bad' : 'err' . $code), 'err' => (string) ($l['err'] ?? '')];
+        set_transient($ck, $c, $c['a'] === 'ok' ? 600 : 120);
+    }
+    $out['auth'] = $c['a']; $out['err'] = $c['err']; return $out;
 }
 function eh_mns_pay_check_txt() {
     $c = eh_mns_pay_check();
     if (!$c['kid'] || !$c['sec']) return '💳 पेमेंट: <b>बंद</b> (' . (!$c['kid'] && !$c['sec'] ? 'keys नहीं डाली' : (!$c['kid'] ? 'Key ID नहीं डाली' : 'Key Secret नहीं डाला')) . ')';
     $m = $c['mode'] === 'live' ? 'Live keys' : 'Test keys';
     if ($c['auth'] === 'ok') return '💳 पेमेंट: <b>चालू ✅</b> · ' . $m . ' · Razorpay ने keys मान लीं · फ़ीस ₹' . eh_mns_fee();
-    if ($c['auth'] === 'bad') return '💳 पेमेंट: <b>keys गलत ❌</b> · ' . $m . ' · Razorpay ने Key ID/Secret नहीं माने' . ($c['form'] ? '' : ' (Key ID rzp_test_ या rzp_live_ से शुरू होनी चाहिए)');
+    if ($c['auth'] === 'bad') return '💳 पेमेंट: <b>keys गलत ❌</b> · ' . $m . ' · Razorpay ने Key ID/Secret नहीं माने' . ($c['form'] ? '' : ' (Key ID rzp_test_ या rzp_live_ से शुरू होनी चाहिए)') . (!empty($c['err']) ? ' · Razorpay: ' . esc_html($c['err']) : '') . ' · WP admin में Key ID और Secret एक ही मोड (Test या Live) की होनी चाहिए';
     return '💳 पेमेंट: ⚠️ Razorpay से जवाब नहीं आया (' . esc_html($c['auth']) . '), थोड़ी देर बाद Refresh करें';
 }
 
@@ -161,7 +183,9 @@ function eh_mns_pay_verify(WP_REST_Request $q) {
 /* ---------- numbers (WP admin + mini app) ---------- */
 function eh_mns_pay_stats() {
     global $wpdb; $t = eh_mns_pay_table(); $mid = (new DateTime('today', wp_timezone()))->getTimestamp();
-    $s = ['students' => (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key = 'eh_mns_paid' AND meta_value = '1'"), 'today' => 0, 'live_n' => 0, 'live_sum' => 0, 'test_n' => 0, 'open' => 0, 'check_n' => 0];
+    $n = (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->usermeta} WHERE meta_key = 'eh_mns_paid' AND meta_value = '1'");
+    if (eh_rzp_mode() === 'live') $n -= (int) $wpdb->get_var("SELECT COUNT(*) FROM {$wpdb->usermeta} a JOIN {$wpdb->usermeta} b ON b.user_id = a.user_id AND b.meta_key = 'eh_mns_paid_via' AND b.meta_value LIKE 'razorpay test%' WHERE a.meta_key = 'eh_mns_paid' AND a.meta_value = '1'");
+    $s = ['students' => max(0, $n), 'today' => 0, 'live_n' => 0, 'live_sum' => 0, 'test_n' => 0, 'open' => 0, 'check_n' => 0];
     if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) !== $t) return $s;
     $r = $wpdb->get_row($wpdb->prepare("SELECT SUM(status='paid' AND mode='live' AND kind='') ln, SUM(CASE WHEN status='paid' AND mode='live' AND kind='' THEN amount ELSE 0 END) ls, SUM(status='paid' AND mode='test' AND kind='') tn,
         SUM(status='paid' AND kind='' AND paid >= %d) td, SUM(status='created' AND kind='') op, SUM(status='paid' AND kind='check') ck FROM $t", $mid), ARRAY_A) ?: [];
@@ -176,7 +200,7 @@ function eh_mns_batch_students($limit = 500) {
         $u = get_userdata((int) $id); if (!$u) continue;
         $p = $wpdb->get_row($wpdb->prepare("SELECT amount, mode, paid FROM $t WHERE uid = %d AND status = 'paid' AND kind = '' ORDER BY id DESC LIMIT 1", (int) $id), ARRAY_A);
         $out[] = ['uid' => (int) $id, 'name' => $u->display_name, 'email' => $u->user_email, 'at' => (int) ($p['paid'] ?? get_user_meta((int) $id, 'eh_mns_paid_at', true)),
-            'amount' => $p ? (int) $p['amount'] : 0, 'how' => $p ? ($p['mode'] === 'test' ? 'टेस्ट पेमेंट' : 'ऑनलाइन') : 'एडमिन ने जोड़ा'];
+            'amount' => $p ? (int) $p['amount'] : 0, 'how' => $p ? ($p['mode'] === 'test' ? (eh_rzp_mode() === 'live' ? 'टेस्ट पेमेंट (Live में मान्य नहीं)' : 'टेस्ट पेमेंट') : 'ऑनलाइन') : 'एडमिन ने जोड़ा'];
     }
     return $out;
 }
@@ -203,14 +227,14 @@ add_action('admin_post_eh_mns_pay_settings', function () {
         if ($sec !== '') update_option('eh_rzp_ksec', $sec, false); /* blank = keep the saved secret */
     }
     $msg = 'pay';
-    if (eh_mns_pay_ready()) { [$code] = eh_rzp_api('GET', 'orders?count=1'); $msg = $code === 200 ? 'payok' : 'paybad'; }
+    if (eh_mns_pay_ready()) { $c = eh_mns_pay_check(); $msg = $c['auth'] === 'ok' ? 'payok' : 'paybad'; }
     wp_safe_redirect(admin_url('admin.php?page=eh-mns&saved=' . $msg . '#pay')); exit;
 });
 function eh_mns_pay_admin() {
     $s = eh_mns_pay_stats(); $ready = eh_mns_pay_ready(); $kid = eh_rzp_kid(); $sec = eh_rzp_sec();
     $sv = sanitize_key($_GET['saved'] ?? '');
     if ($sv === 'payok') echo '<div class="notice notice-success"><p>Razorpay keys सही हैं, जुड़ गया।</p></div>';
-    if ($sv === 'paybad') echo '<div class="notice notice-error"><p>Razorpay ने ये keys नहीं मानीं। Key ID और Key Secret दोबारा देखकर डालें।</p></div>'; ?>
+    if ($sv === 'paybad') { $l = get_option('eh_rzp_last', []); echo '<div class="notice notice-error"><p>Razorpay ने ये keys नहीं मानीं। Key ID और Key Secret दोनों एक ही मोड (Test या Live) के होने चाहिए, दोबारा देखकर डालें।' . (!empty($l['err']) ? ' Razorpay का जवाब: ' . esc_html($l['err']) : '') . '</p></div>'; } ?>
 <h2 id="pay" style="margin-top:28px">बैच और पेमेंट (Razorpay)</h2>
 <p>बैच में विद्यार्थी: <b><?php echo (int) $s['students']; ?></b> · आज जुड़े: <?php echo (int) $s['today']; ?> · असली पेमेंट: <?php echo (int) $s['live_n']; ?> (₹<?php echo esc_html(number_format($s['live_sum'] / 100)); ?>) · टेस्ट पेमेंट: <?php echo (int) $s['test_n']; ?> · अधूरे: <?php echo (int) $s['open']; ?></p>
 <p>स्थिति: <?php echo $ready ? '<b style="color:#0f8a4f">चालू</b> · ' . (eh_rzp_mode() === 'live' ? '<b>Live keys</b> (असली पैसा)' : '<b>Test keys</b> (असली पैसा नहीं कटेगा)') : '<b style="color:#c2281d">बंद</b> (keys नहीं डाली)'; ?>

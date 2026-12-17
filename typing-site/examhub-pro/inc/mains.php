@@ -59,7 +59,7 @@ function eh_mns_gate() { return get_option('eh_mns_gate', '0') === '1'; }
 function eh_mns_access($uid = 0) {
     $uid = $uid ?: get_current_user_id(); if (!$uid || !eh_mns_visible($uid)) return false;
     if (!eh_mns_gate() || user_can($uid, 'manage_options')) return true;
-    return (bool) get_user_meta($uid, 'eh_mns_paid', true);
+    return function_exists('eh_mns_paid') ? eh_mns_paid($uid) : (bool) get_user_meta($uid, 'eh_mns_paid', true);
 }
 
 /* ---------- routes + table ---------- */
