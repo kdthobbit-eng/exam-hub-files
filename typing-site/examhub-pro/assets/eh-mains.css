@@ -761,3 +761,47 @@ html.mn-isfs body{background:#fff}
 .mx-rcol ol b{color:var(--ink)}
 @media (max-width:760px){.mx-rules{grid-template-columns:1fr}}
 .mx-st.is-res .mx-stb{background:var(--ok);border-color:var(--ok);box-shadow:0 8px 22px -12px rgba(15,138,79,.6)}
+
+/* ===== Focus mode (owner 17 Dec): while a test runs, only the test is on screen ===== */
+body.mn-focus .xh,body.mn-focus .xh-drawer,body.mn-focus .eh-ticker,body.mn-focus .eh-header,body.mn-focus .eh-cta-strip,body.mn-focus .eh-footer,
+body.mn-focus #ehlv,body.mn-focus #ehlvp,body.mn-focus .eh-totop,body.mn-focus .eh-upc-pill,body.mn-focus #wpadminbar{display:none!important}
+html:has(body.mn-focus){margin-top:0!important}
+body.mn-focus{background:var(--alt)}
+body.mn-focus .mn-bar{position:sticky;top:0;z-index:50;box-shadow:0 8px 20px -18px rgba(75,49,29,.5)}
+body.mn-focus .mn-bar-in{height:56px}
+body.mn-focus .mn-run{padding-top:18px}
+
+/* ===== Question paper: exam-paper serif, calm measure, clear numbering ===== */
+body.mn-focus .mn-paper{padding:34px 40px 30px}
+.mn-focus .mn-ptop{flex-direction:column;align-items:center;text-align:center;gap:4px;border-bottom:3px double var(--ink);padding-bottom:14px;margin-bottom:18px}
+.mn-focus .mn-ptop b{font:700 19px/1.3 "Source Serif 4",Georgia,serif;letter-spacing:.06em}
+.mn-focus .mn-ptop small{font:400 14px/1.4 "Source Serif 4",Georgia,serif;font-style:italic}
+.mn-focus .mn-ptop>span{color:var(--ink);font:600 14px "Source Serif 4",Georgia,serif;letter-spacing:.02em}
+.mn-focus .mn-inst{background:transparent;border:0;border-left:3px solid var(--saf);border-radius:0;padding:4px 0 4px 14px;font:400 15.5px/1.65 "Source Serif 4",Georgia,serif;color:var(--ink)}
+.mn-focus .mn-q{padding:24px 0 18px}
+.mn-focus .mn-q h2{align-items:baseline;font:700 21px/1.35 "Source Serif 4",Georgia,serif;letter-spacing:.005em;border-bottom:1px solid var(--line);padding-bottom:10px;margin:0 0 14px}
+.mn-focus .mn-q h2 span{font:700 13.5px var(--fd,sans-serif);color:var(--br);background:transparent;border:1.5px solid currentColor;border-radius:999px;padding:2px 10px}
+.mn-focus .mn-q h2 span::after{content:" marks";font-weight:600}
+.mn-focus .mn-qb{max-width:72ch;font:400 18px/1.85 "Source Serif 4","Noto Serif Devanagari",Georgia,serif;color:#1d1a17;hyphens:manual}
+.mn-focus .mn-qb p{margin:0 0 14px}
+.mn-focus .mn-qb b,.mn-focus .mn-qb strong{font-weight:700}
+.mn-focus .mn-qb ol,.mn-focus .mn-qb ul{margin:6px 0 16px;padding-left:28px}
+.mn-focus .mn-qb li{margin:0 0 8px;padding-left:4px}
+.mn-focus .mn-qb ol[type=a],.mn-focus .mn-qb ol.la{list-style:lower-alpha}
+.mn-focus .mn-qb blockquote,.mn-focus .mn-qb .psg{background:#fffdf8;border:1px solid #eadfcf;border-left:3px solid var(--saf);border-radius:4px 12px 12px 4px;padding:16px 20px;margin:12px 0 18px;text-align:justify}
+.mn-focus .mn-qb [lang=hi],.mn-focus .mn-qb .hi{font-family:"Noto Serif Devanagari","Source Serif 4",serif;font-size:18.5px;line-height:1.95}
+.mn-focus .mn-endp{font:italic 600 14px "Source Serif 4",Georgia,serif;letter-spacing:.18em}
+.mn-focus .mn-jump{top:56px;border-bottom:1px solid var(--line);padding:10px 0;margin-bottom:4px}
+.mn-focus .mn-jump a{font-size:14px;padding:6px 12px;border-radius:999px}
+@media (max-width:960px){
+  body.mn-focus .mn-timer{top:56px}
+}
+@media (max-width:600px){
+  body.mn-focus .mn-paper{padding:22px 18px}
+  .mn-focus .mn-ptop b{font-size:16px}
+  .mn-focus .mn-q h2{font-size:19px}
+  .mn-focus .mn-qb{font-size:17px;line-height:1.8}
+  .mn-focus .mn-qb [lang=hi],.mn-focus .mn-qb .hi{font-size:17.5px}
+  .mn-focus .mn-qb blockquote,.mn-focus .mn-qb .psg{padding:12px 14px;text-align:left}
+  .mn-focus .mn-jump a{padding:5px 10px;font-size:13px}
+}

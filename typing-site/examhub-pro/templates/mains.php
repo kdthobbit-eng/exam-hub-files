@@ -36,6 +36,11 @@ $cfg['rules'] = [
     'sec' => ['<b>One section</b>, <b>{min}-minute timer</b>, starts on Begin test.', 'Write on <b>plain paper</b>, question number at the top.', 'Then <b>{grace} minutes only for upload</b>.', 'Upload photos or a PDF, then press <b>Submit Copy</b>.'],
 ];
 $cfg['kick'] = ['copy' => 'Copy Mode · Stage-II', 'typing' => 'Typing · Stage-III', 'exam' => 'Exam Mode · Stage-II + III', 'sec' => 'Sectional Test · Copy Mode'];
+/* owner 17 Dec: once a test is running, only the test shows (no site header, menu, footer, live badge) and the paper gets an exam-paper serif */
+if ($R && $T && $R['status'] === 'writing' && (int) $R['started']) {
+    add_filter('body_class', function ($c) { $c[] = 'mn-focus'; return $c; });
+    add_action('wp_enqueue_scripts', function () { wp_enqueue_style('eh-mns-paper', 'https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;0,8..60,700;1,8..60,400&family=Noto+Serif+Devanagari:wght@400;600;700&display=swap', [], null); }, 30);
+}
 wp_add_inline_script('eh-mns', 'window.EHM=' . wp_json_encode($cfg, JSON_UNESCAPED_UNICODE) . ';', 'before');
 
 $mi = function ($p) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' . $p . '</svg>'; };

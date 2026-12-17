@@ -70,18 +70,7 @@ $feat = [
     </div>
   </div>
   <div class="mx-art"><?php echo $pic($PH['court'], '', '', 'mx-hph', true); ?>
-  <?php if ($open): $ot = eh_mns_test($open['test']); $tm = eh_mns_times($open); $begun = $open['status'] !== 'writing' || (int) $open['started']; ?>
-  <?php $pz = $open['status'] === 'writing' && $begun && !empty($tm['paused']); $pl = max(0, $tm['write_end'] - time()) ?: max(0, $tm['upload_end'] - time()); ?>
-  <div class="mn-resume" data-end="<?php echo (int) ($open['status'] === 'writing' && $begun && !$pz ? $tm['upload_end'] : 0); ?>">
-    <p class="mn-tl-h"><span class="mx-live"></span>Continue · जहाँ छोड़ा था</p>
-    <h3><?php echo esc_html($ot['title'] ?? $open['test']); ?></h3>
-    <p><?php echo esc_html(ucfirst(eh_mns_mode_en($open['mode'])) . ($begun ? ' · started ' . wp_date('d M, h:i A', (int) $open['started']) : ' · not started')); ?></p>
-    <?php if ($pz): ?><p class="mn-rtime">Paused · time left <b><?php echo esc_html(sprintf('%d:%02d:%02d', intdiv($pl, 3600), intdiv($pl % 3600, 60), $pl % 60)); ?></b></p>
-    <?php elseif ($open['status'] === 'writing' && $begun): ?><p class="mn-rtime">Time left <b data-left>--:--</b></p><?php endif; ?>
-    <a class="mn-btn" href="<?php echo esc_url(eh_mns_next_url($open)); ?>"><?php echo $begun ? 'Resume Test' : 'Open Instructions'; ?><?php echo $ar; ?></a>
-    <small><?php echo $begun ? 'Timer is stopped until you press Resume Test. Resume से ही टाइमर चलेगा।' : 'Timer starts only on Begin test.'; ?></small>
-  </div>
-  <?php else: ?>
+  <?php /* owner 17 Dec: no resume card up here; Resume lives on the test's own card below */ ?>
   <div class="mx-rep" aria-label="Sample report card">
     <div class="mx-rep-h"><span><span class="mx-live"></span>Report Card</span><em>Sample · नमूना</em></div>
     <div class="mx-rep-b">
@@ -95,7 +84,6 @@ $feat = [
     </ul>
     <p class="mx-rep-f"><?php echo $ck; ?>Section-wise remarks + checked copy</p>
   </div>
-  <?php endif; ?>
   </div>
 </div></section>
 
