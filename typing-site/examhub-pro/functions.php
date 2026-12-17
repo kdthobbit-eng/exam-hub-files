@@ -97,7 +97,7 @@ function eh_opt($key) {
         'youtube'    => 'https://youtube.com/@xlstudy',
         'yt_uploads' => 'UULVgYVqxSwVv2ddAzflWBJT1A,UULFgYVqxSwVv2ddAzflWBJT1A,UUgYVqxSwVv2ddAzflWBJT1A', /* live classes, then videos, then all uploads */
         'whatsapp'   => '919455015600',
-        'brand'      => 'UPSSSC Alert',
+        'brand'      => 'UPSSSC ALERT',
         'brand_sub'  => 'by XL Study',
         'brand_typing' => 'Alert Typing', /* name shown in the header of the typing pages */
         'tagline'    => 'Typing practice for government exams — real exam format, fully free',
@@ -105,8 +105,16 @@ function eh_opt($key) {
         'allowed_error' => 5,
     ];
     $v = get_option('eh_' . $key, null);
-    return ($v === null || $v === '' || $v === false) ? ($defaults[$key] ?? '') : $v;
+    $v = ($v === null || $v === '' || $v === false) ? ($defaults[$key] ?? '') : $v;
+    return $key === 'brand' ? eh_caps_brand($v) : $v; /* Dec 17 user: name always "UPSSSC ALERT", all capitals */
 }
+function eh_caps_brand($s) { return is_string($s) ? preg_replace('/upsssc\s+alert/i', 'UPSSSC ALERT', $s) : $s; }
+/* Site name everywhere Google reads it (title, og:site_name, WebSite/Organization schema): UPSSSC ALERT */
+if (!is_admin()) add_filter('option_blogname', 'eh_caps_brand');
+add_filter('rank_math/json_ld', function ($data) {
+    array_walk_recursive($data, function (&$v, $k) { if ($k === 'name' || $k === 'alternateName') $v = eh_caps_brand($v); });
+    return $data;
+}, 99);
 
 /* ---------- routes ---------- */
 add_action('init', function () {
