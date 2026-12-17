@@ -458,7 +458,7 @@
 .mn-fsbox .mn-btn{width:100%;margin:0 0 10px}
 .mn-fsbar{position:sticky;top:var(--mn-hh,0);z-index:30;display:flex;justify-content:center;align-items:center;gap:12px;background:#fff1e6;border-bottom:1px solid #f3d6bf;padding:8px 14px;font-size:14.5px;color:var(--br1);font-weight:600}
 .mn-fsbar[hidden]{display:none}
-html.mn-isfs .eh-header{position:static}
+html.mn-isfs .eh-header,html.mn-isfs .xh{position:static}
 html.mn-isfs body{background:#fff}
 
 @media (max-width:1100px){.mn-path{grid-template-columns:repeat(3,1fr)}.mn-path li:after{display:none}.mn-learn{grid-template-columns:repeat(2,1fr)}}

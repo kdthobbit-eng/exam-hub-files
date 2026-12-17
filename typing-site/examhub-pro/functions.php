@@ -279,9 +279,12 @@ function eh_exam_card($e, $attempts = 0) {
 function eh_t($en, $hi) { return '<span class="l-en">' . $en . '</span><span class="l-hi" lang="hi">' . $hi . '</span>'; }
 function eh_wa_url($text = '') { return 'https://wa.me/' . preg_replace('/\D/', '', (string) eh_opt('whatsapp')) . ($text !== '' ? '?text=' . rawurlencode($text) : ''); }
 function eh_last_em($s) { $s = esc_html(trim((string) $s)); $p = strrpos($s, ' '); return $p === false ? $s : substr($s, 0, $p) . ' <em>' . substr($s, $p + 1) . '</em>'; }
-function eh_logo() {
+function eh_brand_name() {
     $v = function_exists('get_query_var') ? get_query_var('eh_view') : '';
-    $name = is_front_page() || $v === 'dashboard' || get_query_var('eh_hcr') ? eh_opt('brand') : ($v === 'mockhub' ? 'MOCK ALERT' : 'TYPING ALERT');
+    return is_front_page() || $v === 'dashboard' || get_query_var('eh_hcr') ? eh_opt('brand') : ($v === 'mockhub' ? 'MOCK ALERT' : 'TYPING ALERT');
+}
+function eh_logo() {
+    $name = eh_brand_name();
     return '<span class="eh-logo-mark"><img src="' . esc_url(EH_URI . '/assets/logo-mark-128.png') . '" alt="" width="64" height="64"></span><span class="eh-logo-txt"><span class="eh-logo-name">' . eh_last_em($name) . '</span>' . (eh_opt('brand_sub') ? '<small>' . esc_html(eh_opt('brand_sub')) . '</small>' : '') . '</span>';
 }
 /* UPSSSC Junior Assistant typing tests go first in every exam list */
@@ -325,6 +328,8 @@ function eh_menu_icon($path) {
         '/blog/' => '<path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-3.5 12V16h7v-1.5A6.5 6.5 0 0 0 12 2.5z"/>',
         '/ahc-ro-aro-rank/' => '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
         '/ahc-mains/' => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
+        '/#batches' => '<path d="m2.5 9 9.5-4.5L21.5 9 12 13.5z"/><path d="M6.5 11v5c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-5"/><path d="M21.5 9v5"/>',
+        '/?site=1#batches' => '<path d="m2.5 9 9.5-4.5L21.5 9 12 13.5z"/><path d="M6.5 11v5c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-5"/><path d="M21.5 9v5"/>',
         '/xl-admin/' => '<path d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.3 7.5 10 4.3-1.7 7.5-5.4 7.5-10v-6z"/><path d="m9 12 2 2 4-4"/>',
     ];
     if ($path === '/mock-test/') return '<span class="eh-mi eh-mi-live" aria-hidden="true"><i></i></span>';
@@ -362,6 +367,24 @@ add_filter('wp_nav_menu_items', function ($items, $args) {
     $p = strpos($items, '</li>');
     return $p === false ? $li . $items : substr($items, 0, $p + 5) . $li . substr($items, $p + 5);
 }, 10, 2);
+/* left slide-in side menu (owner, 17 Dec): [path, label, tone, badge]. tone: live / gold / green / violet / '' */
+function eh_side_items() {
+    $in = is_user_logged_in();
+    $home = $in ? '/?site=1' : '/';
+    $l = $in ? [['/my-dashboard/', 'My Dashboard', '', ''], [$home, 'Website Home', '', '']] : [['/', 'Home', '', '']];
+    $l[] = ['/mock-test/', 'Live Mock', 'live', 'LIVE'];
+    $l[] = ['/ahc-ro-aro-rank/', 'HC RO/ARO Rank', 'gold', '2026'];
+    $l[] = [$home . '#batches', 'Batches', '', ''];
+    $l[] = ['/exams/', 'Typing (All Exams)', '', ''];
+    $l[] = ['/live-typing/', 'Live Typing', 'green', ''];
+    if (!$in) $l[] = ['/demo-typing/', 'Demo Typing', '', ''];
+    $l[] = ['/download-passages/', 'Download Passages', '', ''];
+    $l[] = ['/exam-based-result/', 'Result', '', ''];
+    $l[] = ['/blog/', 'Typing Tips', '', ''];
+    if (function_exists('eh_mns_visible') && eh_mns_visible()) $l[] = ['/ahc-mains/', 'AHC Mains', 'violet', current_user_can('manage_options') && !(function_exists('eh_mns_public') && eh_mns_public()) ? 'ADMIN' : ''];
+    if ($in && current_user_can('manage_options')) $l[] = ['/xl-admin/', 'Admin Panel', 'violet', ''];
+    return $l;
+}
 function eh_default_menu() {
     $items = is_user_logged_in()
         ? array_merge([['/my-dashboard/', 'Dashboard'], ['/?site=1', 'Website Home']], array_values(array_diff_key(eh_member_links(), ['history' => 1])), array_values(eh_admin_links()))

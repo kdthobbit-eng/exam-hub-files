@@ -34,7 +34,7 @@
       }, function () { return { ok: false, msg: 'Check your internet connection and try again.' }; });
   }
   /* the site header is sticky, so sticky parts of this page sit just under it */
-  function hh() { var h = $('.eh-header'); document.documentElement.style.setProperty('--mn-hh', (h ? h.offsetHeight : 0) + 'px'); }
+  function hh() { var h = $('.xh') || $('.eh-header'); document.documentElement.style.setProperty('--mn-hh', (h ? h.offsetHeight : 0) + 'px'); }
   hh(); window.addEventListener('resize', hh);
 
   /* ================= start modal (home) ================= */

@@ -126,3 +126,9 @@ Last update: 14 Nov 2026.
 - RESTORE POINT: branch `backup/home-before-cleanup-2026-12-17` (= a203441). Quick undo of the bands only: `$uh_old_bands = true` in front-page.php.
 - Phone header (≤900px): ☰ on the left, "by XL Study" on the right. The phone menu now starts at 900px (was 980px): Chrome desktop mode on a phone (~980px) showed the desktop header with the menu stacked over the logo.
 - Hero has 3 buttons (Live Mock Test, Live Typing, HC RO/ARO Typing full width). Home no longer loads eh-mock.css.
+
+## New top bar + left side menu (Dec 17)
+- Owner asked for a header like a reference site: floating rounded top bar (side-menu button on the left, "Live Mock" / "Live Typing" pills, Login on the right) and a left slide-in side menu (logo + tagline, English/Hindi typing tiles, menu rows with icons, soft coloured rows for Live Mock / HC RO/ARO Rank / Live Typing / AHC Mains / Admin Panel, social icons and Login or profile at the bottom).
+- Markup in header.php (classes `xh-*`), items in `eh_side_items()` (functions.php), CSS at the end of style.css, JS at the end of assets/eh-site.js. `/exams/?lang=en|hi` now preselects the language filter.
+- Old header classes (`eh-header`, `eh-nav`, `eh-menu`) are no longer printed; their CSS is left in place but unused.
+- Restore point: branch `backup/header-before-sidebar-2026-12-17` (= bd46569).
