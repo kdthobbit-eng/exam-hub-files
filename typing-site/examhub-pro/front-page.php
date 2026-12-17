@@ -70,7 +70,6 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
     <div class="uh-cta">
       <a class="uh-btn" href="<?php echo esc_url(home_url('/mock-test/')); ?>"><?php echo eh_t('Live Mock Test', 'लाइव मॉक टेस्ट'); ?><?php echo $arrow; ?></a>
       <a class="uh-btn uh-btn-o" href="<?php echo esc_url(home_url('/live-typing/')); ?>"><?php echo eh_t('Live Typing', 'लाइव टाइपिंग'); ?><?php echo $arrow; ?></a>
-      <a class="uh-btn uh-btn-o" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>">HC RO/ARO Rank Checker<?php echo $arrow; ?></a>
       <a class="uh-btn uh-btn-hc" href="<?php echo esc_url(home_url('/exam/allahabad-high-court-ro-aro-english-typing-ahc/')); ?>"><?php echo eh_t('HC RO/ARO Typing', 'HC RO/ARO टाइपिंग'); ?><?php echo $arrow; ?></a>
       <?php if (function_exists('eh_mns_public') && eh_mns_public()): ?><a class="uh-btn uh-btn-mns" href="<?php echo esc_url(eh_mns_url()); ?>"><?php echo eh_t('AHC Mains · Copy + Typing', 'AHC Mains · कॉपी + टाइपिंग'); ?><?php echo $arrow; ?></a><?php endif; ?>
     </div>
@@ -85,6 +84,10 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
   </div>
 </section>
 
+<?php /* owner (17 Dec): the RO/ARO rank checker band and the Live Mock cards are off the home page; both stay in the ☰ menu
+   (Live Mock, HC RO/ARO Rank). Set $uh_old_bands to true to show them again. Restore point: branch backup/home-before-cleanup-2026-12-17 */
+$uh_old_bands = false;
+if ($uh_old_bands): ?>
 <section class="uh-hx"><div class="wrap">
   <div class="uh-hx-in">
     <div class="uh-hx-txt">
@@ -115,6 +118,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
     </a>
   </div>
 </div></section>
+<?php endif; ?>
 
 <?php if (function_exists('eh_mns_public') && eh_mns_public()): ?>
 <section class="uh-mn"><div class="wrap">
@@ -135,7 +139,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
 </div></section>
 <?php endif; ?>
 
-<?php if (function_exists('eh_mock_cards')): ?>
+<?php if ($uh_old_bands && function_exists('eh_mock_cards')): ?>
 <section class="mx mx-home"><div class="mx-wrap">
   <div class="mx-head"><div><span class="mx-kick"><i></i>Live Mock Test</span><h2><?php echo eh_stet_on() ? 'UP Super TET · <em>TGT</em> · <em>PGT</em>' : 'UP <em>TGT</em> · <em>PGT</em> · <em>AHC RO/ARO</em>'; ?> — लाइव मॉक</h2><p>असली परीक्षा जैसा टेस्ट, तुरंत स्कोर, रैंक और परसेंटाइल। बिल्कुल फ्री।</p></div><a class="mx-all" href="<?php echo esc_url(home_url('/mock-test/')); ?>">सभी मॉक देखें →</a></div>
   <?php echo eh_mock_cards(); ?>

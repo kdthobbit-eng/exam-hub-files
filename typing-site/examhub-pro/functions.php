@@ -61,7 +61,8 @@ add_action('wp_enqueue_scripts', function () {
        text shows at once in the fallback font and switches when the web font arrives (display=swap) */
     wp_enqueue_style('eh-style', get_stylesheet_uri(), [], EH_VER);
     wp_enqueue_script('eh-site', EH_URI . '/assets/eh-site.js', [], EH_VER, true);
-    if ($mock) wp_enqueue_style('eh-mock', EH_URI . '/assets/eh-mock.css', ['eh-style'], EH_VER);
+    /* the home page no longer shows the mock cards (17 Dec), so it skips the mock stylesheet */
+    if ($mock && !is_front_page()) wp_enqueue_style('eh-mock', EH_URI . '/assets/eh-mock.css', ['eh-style'], EH_VER);
     if (get_query_var('eh_view') === 'dashboard') { wp_enqueue_style('eh-dash', EH_URI . '/assets/eh-dash.css', ['eh-style'], EH_VER); }
     if (is_front_page()) {
         wp_enqueue_style('eh-home', EH_URI . '/assets/eh-home.css', ['eh-style'], EH_VER);
@@ -322,6 +323,7 @@ function eh_menu_icon($path) {
         '/demo-typing/' => '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/>',
         '/exam-based-result/' => '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
         '/blog/' => '<path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-3.5 12V16h7v-1.5A6.5 6.5 0 0 0 12 2.5z"/>',
+        '/ahc-ro-aro-rank/' => '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
         '/ahc-mains/' => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
         '/xl-admin/' => '<path d="M12 2.5 4.5 5.5v6c0 4.6 3.2 8.3 7.5 10 4.3-1.7 7.5-5.4 7.5-10v-6z"/><path d="m9 12 2 2 4-4"/>',
     ];
@@ -333,7 +335,7 @@ function eh_member_links() {
     return [
         /* owner's team (16 Dec): typing has two parts only, Typing (all exams) and Live Typing. Exam Hall is hidden (page kept);
            Typing Insight now sits inside My Dashboard. */
-        'mock' => ['/mock-test/', 'Live Mock'], 'exams' => ['/exams/', 'Typing'], 'live' => ['/live-typing/', 'Live Typing'], 'history' => ['/my-dashboard/', 'My Dashboard'],
+        'mock' => ['/mock-test/', 'Live Mock'], 'hcrank' => ['/ahc-ro-aro-rank/', 'HC RO/ARO Rank'], 'exams' => ['/exams/', 'Typing'], 'live' => ['/live-typing/', 'Live Typing'], 'history' => ['/my-dashboard/', 'My Dashboard'],
         'download' => ['/download-passages/', 'Download Passages'],
     ];
 }
@@ -363,7 +365,7 @@ add_filter('wp_nav_menu_items', function ($items, $args) {
 function eh_default_menu() {
     $items = is_user_logged_in()
         ? array_merge([['/my-dashboard/', 'Dashboard'], ['/?site=1', 'Website Home']], array_values(array_diff_key(eh_member_links(), ['history' => 1])), array_values(eh_admin_links()))
-        : [['/', 'Home'], ['/mock-test/', 'Live Mock'], ['/exams/', 'Exams'], ['/demo-typing/', 'Demo Typing'], ['/live-typing/', 'Live Typing'], ['/exam-based-result/', 'Result'], ['/blog/', 'Typing Tips']];
+        : [['/', 'Home'], ['/mock-test/', 'Live Mock'], ['/ahc-ro-aro-rank/', 'HC RO/ARO Rank'], ['/exams/', 'Exams'], ['/demo-typing/', 'Demo Typing'], ['/live-typing/', 'Live Typing'], ['/exam-based-result/', 'Result'], ['/blog/', 'Typing Tips']];
     echo '<ul class="eh-menu">';
     $cur = rtrim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/') . '/';
     foreach ($items as $i) echo '<li' . ($cur === $i[0] ? ' class="current-menu-item"' : '') . '><a href="' . esc_url(home_url($i[0])) . '">' . eh_menu_icon($i[0]) . '<span class="eh-ml">' . esc_html($i[1]) . '</span></a></li>';

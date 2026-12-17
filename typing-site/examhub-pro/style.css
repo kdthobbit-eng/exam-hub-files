@@ -205,11 +205,15 @@ p{margin:0 0 1em}
   .eh-res-grid{grid-template-columns:repeat(2,1fr)}
   .eh-form{grid-template-columns:1fr 1fr}
   .eh-foot-grid{grid-template-columns:1fr 1fr}
+  .eh-hero-card{transform:none}
+}
+/* phone menu starts at 900px, the same width where the desktop header starts (17 Dec). It used to start at 980px, so a phone
+   in Chrome's desktop mode (about 980px wide) got the desktop header with a stacked menu over the logo. */
+@media(max-width:900px){
   .eh-burger{display:block}
   .eh-nav{display:none;position:absolute;top:68px;left:0;right:0;background:var(--paper);border-bottom:1px solid var(--line);flex-direction:column;align-items:stretch;padding:12px 20px 18px}
   body.nav-open .eh-nav{display:flex}
   .eh-menu{flex-direction:column}
-  .eh-hero-card{transform:none}
 }
 @media(max-width:560px){
   .eh-form,.eh-feat,.eh-info{grid-template-columns:1fr}
@@ -944,7 +948,7 @@ html,body{overflow-x:clip}
 }
 @media(max-width:900px){
   .eh-header-in{position:relative;justify-content:center}
-  .eh-burger{position:absolute;right:16px;top:50%;transform:translateY(-50%)}
+  .eh-burger{position:absolute;left:12px;right:auto;top:50%;transform:translateY(-50%);padding:4px 6px}
 }
 
 /* brand lockup, as in the UPSSSC Alert logo: icon, bar, two-line name in the logo browns */
@@ -972,7 +976,7 @@ html,body{overflow-x:clip}
 }
 @media(max-width:900px){
   .eh-header .eh-logo-txt small{display:none}
-  .eh-xl{display:flex;flex-direction:column;position:absolute;left:16px;top:50%;transform:translateY(-50%);line-height:1}
+  .eh-xl{display:flex;flex-direction:column;align-items:flex-end;text-align:right;position:absolute;left:auto;right:16px;top:50%;transform:translateY(-50%);line-height:1}
   .eh-xl small{font:700 9px Inter,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--mute)}
   .eh-xl b{font:800 15px/1.1 "Bricolage Grotesque",Inter,sans-serif;color:var(--br2)}
   .eh-xl em{font:400 italic 18px/1 "Instrument Serif",Georgia,serif;color:var(--br1)}
@@ -1775,3 +1779,5 @@ body.eh-mockauth .eh-footer{display:none!important}
 .eh-prow:has(input:checked){background:#fff7ed;box-shadow:inset 3px 0 0 #e8590c}
 .eh-prow:has(input:checked) .t{color:#111}
 @media(max-width:600px){.eh-lvf{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.eh-lvf button{flex:none}}
+/* desktop header (17 Dec): the menu row wraps instead of running off the edge at 901-1240px (phone desktop mode, small laptops) */
+@media(min-width:901px){.eh-header .eh-menu{flex-wrap:wrap;row-gap:2px}}

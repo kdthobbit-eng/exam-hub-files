@@ -120,3 +120,9 @@ Last update: 14 Nov 2026.
 - `eh_mns_state_html($r)` (inc/mains.php): status box per test card (Start Test / Resume Test / Test Submitted + progress bar + track / Result Out + View Results / Typing complete). `/mns/mine` returns it as `state`; eh-mains.js swaps `[data-st="<id>"]` every 30 s.
 - `eh_mns_typing_rules()`, `eh_mns_write_rules()`: easy Hindi rules; shown in the start dialog (copy, typing), on the home "नियम" panel (`#rules`, under the test tabs) and on the typing page (?mains=) above the usual instructions.
 - Home order now: hero, Test Library, My Tests, features, how, sections, pattern. Mode buttons read "Start Copy / Start Typing / Start Exam"; sectional "Start" or "Retake".
+
+## Home page cleanup + header fix (Dec 17)
+- Owner asked: ☰ menu button to the left on phones, rank checker button + RO/ARO rank band and the big Live Mock cards off the home page (pages stay; reachable from the ☰ menu: Live Mock, new link "HC RO/ARO Rank"), batches stay, no colour change yet (colours to be discussed later).
+- RESTORE POINT: branch `backup/home-before-cleanup-2026-12-17` (= a203441). Quick undo of the bands only: `$uh_old_bands = true` in front-page.php.
+- Phone header (≤900px): ☰ on the left, "by XL Study" on the right. The phone menu now starts at 900px (was 980px): Chrome desktop mode on a phone (~980px) showed the desktop header with the menu stacked over the logo.
+- Hero has 3 buttons (Live Mock Test, Live Typing, HC RO/ARO Typing full width). Home no longer loads eh-mock.css.
