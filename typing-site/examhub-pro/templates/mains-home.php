@@ -8,8 +8,8 @@ $full = eh_mns_tests_kind('full'); $mine = $uid ? eh_mns_user_rows($uid) : []; $
 $open = null; foreach ($mine as $r) if (in_array($r['status'], ['writing', 'typing'], true)) { $open = $r; break; }
 $byTest = []; foreach ($mine as $r) if (!isset($byTest[$r['test']])) $byTest[$r['test']] = $r; /* newest attempt of each test */
 $doneSec = 0; $doneFull = 0; $checked = 0;
-foreach ($byTest as $tid => $r) { $tt = eh_mns_test($tid); if (!$tt || $r['status'] === 'expired') continue; if (eh_mns_kind($tt) === 'sec') $doneSec++; else $doneFull++; if ($r['status'] === 'released') $checked++; }
-$nSec = count(eh_mns_tests_kind('sec'));
+foreach ($byTest as $tid => $r) { $tt = eh_mns_test($tid); if (!$tt || $r['status'] === 'expired') continue; $kd = eh_mns_kind($tt); if ($kd === 'sec') $doneSec++; elseif ($kd === 'full') $doneFull++; if ($r['status'] === 'released') $checked++; }
+$nSec = count(eh_mns_tests_kind('sec')); $typ = eh_mns_tests_kind('typ'); /* owner 17 Dec: 50 Stage-III typing tests in their own tab, as a list */
 $pay = function_exists('eh_mns_pay_ready') && eh_mns_pay_ready(); $fee = $pay ? eh_mns_fee() : 0; $paid = $uid && function_exists('eh_mns_paid') && eh_mns_paid($uid);
 $login = eh_login_page_url(eh_mns_url());
 $ck = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>';
@@ -62,7 +62,7 @@ $feat = [
     <div class="mx-stats">
       <span><b>150</b><small>Written marks</small></span>
       <span><b>50</b><small>Typing marks</small></span>
-      <span><b><?php echo count($full) + (int) $nSec; ?></b><small>Tests · <?php echo count($full); ?> full + <?php echo (int) $nSec; ?> sectional</small></span>
+      <span><b><?php echo count($full) + (int) $nSec + count($typ); ?></b><small>Tests · <?php echo count($full); ?> full + <?php echo (int) $nSec; ?> sectional<?php if ($typ) echo ' + ' . count($typ) . ' typing'; ?></small></span>
     </div>
     <div class="mn-cta">
       <?php if ($uid): ?><a class="mn-btn" href="#tests">Start a Test<?php echo $ar; ?></a><?php if ($mine): ?><a class="mn-btn mn-btn-o" href="#mine">My Tests (<?php echo count($mine); ?>)</a><?php else: ?><a class="mn-btn mn-btn-o" href="#how">How it works</a><?php endif; ?>
@@ -101,6 +101,7 @@ $feat = [
   <div class="mn-tabs" role="tablist" id="mn-tabs">
     <button type="button" role="tab" data-tab="full" class="on">Full Papers<i><?php echo count($full); ?></i></button>
     <?php foreach ($sm as $k => $m): ?><button type="button" role="tab" data-tab="<?php echo esc_attr($k); ?>"><?php echo esc_html(eh_mns_sec_short($k) . ' · ' . $m['label']); ?><i><?php echo count(eh_mns_tests_kind('sec', $k)); ?></i></button><?php endforeach; ?>
+    <?php if ($typ): ?><button type="button" role="tab" data-tab="typ" class="mn-tab-ty">⌨ Typing · टाइपिंग<i><?php echo count($typ); ?></i></button><?php endif; ?>
   </div>
 
   <div class="mn-tp on" data-panel="full">
@@ -130,6 +131,22 @@ $feat = [
     </div>
   </div>
   <?php endforeach; ?>
+  <?php if ($typ): ?>
+  <div class="mn-tp" data-panel="typ" hidden>
+    <div class="mn-tpbar"><p><b>Stage-III · English Typing</b> · अंग्रेज़ी टाइपिंग · 20 min · 50 marks · login ज़रूरी</p><a href="#rules">Typing rules<?php echo $ar; ?></a></div>
+    <ol class="mn-tylist">
+    <?php foreach ($typ as $t): $w = (int) ($t['typing']['words'] ?? 0); $r = $byTest[$t['id']] ?? null; $ch = '';
+      if ($r && $r['status'] === 'done' && (int) $r['typing_rid']) $ch = '<a class="mn-chip ok" href="' . esc_url(eh_mns_url($r['id'])) . '">' . (int) $r['typing_net'] . ' WPM</a>';
+      elseif ($r && $r['status'] === 'typing') $ch = '<span class="mn-chip st-typing">In progress</span>'; ?>
+      <li class="mn-ty<?php echo $r ? ' is-' . esc_attr($r['status']) : ''; ?>">
+        <span class="mn-no"><?php echo esc_html(str_pad((string) ($t['no'] ?? ''), 2, '0', STR_PAD_LEFT)); ?></span>
+        <div class="mn-tyx"><h3><?php echo esc_html($t['typing']['title'] ?? ($t['theme'] ?? $t['title'])); ?></h3><p><?php echo $w ? '≈' . number_format_i18n($w) . ' words · ' : ''; ?><?php echo (int) ($t['minutes'] ?? 20); ?> min · English</p></div>
+        <div class="mn-sgo"><?php echo $ch; echo $act($t, 'typing', ($r && $r['status'] !== 'typing') ? 'Retake' : 'Start', 'mn-gb'); ?></div>
+      </li>
+    <?php endforeach; ?>
+    </ol>
+  </div>
+  <?php endif; ?>
 
   <div class="mx-rules" id="rules">
     <div class="mx-rcol"><h3><span>⌨</span>Typing passage के नियम<small>Stage-III · 20 min</small></h3><ol><?php foreach (eh_mns_typing_rules() as $x) echo '<li>' . wp_kses($x, ['b' => []]) . '</li>'; ?></ol></div>

@@ -29,6 +29,9 @@ function eh_mns_data() {
     /* full-length tests stay in ahc-mains.json; sectional tests (one section each, copy mode only) in ahc-mains-sec.json */
     $sj = json_decode((string) @file_get_contents(EH_DIR . '/data/ahc-mains-sec.json'), true);
     if (is_array($sj) && !empty($sj['tests'])) foreach ($sj['tests'] as $t) if (!empty($t['id'])) $d['tests'][] = $t + ['kind' => 'sec'];
+    /* Stage-III typing practice (owner 17 Dec: "50 typing test ... mains wale section me hi"): typing only, 20 min, long passages */
+    $tj = json_decode((string) @file_get_contents(EH_DIR . '/data/ahc-mains-typing.json'), true);
+    if (is_array($tj) && !empty($tj['tests'])) foreach ($tj['tests'] as $t) if (!empty($t['id'])) $d['tests'][] = ['kind' => 'typ', 'sections' => []] + $t;
     $extra = get_option('eh_mns_extra', []); /* tests added later without a theme update (same shape as the JSON) */
     if (is_array($extra)) foreach ($extra as $t) if (!empty($t['id'])) $d['tests'][] = $t;
     return $d;
@@ -44,8 +47,8 @@ function eh_mns_typing_slug() { return eh_mns_data()['typing_slug'] ?? 'allahaba
 function eh_mns_total_marks($t) { return array_sum(array_map(function ($s) { return (float) $s['marks']; }, $t['sections'] ?? [])); }
 function eh_mns_modes() { return ['copy' => 'कॉपी मोड', 'typing' => 'टाइपिंग मोड', 'exam' => 'एग्जाम मोड']; }
 /* full = whole Stage-II paper (+ typing); sec = one section of the paper, written copy only */
-function eh_mns_kind($t) { return ($t['kind'] ?? '') === 'sec' ? 'sec' : 'full'; }
-function eh_mns_test_modes($t) { return eh_mns_kind($t) === 'sec' || empty($t['typing']) ? ['copy'] : array_keys(eh_mns_modes()); }
+function eh_mns_kind($t) { $k = $t['kind'] ?? ''; return in_array($k, ['sec', 'typ'], true) ? $k : 'full'; }
+function eh_mns_test_modes($t) { $k = eh_mns_kind($t); if ($k === 'typ') return ['typing']; return $k === 'sec' || empty($t['typing']) ? ['copy'] : array_keys(eh_mns_modes()); }
 function eh_mns_tests_kind($kind, $sec = '') {
     return array_values(array_filter(eh_mns_tests(), function ($t) use ($kind, $sec) { return eh_mns_kind($t) === $kind && ($sec === '' || strtoupper($t['sec'] ?? '') === $sec); }));
 }
@@ -217,7 +220,7 @@ function eh_mns_state_html($r) {
     $ar = '<svg class="mn-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
     $st = $r['status']; $u = esc_url(eh_mns_next_url($r)); $det = esc_url(eh_mns_url($r['id']));
     $md = esc_html(ucfirst(eh_mns_mode_en($r['mode'])));
-    $box = function ($cls, $kick, $body) { return '<div class="mx-st ' . $cls . '">' . '<p class="mx-stk">' . $kick . '</p>' . $body . '</div>'; };
+    $box = function ($cls, $kick, $body, $top = '') { return '<div class="mx-st ' . $cls . '">' . $top . '<p class="mx-stk">' . $kick . '</p>' . $body . '</div>'; };
     if ($st === 'writing' && !(int) $r['started'])
         return $box('is-new', '<i></i>' . $md . ' · शुरू नहीं हुआ', '<a class="mn-btn mx-stb" href="' . $u . '">Start Test' . $ar . '</a><small>Timer <b>Begin test</b> दबाने पर ही चलेगा।</small>');
     if ($st === 'writing') {
@@ -226,15 +229,18 @@ function eh_mns_state_html($r) {
         return $box('is-run', '<i></i>' . $md . ' · ' . ($tm['paused'] ? 'Paused' : 'In progress') . ' · <b>' . esc_html($left) . '</b> left', '<a class="mn-btn mx-stb" href="' . $u . '">Resume Test' . $ar . '</a><small>Timer रुका है, <b>Resume Test</b> दबाने पर ही चलेगा।</small>');
     }
     if ($st === 'typing')
-        return $box('is-run', '<i></i>' . $md . ' · Typing pending', '<a class="mn-btn mx-stb" href="' . $u . '">Resume Test' . $ar . '</a><small>20 मिनट का timer typing page पर <b>Start</b> दबाने पर ही चलेगा।</small>');
+        return $box('is-run', '<i></i>' . $md . ' · Typing pending · टाइपिंग बाकी', '<a class="mn-btn mx-stb" href="' . $u . '">Resume Test' . $ar . '</a><small>20 मिनट का timer typing page पर <b>Start</b> दबाने पर ही चलेगा।</small>');
     if ($st === 'submitted') {
         $chk = eh_mns_checking($r); $p = $chk ? 75 : 50;
         $at = (int) $r['submitted'] ? ' · ' . esc_html(wp_date('d M, h:i A', (int) $r['submitted'])) : '';
-        $ty = $r['mode'] === 'exam' && !(int) $r['typing_rid'] ? '<a class="mn-lnk" href="' . $det . '">Stage-III typing बाकी है' . $ar . '</a>' : '';
+        if ($r['mode'] === 'exam' && !(int) $r['typing_rid'])
+            return '<div class="mx-st is-pend"><p class="mx-stline"><span class="ok">✓ Test submitted' . $at . '</span><span class="pend"><i></i>Typing pending · टाइपिंग बाकी</span></p>'
+                . '<a class="mn-btn mx-stb" href="' . $det . '">Start Typing' . $ar . '</a><small>20 मिनट की Stage-III typing पूरी करें, फिर copy की जाँच का status यहीं दिखेगा।</small></div>';
+        $ty = ($r['mode'] === 'exam' && (int) $r['typing_rid']) ? '<p class="mx-stline"><span class="ok">✓ Written submitted</span><span class="ok">✓ Typing done · ' . (int) $r['typing_net'] . ' WPM</span></p>' : '';
         return $box('is-sub', '<i></i>Test Submitted ✓' . $at,
             '<div class="mx-ev"><span>Evaluation progress · जाँच</span><b>' . ($chk ? 'Being checked' : 'In queue') . '</b></div>'
             . '<span class="mx-evbar"><i style="width:' . $p . '%"></i></span>' . eh_mns_track_html($r)
-            . '<small>Result आते ही यहीं <b>View Results</b> दिखेगा।</small>' . $ty);
+            . '<small>Result आते ही यहीं <b>View Results</b> दिखेगा।</small>', $ty);
     }
     if ($st === 'released') {
         $t = eh_mns_test($r['test']); $mx = $t ? eh_mns_total_marks($t) : 150;

@@ -236,7 +236,7 @@ $pass = (float) $mx * 50 / 150; /* Stage-II minimum 50 of 150, scaled for a sect
       <div class="mn-qb mn-qsm"><?php echo wp_kses_post($s['q']); ?></div><div class="mn-model"><p class="mn-k2">Model answer</p><?php echo wp_kses_post($s['model']); ?></div></details>
   <?php endforeach; ?></div>
 <?php endif; ?>
-  <p class="mn-c"><a class="mn-btn mn-btn-o" href="<?php echo esc_url(eh_mns_url() . ($isSec ? '?tab=' . strtoupper($T['sec'] ?? '') . '#tests' : '#tests')); ?>"><?php echo $isSec ? 'More sectional tests' : 'All Mains tests'; ?></a></p>
+  <p class="mn-c"><a class="mn-btn mn-btn-o" href="<?php $isTyp = eh_mns_kind($T) === 'typ'; echo esc_url(eh_mns_url() . ($isSec ? '?tab=' . strtoupper($T['sec'] ?? '') . '#tests' : ($isTyp ? '?tab=typ#tests' : '#tests'))); ?>"><?php echo $isSec ? 'More sectional tests' : ($isTyp ? 'More typing tests' : 'All Mains tests'); ?></a></p>
 </div></section>
 <?php endif; endif; endif; ?>
 </div>

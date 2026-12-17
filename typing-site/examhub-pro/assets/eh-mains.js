@@ -79,7 +79,7 @@
     };
     $$('#mn-tabs [data-tab]').forEach(function (b) { b.addEventListener('click', function () { setTab(b.getAttribute('data-tab')); try { history.replaceState(null, '', '?tab=' + b.getAttribute('data-tab') + '#tests'); } catch (e) {} }); });
     $$('[data-tabgo]').forEach(function (a) { a.addEventListener('click', function () { setTab(a.getAttribute('data-tabgo')); }); });
-    var qt = (location.search.match(/[?&]tab=([A-Za-z0-9]+)/) || [])[1]; if (qt) setTab(qt.toUpperCase() === 'FULL' ? 'full' : qt.toUpperCase());
+    var qt = (location.search.match(/[?&]tab=([A-Za-z0-9]+)/) || [])[1]; if (qt) setTab(/^(full|typ)$/i.test(qt) ? qt.toLowerCase() : qt.toUpperCase());
   }
   var rs = $('.mn-resume[data-end]');
   if (rs && +rs.getAttribute('data-end')) {
