@@ -24,7 +24,7 @@
       <li><a href="<?php echo esc_url(home_url('/blog/')); ?>">Typing Tips (Blog)</a></li>
       <li><a href="<?php echo esc_url(home_url('/contact-us/')); ?>">Contact us</a></li>
     </ul></div>
-    <div class="hf-col"><h4>Legal</h4><ul>
+    <div class="hf-col hf-legal"><h4>Legal</h4><ul>
       <li><a href="<?php echo esc_url(home_url('/about-us/')); ?>">About us</a></li>
       <li><a href="<?php echo esc_url(home_url('/declaration/')); ?>">Declaration</a></li>
       <li><a href="<?php echo esc_url(home_url('/terms-of-service/')); ?>">Terms of service</a></li>
