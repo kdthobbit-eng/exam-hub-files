@@ -138,3 +138,8 @@ Last update: 14 Nov 2026.
 - Inner pages (not home): eh_hub_head() = Home pill + right pill + soft tinted hero (icon, kicker, big title, watermark letter); eh_hub_tiles() = "अपनी प्रैक्टिस चुनें" tile grid (2 col desktop, 1 col phone). Used in exams, results, download, blog, info (slim), index (slim), live list view (bare). CSS block "Inner pages: hero band" at end of style.css. Tones: br/green/blue/gold/rose/violet. 8b5d1f5, 3b731bc.
 - Layout idea from stenomitra.com only; no text/logo/images copied. Home page and footer unchanged.
 - Restore: branch backup/before-redesign-2-2026-12-17 (e586e1f).
+
+## Footer column layout (Dec 17)
+- footer.php: `footer.eh-footer.hf` → `.hf-panel` grid (brand+tagline+QR, Typing, Results & Help, Legal (.hf-legal), Social pills), `.hf-bar` copyright row. CSS block "Footer: column layout (Dec 17)" at end of style.css (overrides older .eh-footer rules).
+- Phone ≤640px: brand full width, Typing + Results side by side, Legal full width with 2-column list, Social pills full width. 641–980px: 3 cols. Desktop: 5 cols.
+- Commits cb94c57, 8f08611. Restore: branch backup/before-footer-2026-12-17 (35bc1b5).
