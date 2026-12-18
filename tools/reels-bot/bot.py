@@ -18,7 +18,7 @@ os.makedirs(VIDS, exist_ok=True)
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
 log = logging.getLogger("reels")
 
-IG_VER = os.environ.get("IG_API_VERSION", "v24.0")
+IG_VER = os.environ.get("IG_API_VERSION", "v25.0")
 GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-2.5-flash")
 YT_SCOPE = "https://www.googleapis.com/auth/youtube"
 
@@ -155,23 +155,31 @@ def ig_refresh():
         STATE["ig"]["token"] = j["access_token"]; STATE["ig"]["refreshed"] = int(time.time()); save_state()
         log.info("instagram token refreshed")
 
+PUB = os.environ.get("REELS_PUBLIC_DIR", "/var/lib/reels-bot-public")
+
 def ig_upload(path, caption):
+    """Instagram Login wale API me video ek public link se jaati hai: thodi der ke liye
+    gupt naam se Caddy ke raaste public folder me rakhte hain, post hote hi hata dete hain."""
     tok, uid = STATE["ig"].get("token"), STATE["ig"].get("user_id")
     if not tok: raise RuntimeError("इंस्टाग्राम अभी जुड़ा नहीं है, /instagram भेजें")
-    c = ig_api("POST", f"{uid}/media", data={"media_type": "REELS", "upload_type": "resumable", "caption": caption[:2200],
-                                              "share_to_feed": "true", "access_token": tok})
-    cid = c["id"]; size = os.path.getsize(path)
-    up = c.get("uri") or f"https://rupload.facebook.com/ig-api-upload/{IG_VER}/{cid}"
-    with open(path, "rb") as f:
-        r = requests.post(up, data=f, headers={"Authorization": "OAuth " + tok, "offset": "0", "file_size": str(size)}, timeout=3600)
-    if r.status_code >= 400: raise RuntimeError("इंस्टाग्राम अपलोड: " + r.text[:300])
-    for _ in range(120):
-        time.sleep(10)
-        s = ig_api("GET", cid, params={"fields": "status_code,status", "access_token": tok})
-        if s.get("status_code") == "FINISHED": break
-        if s.get("status_code") in ("ERROR", "EXPIRED"): raise RuntimeError("इंस्टाग्राम ने वीडियो नहीं ली: " + str(s.get("status")))
-    else: raise RuntimeError("इंस्टाग्राम पर वीडियो तैयार होने में बहुत देर लगी")
-    p = ig_api("POST", f"{uid}/media_publish", data={"creation_id": cid, "access_token": tok})
+    base = E("PUBLIC_BASE_URL", "")
+    if not base: raise RuntimeError("सार्वजनिक लिंक वाली सेटिंग नहीं मिली, इंस्टॉल वाली लाइन दोबारा चलाएँ")
+    os.makedirs(PUB, exist_ok=True); name = secrets.token_hex(16) + ".mp4"; pub = os.path.join(PUB, name)
+    import shutil; shutil.copyfile(path, pub); os.chmod(pub, 0o644)
+    try:
+        c = ig_api("POST", f"{uid}/media", data={"media_type": "REELS", "video_url": f"{base}/{name}", "caption": caption[:2200],
+                                                  "share_to_feed": "true", "access_token": tok})
+        cid = c["id"]
+        for _ in range(60):
+            time.sleep(20)
+            s = ig_api("GET", cid, params={"fields": "status_code,status", "access_token": tok})
+            if s.get("status_code") == "FINISHED": break
+            if s.get("status_code") in ("ERROR", "EXPIRED"): raise RuntimeError("इंस्टाग्राम ने वीडियो नहीं ली: " + str(s.get("status")))
+        else: raise RuntimeError("इंस्टाग्राम पर वीडियो तैयार होने में बहुत देर लगी")
+        p = ig_api("POST", f"{uid}/media_publish", data={"creation_id": cid, "access_token": tok})
+    finally:
+        try: os.remove(pub)
+        except OSError: pass
     mid = p["id"]
     try: link = ig_api("GET", mid, params={"fields": "permalink", "access_token": tok}).get("permalink")
     except Exception: link = None
@@ -371,8 +379,9 @@ async def publish(ev, pid, where):
             vid, priv = await run_bg(yt_upload, p["path"], m["title"], m["description"] + "\n\n" + " ".join(m["hashtags"]), m["tags"])
             line = f"▶️ यूट्यूब: https://youtube.com/shorts/{vid}"
             if priv != "public":
-                line += ("\n⚠️ यूट्यूब ने यह वीडियो अभी **निजी** रखी है, क्योंकि गूगल ने इस ऐप की जाँच अभी नहीं की है। "
-                         "यूट्यूब स्टूडियो में इसे सार्वजनिक करके देखें।")
+                line += ("\n⚠️ यूट्यूब ने यह वीडियो **निजी** रखी है, क्योंकि गूगल ने इस ऐप की जाँच अभी नहीं की है। "
+                         "नीचे भेजी वीडियो और लिखा हुआ शीर्षक-विवरण यूट्यूब ऐप से खुद डाल दें, वहाँ से वह तुरंत सार्वजनिक होगी।")
+                p["yt_locked"] = True
             out.append(line); p["yt_id"] = vid
         except Exception as e: out.append("⚠️ यूट्यूब पर नहीं गई: " + str(e)[:300])
     if "ig" in where:
@@ -382,6 +391,11 @@ async def publish(ev, pid, where):
         except Exception as e: out.append("⚠️ इंस्टाग्राम पर नहीं गई: " + str(e)[:300])
     p["posted"] = int(time.time()); save_state()
     await ev.edit("✅ काम पूरा:\n\n" + "\n\n".join(out))
+    if p.get("yt_locked"):
+        await bot.send_file(STATE["owner"], p["path"], caption="यूट्यूब ऐप से डालने के लिए यही वीडियो")
+        await bot.send_message(STATE["owner"], m["title"], parse_mode=None)
+        await bot.send_message(STATE["owner"], m["description"] + "\n\n" + " ".join(m["hashtags"]), parse_mode=None)
+        await bot.send_message(STATE["owner"], ", ".join(m["tags"]), parse_mode=None)
 
 @bot.on(events.CallbackQuery())
 async def on_button(ev):

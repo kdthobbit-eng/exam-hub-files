@@ -68,6 +68,26 @@ PY
   if [ "$CID" != "-" ] && [ "$CSEC" != "-" ]; then setkey GOOGLE_CLIENT_ID "$CID"; setkey GOOGLE_CLIENT_SECRET "$CSEC"; echo "   यूट्यूब ऐप की पहचान पुराने यूट्यूब कनेक्टर से मिल गई।"
   else echo "   यूट्यूब ऐप की पहचान नहीं मिली, बाद में बॉट में /google से जोड़ सकते हैं।"; fi
 fi
+# Instagram ke liye video ek public link se jaati hai: Caddy me ek naya gupt raasta JODTE hain (purana kuch nahi badalta;
+# backup leke, jaanch ke, gadbad ho to purana config wapas).
+mkdir -p /var/lib/reels-bot-public; chmod 755 /var/lib/reels-bot-public
+if ! has PUBLIC_BASE_URL && [ -f /etc/caddy/Caddyfile ] && command -v caddy >/dev/null; then
+  S=$(openssl rand -hex 16)
+  cp /etc/caddy/Caddyfile /etc/caddy/Caddyfile.bak-reels
+  if python3 - "$S" <<'PY2'
+import sys
+s=sys.argv[1]; p='/etc/caddy/Caddyfile'; t=open(p).read()
+block=f"\thandle_path /{s}/* {{\n\t\troot * /var/lib/reels-bot-public\n\t\tfile_server\n\t}}\n"
+i=t.rfind("\trespond 404")
+if i < 0: sys.exit(1)
+open(p,'w').write(t[:i]+block+t[i:])
+PY2
+  then
+    if caddy validate --config /etc/caddy/Caddyfile >/dev/null 2>&1 && systemctl reload caddy; then
+      H=$(grep -oE '[0-9a-z.-]+\.sslip\.io' /etc/caddy/Caddyfile | head -1); setkey PUBLIC_BASE_URL "https://$H/$S"; echo "   इंस्टाग्राम के लिए रास्ता जुड़ गया।"
+    else cp /etc/caddy/Caddyfile.bak-reels /etc/caddy/Caddyfile; systemctl reload caddy || true; echo "   ⚠️ कैडी में रास्ता नहीं जुड़ा, पुरानी सेटिंग वापस कर दी। इंस्टाग्राम के लिए Claude को बताएँ।"; fi
+  else cp /etc/caddy/Caddyfile.bak-reels /etc/caddy/Caddyfile; echo "   ⚠️ कैडी की सेटिंग अलग तरह की है, कुछ नहीं बदला। इंस्टाग्राम के लिए Claude को बताएँ।"; fi
+fi
 echo "4/5 सेवा चालू हो रही है..."
 printf '[Unit]\nDescription=Reels Bot (Telegram to YouTube Shorts + Instagram Reels)\nAfter=network-online.target\n[Service]\nWorkingDirectory=%s\nEnvironmentFile=%s/.env\nExecStart=%s/.venv/bin/python bot.py\nRestart=always\nRestartSec=10\n[Install]\nWantedBy=multi-user.target\n' $D $D $D > /etc/systemd/system/reels-bot.service
 systemctl daemon-reload && systemctl enable -q reels-bot && systemctl restart reels-bot
