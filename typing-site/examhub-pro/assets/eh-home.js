@@ -30,7 +30,8 @@
     document.querySelectorAll('.uh [data-rv]').forEach(function (el) { io.observe(el); });
     setTimeout(function () { document.querySelectorAll('.uh [data-rv]:not(.in)').forEach(function (el) { var r = el.getBoundingClientRect(); if (r.top < innerHeight) el.classList.add('in'); }); }, 1200);
   }
-  document.querySelectorAll('.uh-stats b[data-count]').forEach(count);
+  /* counters: numbers stay as printed (re-writing them delayed the page's paint); .uh-stats gets a CSS pop instead */
+  void count;
 
   /* hero photo moves a little slower than the page */
   var bg = document.querySelector('.uh-hero-bg');
@@ -53,7 +54,14 @@
       out.textContent = done;
     }
     if (reduce) { i = 46; paint(); }
-    else (function type() { paint(); i++; if (i > text.length) { i = 0; setTimeout(type, 2600); } else setTimeout(type, 70 + Math.random() * 90); })();
+    else {
+      var on = false, run = false;
+      var type = function () { if (!on) { run = false; return; } paint(); i++; if (i > text.length) { i = 0; setTimeout(type, 2600); } else setTimeout(type, 70 + Math.random() * 90); };
+      var go = function (v) { on = v && !document.hidden; if (on && !run) { run = true; type(); } };
+      if ('IntersectionObserver' in window) new IntersectionObserver(function (es) { go(es[0].isIntersecting); }, { rootMargin: '100px' }).observe(psg);
+      else go(true);
+      document.addEventListener('visibilitychange', function () { if (!document.hidden && psg.getBoundingClientRect().top < innerHeight) go(true); else if (document.hidden) on = false; });
+    }
   }
 
   /* recent results table pages */

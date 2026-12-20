@@ -20,7 +20,7 @@
 $xh_in = is_user_logged_in(); $xh_u = $xh_in ? wp_get_current_user() : null;
 $xh_path = rtrim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/') . '/';
 $xh_ic = function ($d) { return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $d . '</svg>'; };
-$xh_logo = '<img src="' . esc_url(EH_URI . '/assets/logo-mark-128.png') . '" alt="" width="64" height="64"><span class="xh-name">' . eh_last_em(eh_brand_name()) . '</span>';
+$xh_logo = '<img src="' . esc_url(EH_URI . '/assets/logo-mark-128.webp') . '" alt="" width="64" height="64"><span class="xh-name">' . eh_last_em(eh_brand_name()) . '</span>';
 ?>
 <header class="xh<?php echo $xh_in ? ' xh-in' : ''; ?>">
   <div class="xh-bar">

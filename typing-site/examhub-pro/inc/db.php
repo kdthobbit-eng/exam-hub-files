@@ -116,6 +116,16 @@ function eh_recent($limit = 12) {
     return $wpdb->get_results('SELECT name, user_id, exam, gross, net, acc, pass, created FROM ' . eh_table() . ' WHERE words >= 10 AND net > 0 ORDER BY id DESC LIMIT ' . (int) $limit, ARRAY_A);
 }
 
+/* home page list: the 100 newest results with names resolved, kept 60 s (was up to 100 user lookups on every home page load) */
+function eh_recent_named($limit = 100) {
+    $k = 'eh_recent_named_' . (int) $limit; $c = get_transient($k);
+    if (is_array($c)) return $c;
+    $c = [];
+    foreach ((array) eh_recent($limit) as $r) { $r['dn'] = eh_display_name($r); $c[] = $r; }
+    set_transient($k, $c, 60);
+    return $c;
+}
+
 function eh_display_name($row) {
     if (!empty($row['user_id'])) { $u = get_userdata($row['user_id']); if ($u) return $u->display_name; }
     return $row['name'] !== '' ? $row['name'] : 'Guest';

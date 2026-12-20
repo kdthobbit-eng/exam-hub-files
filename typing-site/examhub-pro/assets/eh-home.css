@@ -442,3 +442,9 @@ body.home{animation:uhfade .6s ease both}
 .uh-poster img{object-fit:contain}
 .uh-feat:hover .uh-poster img{transform:none}
 .uh-poster .uh-new{display:none}
+
+/* speed 20 Dec: hero photo zooms in without starting invisible (it is the page's main picture); stats pop instead of counting */
+@keyframes uhzoom{from{transform:scale(1.04) translateY(14px)}to{transform:none}}
+.uh-stats b{display:inline-block;animation:uhpop .7s var(--ease) .15s both}
+@keyframes uhpop{from{transform:scale(.86)}to{transform:none}}
+@media(prefers-reduced-motion:reduce){.uh-stats b{animation:none}}

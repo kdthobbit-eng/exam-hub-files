@@ -294,7 +294,7 @@ function eh_brand_name() {
 }
 function eh_logo() {
     $name = eh_brand_name();
-    return '<span class="eh-logo-mark"><img src="' . esc_url(EH_URI . '/assets/logo-mark-128.png') . '" alt="" width="64" height="64"></span><span class="eh-logo-txt"><span class="eh-logo-name">' . eh_last_em($name) . '</span>' . (eh_opt('brand_sub') ? '<small>' . esc_html(eh_opt('brand_sub')) . '</small>' : '') . '</span>';
+    return '<span class="eh-logo-mark"><img src="' . esc_url(EH_URI . '/assets/logo-mark-128.webp') . '" alt="" width="64" height="64"></span><span class="eh-logo-txt"><span class="eh-logo-name">' . eh_last_em($name) . '</span>' . (eh_opt('brand_sub') ? '<small>' . esc_html(eh_opt('brand_sub')) . '</small>' : '') . '</span>';
 }
 /* UPSSSC Junior Assistant typing tests go first in every exam list */
 /* exams pinned at the very top of every exam list, with their own colour */

@@ -146,3 +146,11 @@ Last update: 14 Nov 2026.
 
 - **AHC Mains study PDFs** (17 Dec 2026): `inc/mains-study.php`. Owner ne 17 Dec ko haan kaha: 5 PDF theme me bhi hain `data/study-pdf/NN.pdf` (+ pages.json); Admin Panel upload unhe replace karta hai. Admin Panel `/xl-admin/?t=study` (Mains → स्टडी PDF) se 5 slot (00 Master Guide, 01 A, 02 B, 03 C, 04 D) upload; file private `eh_mns_dir()` me, option `eh_mns_study`. Bot se bhi: owner PDF bheje caption `#study 00`..`04` → `eh_mns_bot_study`. Padhna/download sirf `admin-post.php?action=eh_mns_study&p=NN` (login + `eh_mns_access`). Dikhti hain: Mains home `#notes`, `/ahc-mains/learn/` aur har guide ke side me "PDF notes".
 - **AHC Mains typing tests** (17 Dec): `data/ahc-mains-typing.json` ty01–ty50, kind `typ`, mode sirf typing, Typing tab (`?tab=typ`).
+
+## Speed work 2 (Dec 20)
+- Restore point: branch `backup/speed-before-2026-12-20` (= e2042fe).
+- Bug from c86ca97: `</picture>` sat inside the hero img's src, so the picture never closed and the whole hero (h1, buttons, stats) sat inside it; `.uh-hero-in>*` did not reach those items. Fixed in front-page.php.
+- Hero stats no longer count up (the text re-write held LCP ~2.3 s); CSS pop instead. Hero photo zoom no longer starts at opacity 0. Typing demo runs only while on screen and the tab is visible.
+- Images: hero-banner-760.webp and batch-mech-760.webp steps for phones, book-supertet-600.webp re-compressed, logo-mark-128.webp (header + eh_logo_mark).
+- Home "Students practising now": `eh_recent_named()` caches the 100 rows with names for 60 s (was up to 100 get_userdata calls per home load).
+- Still open (server, not theme): Caddy sends no Cache-Control on static files.

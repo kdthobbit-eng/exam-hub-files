@@ -1,7 +1,7 @@
 <?php get_header();
 $exams = eh_exams(); $att = eh_attempt_counts();
 $popular = $exams; usort($popular, function ($a, $b) use ($att) { return ($att[$b['slug']] ?? 0) <=> ($att[$a['slug']] ?? 0); });
-$recent = eh_recent(100);
+$recent = function_exists('eh_recent_named') ? eh_recent_named(100) : eh_recent(100);
 $popular = eh_ja_first($popular);
 
 /* photos: free Unsplash licence, loaded from Unsplash's image server */
@@ -62,7 +62,7 @@ $arrow = '<svg class="uh-ar" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 
 
 <section class="uh-hero">
   <div class="wrap uh-hero-in">
-    <picture><source type="image/webp" srcset="<?php echo esc_url(EH_URI . '/assets/hero-banner-640.webp'); ?> 640w, <?php echo esc_url(EH_URI . '/assets/hero-banner-960.webp'); ?> 960w, <?php echo esc_url(EH_URI . '/assets/hero-banner-1774.webp'); ?> 1774w" sizes="(max-width: 900px) 100vw, 46vw"><img class="uh-hero-bg uh-hero-banner" src="<?php echo esc_url(EH_URI . '/assets/hero-banner.jpg?v=2'); ?></picture>" srcset="<?php echo esc_url(EH_URI . '/assets/hero-banner-960.jpg?v=2'); ?> 960w, <?php echo esc_url(EH_URI . '/assets/hero-banner.jpg?v=2'); ?> 1774w" sizes="(max-width: 900px) 100vw, 46vw" width="1774" height="887" alt="XLStudy.in — Your home before the job. UPPSC, UPESSC, UPSSSC, AHC: Mock, Typing" fetchpriority="high">
+    <picture><source type="image/webp" srcset="<?php echo esc_url(EH_URI . '/assets/hero-banner-640.webp'); ?> 640w, <?php echo esc_url(EH_URI . '/assets/hero-banner-760.webp'); ?> 760w, <?php echo esc_url(EH_URI . '/assets/hero-banner-960.webp'); ?> 960w, <?php echo esc_url(EH_URI . '/assets/hero-banner-1774.webp'); ?> 1774w" sizes="(max-width: 900px) 100vw, 46vw"><img class="uh-hero-bg uh-hero-banner" src="<?php echo esc_url(EH_URI . '/assets/hero-banner.jpg?v=2'); ?>" srcset="<?php echo esc_url(EH_URI . '/assets/hero-banner-960.jpg?v=2'); ?> 960w, <?php echo esc_url(EH_URI . '/assets/hero-banner.jpg?v=2'); ?> 1774w" sizes="(max-width: 900px) 100vw, 46vw" width="1774" height="887" alt="XLStudy.in — Your home before the job. UPPSC, UPESSC, UPSSSC, AHC: Mock, Typing" fetchpriority="high" decoding="async"></picture>
     <div class="uh-lang" role="group" aria-label="Language"><button type="button" data-lang="hi">हिंदी</button><button type="button" data-lang="en">English</button></div>
     <p class="uh-eyebrow"><?php echo eh_t('UPSSSC and UP exams · Courses · Mock tests · Typing', 'UPSSSC और UP की भर्तियाँ · कोर्स · मॉक टेस्ट · टाइपिंग'); ?></p>
     <h1 class="uh-h1"><?php echo eh_t('<span>Your home</span> <span><em>before the job.</em></span>', '<span>नौकरी लगने से</span> <span>पहले का <em>घर।</em></span>'); ?></h1>
@@ -160,7 +160,7 @@ if ($uh_old_bands): ?>
 
     <?php $f = $batches[0]; ?>
     <article class="uh-feat" data-rv>
-      <?php $mp = EH_URI . '/assets/batch-mech-'; ?><div class="uh-feat-img uh-poster"><img src="<?php echo esc_url($mp . '1000.webp'); ?>" srcset="<?php echo esc_url($mp . '600.webp'); ?> 600w, <?php echo esc_url($mp . '1000.webp'); ?> 1000w" sizes="(max-width: 900px) 100vw, 45vw" width="1000" height="1000" alt="UPSSSC Mechanical JE Batch" loading="lazy" decoding="async"><span class="uh-new"><?php echo eh_t('New batch', 'नया बैच'); ?></span></div>
+      <?php $mp = EH_URI . '/assets/batch-mech-'; ?><div class="uh-feat-img uh-poster"><img src="<?php echo esc_url($mp . '760.webp'); ?>" srcset="<?php echo esc_url($mp . '600.webp'); ?> 600w, <?php echo esc_url($mp . '760.webp'); ?> 760w, <?php echo esc_url($mp . '1000.webp'); ?> 1000w" sizes="(max-width: 900px) 100vw, 45vw" width="1000" height="1000" alt="UPSSSC Mechanical JE Batch" loading="lazy" decoding="async"><span class="uh-new"><?php echo eh_t('New batch', 'नया बैच'); ?></span></div>
       <div class="uh-feat-txt">
         <p class="uh-tag"><?php echo esc_html($f[0]); ?></p>
         <h3><?php echo eh_t($f[2][0], $f[2][1]); ?> <em><?php echo eh_t($f[3][0], $f[3][1]); ?></em></h3>
@@ -275,7 +275,7 @@ if ($uh_old_bands): ?>
           <tbody>
           <?php if (!$recent): ?><tr><td colspan="5" class="muted">No results yet. Be the first to take a test.</td></tr><?php endif; ?>
           <?php foreach ($recent as $i => $r): $e = eh_exam($r['exam']); ?>
-            <tr<?php echo $i >= 5 ? ' hidden' : ''; ?>><td><?php echo $i + 1; ?></td><td><?php echo esc_html(eh_display_name($r)); ?></td><td><?php echo esc_html($e ? $e['name'] : 'Demo Typing'); ?></td><td><?php echo (int) $r['gross']; ?></td><td><b><?php echo (int) $r['net']; ?></b></td></tr>
+            <tr<?php echo $i >= 5 ? ' hidden' : ''; ?>><td><?php echo $i + 1; ?></td><td><?php echo esc_html($r['dn'] ?? eh_display_name($r)); ?></td><td><?php echo esc_html($e ? $e['name'] : 'Demo Typing'); ?></td><td><?php echo (int) $r['gross']; ?></td><td><b><?php echo (int) $r['net']; ?></b></td></tr>
           <?php endforeach; ?>
           </tbody>
         </table>
