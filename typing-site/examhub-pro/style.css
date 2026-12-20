@@ -1962,3 +1962,4 @@ html.xh-lock{overflow:hidden}
 .eh-dp-n{margin-right:4px}
 .eh-live-lv{flex-wrap:nowrap}
 @media(max-width:700px){.eh-lt-head .eh-live-h{font-size:26px}.eh-hc-rules li{font-size:13px;padding:6px 10px}.eh-lt-bar{flex-direction:column;align-items:stretch}.eh-lt-bar .eh-dp-sum{justify-content:flex-start}.eh-lt-bar .eh-lvl{font-size:13px;padding:5px 10px}}
+@media(max-width:700px){.eh-lt-head .eh-live-lv{overflow:visible}.eh-lt-head .eh-live-lv button{flex:1 1 0;padding:9px 4px;font-size:13.5px}}
