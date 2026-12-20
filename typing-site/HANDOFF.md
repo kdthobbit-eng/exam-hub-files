@@ -154,3 +154,12 @@ Last update: 14 Nov 2026.
 - Images: hero-banner-760.webp and batch-mech-760.webp steps for phones, book-supertet-600.webp re-compressed, logo-mark-128.webp (header + eh_logo_mark).
 - Home "Students practising now": `eh_recent_named()` caches the 100 rows with names for 60 s (was up to 100 get_userdata calls per home load).
 - Still open (server, not theme): Caddy sends no Cache-Control on static files.
+
+## XL Study Typing Tutor (Dec 20, live f4a0313)
+- Owner asked: a full Typing Tutor like the big sites (TypingBaba, SpeedTypingOnline, IndiaTyping studied for lesson order only; no text/code copied), English + Hindi, max chapters, keys checked, in place of the home "Students practising now" table, in every menu, login only.
+- RESTORE POINT: branch `backup/before-tutor-2026-12-20` (= 4105d3f).
+- Page `/typing-tutor/` (alias `/xl-typing-tutor/`): `inc/tutor.php` (route, REST POST `eh/v1/tutor`, user meta `eh_tut_prog` = {course:{lessonId:{s stars, w best WPM, a acc, n tries, t}}}, daily count option `eh_tut_day_YYYYMMDD`, bot line `eh_tut_stats_line()` in the "अभी लाइव" view), `templates/tutor.php` (guest = 🔒 login panel), `assets/eh-tutor.js` (engine), `assets/eh-tutor.css` (prefix `.xt-`), `assets/eh-tutor-data.js` (lessons).
+- Courses: `en` 80 lessons / 12 chapters, `rem` Remington Gail + Krutidev (same keys, the site's KD map) 96 / 15, `insc` Mangal Inscript 93 / 14. Remington text shows in the Krutidev font, so each glyph is the key to press; Inscript shows words plus a key strip for the current word. Keys come from e.code, so no Hindi keyboard install is needed.
+- Lessons are built by `tools-tutor/build.js` from `tools-tutor/content-en.js` and `content-hi.js` (edit content there, then `node tools-tutor/build.js`). The build fails if any word can't be typed on its layout or doesn't round-trip (KD: unicodeToKD → kdToUnicode). Hindi content avoids ँ ञ brackets ? " ; % (Alt codes in Krutidev / missing in Inscript); ऊ is typed as m + w.
+- Tested: all 269 lessons typed end to end in jsdom with 0 mistakes (every unit reachable on its layout). Layout check page: `preview/tutor-demo.html` (open via raw.githack, not part of the theme).
+- Home: `.uh-tt` band at the bottom of the Live Typing section (front-page.php, CSS in eh-home.css); `$recent` query removed from the home page. Links: side menu (NEW badge) + Typing World tile, header pill (wide screens), footer Typing column, member links, guest default menu, /exams/ hub tile, dashboard card (`.dh-gc-tt`).
