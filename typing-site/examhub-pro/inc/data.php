@@ -173,6 +173,7 @@ function eh_live_days() {
     krsort($d);
     return array_keys($d);
 }
+function eh_live_hc_slug() { return 'allahabad-high-court-ro-aro-english-typing-ahc'; }
 function eh_live_schedule($want = '') {
     $date = wp_date('Y-m-d');
     $j = json_decode((string) get_option('eh_live_schedule', ''), true);
@@ -182,9 +183,13 @@ function eh_live_schedule($want = '') {
            the day's passage first, then more passages of the same level, so nobody runs out of words. */
         $day = (int) floor(current_time('timestamp') / 86400);
         $groups = ['Super Hard' => ['S'], 'Easy' => ['B', 'E'], 'Moderate' => ['M'], 'Hard' => ['H']];
-        foreach ([['en', 'upsssc-assistants-english-typing-test', 'English'], ['hi', 'upsssc-assistants-hindi-typing-test', 'Hindi']] as $x) {
+        /* 20 Dec 2026 (owner): daily Live Typing is now the Allahabad High Court RO/ARO test: English only, 20 minutes, Submit any time.
+           The UPSSSC 3284 set (?set=3284) still uses the Junior Assistant English + Hindi tests. */
+        $hc = $want !== '3284' && eh_exam(eh_live_hc_slug());
+        $langs = $hc ? [['en', eh_live_hc_slug(), 'English']] : [['en', 'upsssc-assistants-english-typing-test', 'English'], ['hi', 'upsssc-assistants-hindi-typing-test', 'Hindi']];
+        foreach ($langs as $x) {
             $e = eh_exam($x[1]); if (!$e) continue;
-            $e['name'] = 'UPSSSC Junior Assistant ' . $x[2] . ' Typing';
+            $e['name'] = $hc ? 'Allahabad High Court RO/ARO English Typing' : 'UPSSSC Junior Assistant ' . $x[2] . ' Typing';
             $every = eh_passages($x[0]);
             /* news set: passages written from the day's news (field "day"). The newest set up to today is shown in full: 10 Easy, 10 Moderate, 10 Hard. */
             $nd = '';
@@ -200,7 +205,7 @@ function eh_live_schedule($want = '') {
                 $per = $nd ? $n : 2;
                 for ($k = 0; $k < $per && $k < $n; $k++) {
                     $start = $nd ? $k : ($day * 2 + $k) % $n; $seq = []; $len = 0;
-                    for ($q = 0; $q < $n && $q < 8; $q++) { $seq[] = $pool[($start + $q) % $n]; $len += $seq[$q]['chars'] + 1; if ($len >= $need && $q >= 1) break; }
+                    for ($q = 0; $q < $n && $q < ($hc ? 24 : 8); $q++) { $seq[] = $pool[($start + $q) % $n]; $len += $seq[$q]['chars'] + 1; if ($len >= $need && $q >= 1) break; }
                     $out[] = ['exam' => $e, 'lang' => $x[0], 'passage' => $seq[0], 'plist' => $seq, 'chars' => max(0, $len - 1), 'level' => $nd === '3284' ? (!empty($seq[0]['tag']) ? $seq[0]['tag'] : '3284 Pattern') : $label, 'no' => ++$no, 'allday' => true, 'news' => $nd,
                         'start' => '12:00 AM', 'end' => '11:59 PM', 's' => 0, 'e' => 1439, 'date' => $date];
                 }

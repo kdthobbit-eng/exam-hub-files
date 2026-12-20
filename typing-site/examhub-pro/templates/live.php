@@ -120,9 +120,10 @@ if ($row):
   <p class="eh-lt-sub">Pattern Passage · सभी शिफ्टों के पैटर्न व परीक्षा केंद्र से मिली समीक्षा पर आधारित · English + हिंदी (Krutidev / Mangal)</p></div>
   <?php else: ?>
   <p class="eh-lt-kick"><span class="eh-lt-dot"></span> Live today · <?php echo esc_html(eh_opt('brand_typing') ?: eh_opt('brand')); ?></p>
-  <h1 class="eh-live-h">UPSSSC Junior Assistant Live Typing</h1>
-  <p class="eh-lt-sub">Same passage for everyone · open all day · ranking by net speed</p>
-  <a class="eh-hc-cta" href="<?php echo esc_url(home_url('/typing/allahabad-high-court-ro-aro-english-typing-ahc/')); ?>">⚖️ इलाहाबाद हाईकोर्ट RO/ARO टाइपिंग 2026 →<small>English · 25 WPM · 20 मिनट · एग्जाम जैसी स्क्रीन</small></a></div>
+  <h1 class="eh-live-h">इलाहाबाद हाईकोर्ट RO/ARO<br><span>लाइव टाइपिंग 2026</span></h1>
+  <p class="eh-lt-sub">सबके लिए एक ही पैसेज · पूरे दिन खुला · रैंकिंग नेट स्पीड से</p>
+  <ul class="eh-hc-rules"><li><i>🇬🇧</i>केवल English</li><li><i>⏱</i>20 मिनट</li><li><i>🎯</i>न्यूनतम 25 WPM</li><li><i>✅</i>समय से पहले भी Submit</li></ul>
+  <a class="eh-hc-link" href="<?php echo esc_url(home_url('/exam/' . eh_live_hc_slug() . '/')); ?>">परीक्षा के नियम और टॉप रिजल्ट →</a></div>
   <?php endif; ?>
   <?php $eh_news = ''; foreach ($S as $x) if (!empty($x['news'])) $eh_news = $x['news'];
   $eh_fd = function ($d) { return date_i18n('j M Y', strtotime($d)); };
@@ -144,7 +145,7 @@ if ($row):
   <?php endif; ?>
   </div><div class="eh-lt-bar">
   <?php $eh_lc = array_count_values(array_map(function ($r) { return $r['level'] ?? ''; }, $S)); ?>
-  <?php if ($eh_set): $eh_lg = array_count_values(array_column($S, 'lang')); ?><p class="eh-dp-sum"><b><?php echo count($S); ?></b> passages · English <?php echo (int) ($eh_lg['en'] ?? 0); ?> · हिंदी <?php echo (int) ($eh_lg['hi'] ?? 0); ?></p><?php else: ?><p class="eh-dp-sum"><b><?php echo count($S); ?></b> passages<?php if ($eh_news): ?> ·<?php if (!empty($eh_lc['Super Hard'])): ?> <span class="eh-lvl superhard"><?php echo (int) $eh_lc['Super Hard']; ?> Super Hard</span><?php endif; ?> <span class="eh-lvl easy"><?php echo (int) ($eh_lc['Easy'] ?? 0); ?> Easy</span> <span class="eh-lvl moderate"><?php echo (int) ($eh_lc['Moderate'] ?? 0); ?> Moderate</span> <span class="eh-lvl hard"><?php echo (int) ($eh_lc['Hard'] ?? 0); ?> Hard</span> · English + Hindi<?php endif; ?></p><?php endif; ?>
+  <?php if ($eh_set): $eh_lg = array_count_values(array_column($S, 'lang')); ?><p class="eh-dp-sum"><b><?php echo count($S); ?></b> passages · English <?php echo (int) ($eh_lg['en'] ?? 0); ?> · हिंदी <?php echo (int) ($eh_lg['hi'] ?? 0); ?></p><?php else: ?><p class="eh-dp-sum"><span class="eh-dp-n"><b><?php echo count($S); ?></b> पैसेज</span><?php if ($eh_news): ?><?php if (!empty($eh_lc['Super Hard'])): ?> <span class="eh-lvl superhard"><?php echo (int) $eh_lc['Super Hard']; ?> Super Hard</span><?php endif; ?> <span class="eh-lvl easy"><?php echo (int) ($eh_lc['Easy'] ?? 0); ?> Easy</span> <span class="eh-lvl moderate"><?php echo (int) ($eh_lc['Moderate'] ?? 0); ?> Moderate</span> <span class="eh-lvl hard"><?php echo (int) ($eh_lc['Hard'] ?? 0); ?> Hard</span><?php endif; ?></p><?php endif; ?>
   <script>
   (function () {
     var box = document.getElementById('eh-dp'); if (!box) return;
@@ -168,8 +169,8 @@ if ($row):
     document.addEventListener('click', function () { pop.hidden = true; });
   })();
   </script>
-  <div class="eh-chips eh-live-chips"><button type="button" class="on" data-f="">All</button><button type="button" data-f="en">English</button><button type="button" data-f="hi">Hindi</button></div>
-  <div class="eh-chips eh-live-lv"><button type="button" class="on" data-l="">All levels</button><button type="button" class="lv-s" data-l="superhard">Super Hard</button><button type="button" class="lv-e" data-l="easy">Easy</button><button type="button" class="lv-m" data-l="moderate">Moderate</button><button type="button" class="lv-h" data-l="hard">Hard</button></div>
+  <?php if ($eh_set): ?><div class="eh-chips eh-live-chips"><button type="button" class="on" data-f="">All</button><button type="button" data-f="en">English</button><button type="button" data-f="hi">Hindi</button></div><?php endif; ?>
+  <div class="eh-chips eh-live-lv"><button type="button" class="on" data-l="">सभी स्तर</button><button type="button" class="lv-s" data-l="superhard">Super Hard</button><button type="button" class="lv-e" data-l="easy">Easy</button><button type="button" class="lv-m" data-l="moderate">Moderate</button><button type="button" class="lv-h" data-l="hard">Hard</button></div>
   <?php if ($eh_set): ?>
   <?php $eh_fn = count(array_filter(eh_passages('en'), function ($p) { return ($p['day'] ?? '') === 'full3284'; }));
   if ($eh_fn): $eh_fu = home_url('/typing/upsssc-assistants-english-typing-test/'); ?>
