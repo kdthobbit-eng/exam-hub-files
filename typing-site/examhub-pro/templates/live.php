@@ -135,11 +135,12 @@ if ($row):
     <a class="eh-dp-nav<?php echo $eh_older ? '' : ' off'; ?>" <?php echo $eh_older ? 'href="' . esc_url($eh_u($eh_older)) . '"' : ''; ?> aria-label="Previous day">‹</a>
     <button type="button" class="eh-dp-btn" id="eh-dp-btn" aria-haspopup="true">
       <span class="eh-dp-ic">📅</span>
-      <span class="eh-dp-t"><b><?php echo esc_html(date_i18n('j M Y', strtotime($eh_cur))); ?></b><small><?php echo $eh_cur === wp_date('Y-m-d') ? 'Today' : esc_html(date_i18n('l', strtotime($eh_cur))); ?></small></span>
+      <?php $eh_show = $eh_day === '' ? wp_date('Y-m-d') : $eh_cur; /* 20 Dec 2026 (owner): the default list shows today's date */ ?>
+      <span class="eh-dp-t"><b><?php echo esc_html(date_i18n('j M Y', strtotime($eh_show))); ?></b><small><?php echo $eh_show === wp_date('Y-m-d') ? 'आज · ' . esc_html(date_i18n('l', strtotime($eh_show))) : esc_html(date_i18n('l', strtotime($eh_show))); ?></small></span>
       <span class="eh-dp-ar">▾</span>
     </button>
     <a class="eh-dp-nav<?php echo $eh_newer ? '' : ' off'; ?>" <?php echo $eh_newer ? 'href="' . esc_url($eh_u($eh_newer)) . '"' : ''; ?> aria-label="Next day">›</a>
-    <?php if ($eh_ix !== 0): ?><a class="eh-dp-today" href="<?php echo esc_url(home_url('/live-typing/')); ?>">Today</a><?php endif; ?>
+    <?php if ($eh_day !== ''): ?><a class="eh-dp-today" href="<?php echo esc_url(home_url('/live-typing/')); ?>">Today</a><?php endif; ?>
     <div class="eh-dp-pop" id="eh-dp-pop" hidden></div>
   </div>
   <?php endif; ?>
