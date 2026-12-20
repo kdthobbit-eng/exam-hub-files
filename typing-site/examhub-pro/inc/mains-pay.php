@@ -191,6 +191,17 @@ function eh_mns_pay_stats() {
         SUM(status='paid' AND kind='' AND paid >= %d) td, SUM(status='created' AND kind='') op, SUM(status='paid' AND kind='check') ck FROM $t", $mid), ARRAY_A) ?: [];
     return ['students' => $s['students'], 'today' => (int) ($r['td'] ?? 0), 'live_n' => (int) ($r['ln'] ?? 0), 'live_sum' => (int) ($r['ls'] ?? 0), 'test_n' => (int) ($r['tn'] ?? 0), 'open' => (int) ($r['op'] ?? 0), 'check_n' => (int) ($r['ck'] ?? 0)];
 }
+/* who bought the batch (mini app headline, 20 Dec): distinct people with a successful Live ₹ payment; ₹1 checks (kind=check) and Test-key payments never count */
+function eh_mns_join_stats() {
+    global $wpdb; $t = eh_mns_pay_table(); $mid = (new DateTime('today', wp_timezone()))->getTimestamp();
+    $o = ['ppl' => 0, 'today' => 0, 'week' => 0, 'sum' => 0, 'recent' => []];
+    if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $t)) !== $t) return $o;
+    $w = "status = 'paid' AND mode = 'live' AND kind = ''";
+    $r = $wpdb->get_row($wpdb->prepare("SELECT COUNT(DISTINCT uid) p, COUNT(DISTINCT CASE WHEN paid >= %d THEN uid END) d, COUNT(DISTINCT CASE WHEN paid >= %d THEN uid END) w, SUM(amount) s FROM $t WHERE $w", $mid, time() - 7 * DAY_IN_SECONDS), ARRAY_A) ?: [];
+    $o = ['ppl' => (int) ($r['p'] ?? 0), 'today' => (int) ($r['d'] ?? 0), 'week' => (int) ($r['w'] ?? 0), 'sum' => (int) ($r['s'] ?? 0), 'recent' => []];
+    foreach ($wpdb->get_results("SELECT uid, MAX(paid) at FROM $t WHERE $w GROUP BY uid ORDER BY at DESC LIMIT 5", ARRAY_A) ?: [] as $x) { $u = get_userdata((int) $x['uid']); $o['recent'][] = ['name' => $u ? $u->display_name : '-', 'at' => (int) $x['at']]; }
+    return $o;
+}
 /* batch students: everyone with eh_mns_paid, whether they paid online or the owner added them by email */
 function eh_mns_batch_students($limit = 500) {
     global $wpdb; $t = eh_mns_pay_table();
@@ -266,7 +277,7 @@ add_action('rest_api_init', function () {
     register_rest_route('eh/v1', '/tgapp/mns', ['methods' => 'GET', 'permission_callback' => $own, 'callback' => function () {
         $rows = array_map(function ($r) { return ['name' => $r['name'], 'email' => $r['email'], 'amt' => (int) $r['amount'], 'st' => $r['status'], 'mode' => $r['mode'], 'at' => (int) ($r['paid'] ?: $r['created'])]; }, eh_mns_pay_rows(60));
         return ['pay' => eh_mns_pay_stats(), 'copies' => eh_mns_counts(), 'fee' => eh_mns_fee(), 'ready' => eh_mns_pay_ready(), 'mode' => eh_rzp_mode(),
-            'public' => eh_mns_public(), 'gate' => eh_mns_gate(), 'students' => eh_mns_batch_students(300), 'orders' => $rows, 'page' => eh_mns_url(), 'admin' => admin_url('admin.php?page=eh-mns'), 'at' => wp_date('h:i A')];
+            'join' => eh_mns_join_stats(), 'public' => eh_mns_public(), 'gate' => eh_mns_gate(), 'students' => eh_mns_batch_students(300), 'orders' => $rows, 'page' => eh_mns_url(), 'admin' => admin_url('admin.php?page=eh-mns'), 'at' => wp_date('h:i A')];
     }]);
     /* the two switches; keys and fee stay in WP admin */
     register_rest_route('eh/v1', '/tgapp/mnsset', ['methods' => 'POST', 'permission_callback' => $own, 'callback' => function (WP_REST_Request $q) {
