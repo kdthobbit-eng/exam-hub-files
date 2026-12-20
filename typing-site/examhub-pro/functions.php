@@ -496,3 +496,10 @@ function eh_hub_tiles($title, $items) {
     }
     return $h . '</div></section>';
 }
+
+/* speed 20 Dec: the home hero banner is the page's main picture; tell the browser about it before the CSS so it starts downloading at once */
+add_action('wp_head', function () {
+    if (!is_front_page()) return;
+    $a = EH_URI . '/assets/hero-banner-';
+    echo '<link rel="preload" as="image" type="image/webp" fetchpriority="high" imagesrcset="' . esc_attr($a . '640.webp 640w, ' . $a . '760.webp 760w, ' . $a . '960.webp 960w, ' . $a . '1774.webp 1774w') . '" imagesizes="(max-width: 900px) 100vw, 46vw">' . "\n";
+}, 1);
