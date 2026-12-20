@@ -174,7 +174,7 @@ if ($uh_old_bands): ?>
     </article>
 
     <?php /* UPSSSC Alert's own book (details as posted in the UPSSSC Alert Telegram group) */
-    $bk_img = file_exists(EH_DIR . '/assets/book-supertet.jpg') ? EH_URI . '/assets/book-supertet.jpg' : '';
+    $bk_img = file_exists(EH_DIR . '/assets/book-supertet-600.webp') ? EH_URI . '/assets/book-supertet-600.webp' : (file_exists(EH_DIR . '/assets/book-supertet.jpg') ? EH_URI . '/assets/book-supertet.jpg' : '');
     $bk_tg = 'https://t.me/Booksalert2026'; $bk_wa = 'https://wa.me/918726821839?text=' . rawurlencode('UP SUPER TET BOOK order'); ?>
     <article class="uh-feat uh-book" data-rv>
       <div class="uh-feat-txt">
@@ -193,7 +193,7 @@ if ($uh_old_bands): ?>
           <span class="uh-oos">⛔ <?php echo eh_t('Out of Stock', 'आउट ऑफ़ स्टॉक'); ?></span>
         </div>
       </div>
-      <div class="uh-feat-img uh-book-img"><?php if ($bk_img): ?><img src="<?php echo esc_url($bk_img); ?>" alt="UP SUPER TET Book by UPSSSC Alert" loading="lazy"><?php else: ?>
+      <div class="uh-feat-img uh-book-img"><?php if ($bk_img): ?><img src="<?php echo esc_url($bk_img); ?>" alt="UP SUPER TET Book by UPSSSC Alert" loading="lazy" decoding="async" width="540" height="720"><?php else: ?>
         <div class="uh-book-cover"><span>UPSSSC ALERT</span><b>UP SUPER TET</b><i>6000+ <?php echo eh_t('questions', 'प्रश्न'); ?> · <?php echo eh_t('theory', 'थ्योरी'); ?> · <?php echo eh_t('model papers', 'मॉडल पेपर'); ?></i></div><?php endif; ?>
         <span class="uh-new"><?php echo eh_t('Our book', 'हमारी किताब'); ?></span><span class="uh-oos-tag">OUT OF STOCK</span></div>
     </article>

@@ -55,7 +55,7 @@ add_action('wp_enqueue_scripts', function () {
     $fam = ['Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700', 'Inter:wght@400;500;600;700;800', 'Noto+Sans+Devanagari:wght@400;500;600;700;800'];
     $fam[] = ($mock || $hcrp) ? 'Bricolage+Grotesque:opsz,wght@12..96,500;12..96,600;12..96,700;12..96,800' : 'Bricolage+Grotesque:opsz,wght@12..96,800';
     $fam[] = is_front_page() ? 'Instrument+Serif:ital@0;1' : 'Instrument+Serif:ital@1';
-    if ($mock || $hcrp) $fam[] = 'Mukta:wght@400;500;600;700;800';
+    if ($mock || $hcrp) $fam[] = 'Mukta:wght@400;600;800'; /* speed 20 Dec 2026: 3 weights instead of 5 (~250 KB less on the home page) */
     if (is_front_page()) $fam[] = 'Tiro+Devanagari+Hindi:ital@0;1';
     wp_enqueue_style('eh-fonts', 'https://fonts.googleapis.com/css2?family=' . implode('&family=', $fam) . '&display=swap', [], null);
     /* speed: the Google Fonts stylesheet no longer holds up the first paint (it loaded first and blocked ~0.75 s on mobile);
