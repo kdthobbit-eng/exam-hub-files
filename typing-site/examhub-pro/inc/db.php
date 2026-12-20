@@ -147,7 +147,7 @@ function eh_get_result($id, $key) {
 add_action('init', function () {
     if (!is_admin() || !current_user_can('manage_options')) return;
     $exams = eh_exams(); $sig = [];
-    foreach ($exams as $e) $sig[] = $e['slug'] . '|' . $e['unit'] . '|' . $e['target'] . '|' . $e['minutes'] . '|' . ($e['allowed'] ?? '') . '|' . ($e['wpm'] ?? '') . '|' . ($e['eval'] ?? '');
+    foreach ($exams as $e) $sig[] = $e['slug'] . '|' . $e['unit'] . '|' . $e['target'] . '|' . $e['minutes'] . '|' . ($e['allowed'] ?? '') . '|' . ($e['wpm'] ?? '') . '|' . ($e['eval'] ?? '') . '|' . ($e['rule'] ?? '');
     $ver = md5('v5' . implode(';', $sig));
     if (get_option('eh_rules_ver') === $ver) return;
     global $wpdb; $t = eh_table(); $n = 0;
@@ -160,6 +160,9 @@ add_action('init', function () {
             $sp = '(GREATEST(0, IF(keys_count > 0, keys_count / 5, words) - GREATEST(0, full_m + half_m / 2 - 5) * 6) / GREATEST(minutes, IF(dur > 0, dur, %f), 0.01))';
             $n += (int) $wpdb->query($wpdb->prepare("UPDATE $t SET pass = IF($sp >= %f, 1, 0), net = FLOOR($sp), gross = ROUND(IF(keys_count > 0, keys_count / 5, words) / GREATEST(minutes, IF(dur > 0, dur, %f), 0.01)) WHERE exam = %s AND words > 0",
                 (float) $e['minutes'], (float) $e['wpm'], (float) $e['minutes'], (float) $e['minutes'], $e['slug']));
+        } elseif (($e['rule'] ?? '') === 'court' && !empty($e['wpm'])) {
+            /* Allahabad High Court: net speed over the time taken (Submit allowed early) must be at least wpm, errors within the limit */
+            $n += (int) $wpdb->query($wpdb->prepare("UPDATE $t SET pass = IF(GREATEST(0, words - full_m - half_m / 2) / GREATEST(minutes, 0.0167) >= %f AND err <= %f, 1, 0) WHERE exam = %s AND words > 0", (float) $e['wpm'], (float) ($e['allowed'] ?? 5), $e['slug']));
         } else {
             $col = $e['unit'] === 'keys' ? 'keys_count' : 'words';
             $n += (int) $wpdb->query($wpdb->prepare("UPDATE $t SET pass = IF($col >= %d AND err <= %f, 1, 0) WHERE exam = %s", (int) $e['target'], (float) ($e['allowed'] ?? 5), $e['slug']));

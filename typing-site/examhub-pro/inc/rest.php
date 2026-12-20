@@ -50,6 +50,10 @@ function eh_rest_save(WP_REST_Request $r) {
         $sp = max(0, $kw - max(0, $full + $half / 2 - 5) * 6) / $m;
         $net = min($net, (int) floor($sp)); $gross = (int) round($kw / $m); $pass = $sp >= (float) $ex['wpm'] ? 1 : 0;
     }
+    if ($ex && ($ex['rule'] ?? '') === 'court' && !empty($ex['wpm'])) { /* Allahabad High Court: net speed over the time taken, errors within the limit */
+        $sp = max(0, $words - $full - $half / 2) / max($mins, 0.0167); $er = $words ? ($full + $half / 2) / $words * 100 : 100;
+        $pass = ($sp >= (float) $ex['wpm'] && $er <= (float) ($ex['allowed'] ?? 5)) ? 1 : 0;
+    }
     $net = min($net, max($gross, 0));
     $wpdb->insert(eh_table(), [
         'user_id' => $uid, 'name' => $name, 'exam' => $exam,

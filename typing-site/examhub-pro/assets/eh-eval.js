@@ -134,6 +134,10 @@
       var e2 = (+R.full || 0) + (+R.half || 0) / 2, w2 = +R.words || 0, m2 = Math.max(+R.minutes || 0, +X.minutes || 15), sp2 = Math.max(0, w2 - e2) / m2, ep = w2 ? e2 / w2 * 100 : 100;
       return { rule: 'uppolice', pass: sp2 >= X.wpm && ep <= (X.allowed || 15), wpm: sp2, words: w2, errs: e2, errPct: ep, mins: m2, need: +X.wpm, amount: w2 };
     }
+    if (X.rule === 'court' && X.wpm) { /* Allahabad High Court (20 Dec 2026): qualified when net speed = (words − mistakes) ÷ time taken is at least X.wpm (25) and errors stay within the limit; early Submit allowed */
+      var e3 = (+R.full || 0) + (+R.half || 0) / 2, w3 = +R.words || 0, m3 = Math.max(+R.minutes || 0, 1 / 60), sp3 = Math.max(0, w3 - e3) / m3, ep3 = w3 ? e3 / w3 * 100 : 100;
+      return { rule: 'uppolice', label: 'High Court rule', pass: sp3 >= X.wpm && ep3 <= (X.allowed || 5), wpm: sp3, words: w3, errs: e3, errPct: ep3, mins: m3, need: +X.wpm, amount: w3 };
+    }
     var amount = X.unit === 'keys' ? R.keys : R.words;
     return { rule: 'std', pass: amount >= X.target && R.err <= allowed, amount: amount };
   }
@@ -188,7 +192,7 @@
       '<li><b>Mistakes</b> = Full ' + R.full + ' + Half ' + R.half + ' ÷ 2 = <b>' + errs + '</b></li>' +
       '<li><b>Net Speed</b> = (words − mistakes) ÷ minutes = (' + R.words + ' − ' + errs + ') ÷ ' + mins.toFixed(2) + ' = <b>' + R.net + ' WPM</b></li>' +
       '<li><b>Error %</b> = mistakes ÷ words × 100 = ' + errs + ' ÷ ' + (R.words || 0) + ' × 100 = <b>' + R.err + '%</b> (allowed ' + allowed + '%)</li>' +
-      (V.rule === 'uppolice' ? '<li><b>Speed</b> (UP Police rule) = (words − mistakes) ÷ ' + n2(V.mins) + ' min = <b>' + n2(V.wpm) + ' WPM</b>, needed ' + V.need + ' → ' + (V.wpm >= V.need ? '✔ done' : '✘ short') + '</li>' +
+      (V.rule === 'uppolice' ? '<li><b>Speed</b> (' + (V.label || 'UP Police rule') + ') = (words − mistakes) ÷ ' + n2(V.mins) + ' min = <b>' + n2(V.wpm) + ' WPM</b>, needed ' + V.need + ' → ' + (V.wpm >= V.need ? '✔ done' : '✘ short') + '</li>' +
       '</ol><p class="eh-verdict-line">Result: ' + (R.pass ? '<b class="ok">Qualified</b> — speed ' + V.need + ' WPM or more and errors within ' + allowed + '%.' : '<b class="no">Not Qualified</b> — ' + (V.wpm < V.need ? 'speed below ' + V.need + ' WPM' : '') + (V.wpm < V.need && R.err > allowed ? ' and ' : '') + (R.err > allowed ? 'error ' + allowed + '% limit crossed' : '') + '.') + '</p></div>' : '<li><b>' + (keysMode ? 'Key depressions' : 'Words') + '</b>: you typed ' + amount + ', needed ' + X.target + ' → ' + (amount >= X.target ? '✔ done' : '✘ short') + '</li>' +
       '</ol><p class="eh-verdict-line">Result: ' + (R.pass ? '<b class="ok">Qualified</b> — target met and errors within the limit.' : '<b class="no">Not Qualified</b> — ' + (amount < X.target ? 'target not met' : '') + (amount < X.target && R.err > allowed ? ' and ' : '') + (R.err > allowed ? 'error ' + allowed + '% limit crossed' : '') + '.') + '</p></div>');
     var legend = '<p class="eh-legend"><span class="d-ok">Correct</span> <span class="d-sub">Wrong word (Full)</span> <span class="d-om">Missed word (Full)</span> <span class="d-add">Added word (Full)</span> <span class="d-skip">Skipped line</span> <span class="d-rest-k">Not typed</span> <span class="d-half">Half mistake</span></p>';

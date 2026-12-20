@@ -244,6 +244,8 @@
 "cat": "court",
 "retype": false,
 "rule": "court",
+"wpm": 25,
+"allowed": 5,
 "nohl": true,
 "long": true,
 "rules": ["Allahabad High Court advertisement (1 June 2026): minimum typing speed 25 words per minute in English on computer"]
@@ -610,6 +612,8 @@
 "cat": "court",
 "retype": false,
 "rule": "court",
+"wpm": 25,
+"allowed": 5,
 "nohl": true
 },
 {
@@ -622,6 +626,8 @@
 "cat": "court",
 "retype": false,
 "rule": "court",
+"wpm": 25,
+"allowed": 5,
 "nohl": true
 },
 {
