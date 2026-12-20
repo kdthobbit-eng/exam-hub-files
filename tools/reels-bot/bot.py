@@ -253,7 +253,11 @@ HELP = ("🎬 **रील्स बॉट**\n\n"
         "वीडियो भेजें, साथ में चाहें तो एक लाइन में लिख दें कि वीडियो किस बारे में है।\n"
         "मैं शीर्षक, विवरण, टैग और हैशटैग बनाकर दिखाऊँगा, और आपके हाँ दबाने पर ही पोस्ट करूँगा।\n\n"
         "/status — क्या-क्या जुड़ा है\n/youtube — यूट्यूब चैनल जोड़ें\n/instagram — इंस्टाग्राम जोड़ें\n"
-        "/gemini — शीर्षक लिखने वाली मुफ़्त चाबी जोड़ें\n/google — यूट्यूब ऐप की पहचान (क्लाइंट) जोड़ें")
+        "/gemini — शीर्षक लिखने वाली मुफ़्त चाबी जोड़ें\n/google — यूट्यूब ऐप की पहचान (क्लाइंट) जोड़ें\n\n"
+        "📖 **कहानी से वीडियो** (अगर कहानी-वीडियो वाला प्रोग्राम लगा है)\n"
+        "/kahani — इसके बाद अपनी कहानी लिखें, या कहानी की .txt फ़ाइल इसी कैप्शन के साथ भेजें\n"
+        "फिर अपनी आवाज़ (वॉइस मैसेज या ऑडियो फ़ाइल) भेजें, या /bana भेजें तो एआई की हिंदी आवाज़ लगेगी\n"
+        "/namuna — कहानी लिखने का नमूना")
 
 bot = TelegramClient(os.path.join(DATA, "bot"), int(E("TG_API_ID")), E("TG_API_HASH"))
 
@@ -418,6 +422,75 @@ async def on_button(ev):
         try: os.remove(p["path"])
         except OSError: pass
         STATE["posts"].pop(pid, None); save_state(); await ev.edit("❌ रद्द कर दिया, वीडियो हटा दी।")
+
+
+# ---------------- कहानी -> वीडियो (story-video) ----------------
+SV_DIR = E("STORY_VIDEO_DIR", "/opt/story-video")
+SV_PY = os.path.join(SV_DIR, ".venv", "bin", "python")
+STORIES = os.path.join(DATA, "stories"); os.makedirs(STORIES, exist_ok=True)
+
+def sv_ready(): return os.path.exists(os.path.join(SV_DIR, "storyvid.py")) and os.path.exists(SV_PY)
+
+@bot.on(events.NewMessage(pattern=r"^/namuna"))
+async def namuna(ev):
+    if not is_owner(ev): return
+    p = os.path.join(SV_DIR, "namuna_kahani.txt")
+    if os.path.exists(p): await bot.send_file(ev.chat_id, p, caption="कहानी इस ढंग से लिखें। [ ] में दृश्य, (108=एक सौ आठ) में परदे पर अंक और बोलने में शब्द, {पलक} {घूर} {स्त्री} {पुरुष} खास निशान।")
+    else: await ev.reply("कहानी-वीडियो वाला प्रोग्राम अभी लगा नहीं है।")
+
+@bot.on(events.NewMessage(pattern=r"^/kahani"))
+async def kahani(ev):
+    if not is_owner(ev): return
+    if not sv_ready(): await ev.reply("कहानी-वीडियो वाला प्रोग्राम अभी लगा नहीं है। Claude की दी हुई लाइन वीपीएस पर चलाएँ।"); return
+    sid = secrets.token_hex(4); d = os.path.join(STORIES, sid); os.makedirs(d, exist_ok=True)
+    text = re.sub(r"^/kahani\S*", "", ev.raw_text or "").strip()
+    if ev.document and (ev.file.name or "").lower().endswith(".txt"):
+        p = await ev.download_media(file=os.path.join(d, "upload.txt"))
+        with open(p, encoding="utf-8", errors="ignore") as f: text = f.read()
+    if not text.strip():
+        await ev.reply("/kahani के बाद अपनी कहानी लिखें, या .txt फ़ाइल भेजें। नमूना: /namuna"); return
+    with open(os.path.join(d, "kahani.txt"), "w", encoding="utf-8") as f: f.write(text)
+    STATE["story"] = {"id": sid, "dir": d}; save_state()
+    await ev.reply("📖 कहानी मिल गई।\n\nअब अपनी आवाज़ में पढ़कर वॉइस मैसेज या ऑडियो फ़ाइल भेजें,\nया /bana भेजें तो एआई की हिंदी आवाज़ लगेगी।")
+
+@bot.on(events.NewMessage(func=lambda e: e.voice or e.audio or (e.document and (e.document.mime_type or "").startswith("audio/"))))
+async def got_audio(ev):
+    if not is_owner(ev) or not STATE.get("story"): return
+    d = STATE["story"]["dir"]; ext = os.path.splitext(ev.file.name or "")[1] or (".ogg" if ev.voice else ".m4a")
+    p = await ev.download_media(file=os.path.join(d, "awaaz" + ext))
+    await make_story(ev, p)
+
+@bot.on(events.NewMessage(pattern=r"^/bana"))
+async def bana(ev):
+    if not is_owner(ev): return
+    if not STATE.get("story"): await ev.reply("पहले /kahani से कहानी भेजें।"); return
+    await make_story(ev, None)
+
+async def make_story(ev, voice):
+    st = STATE.pop("story"); save_state(); d = st["dir"]; out = os.path.join(d, "video.mp4")
+    msg = await ev.reply("🎬 वीडियो बननी शुरू हो गई। इसमें 10-20 मिनट लग सकते हैं, मैं बताता रहूँगा।")
+    cmd = [SV_PY, os.path.join(SV_DIR, "storyvid.py"), os.path.join(d, "kahani.txt"), "-o", out, "--work", os.path.join(d, "work")]
+    if voice: cmd += ["--awaaz", voice]
+    proc = await asyncio.create_subprocess_exec(*cmd, stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.STDOUT, cwd=SV_DIR)
+    tail, last = [], 0
+    async for raw in proc.stdout:
+        line = raw.decode(errors="ignore").strip()
+        if not line: continue
+        tail = (tail + [line])[-12:]
+        if line[:2] in ("1/", "2/", "3/", "4/", "5/") and time.time() - last > 3:
+            last = time.time()
+            try: await msg.edit("🎬 " + line)
+            except Exception: pass
+    rc = await proc.wait()
+    if rc != 0 or not os.path.exists(out):
+        await msg.edit("⚠️ वीडियो नहीं बनी। ये लाइनें Claude को भेजें:\n\n" + "\n".join(tail)[-1500:]); return
+    pid = secrets.token_hex(4); path = os.path.join(VIDS, pid + ".mp4"); os.replace(out, path)
+    with open(os.path.join(d, "kahani.txt"), encoding="utf-8") as f: hint = f.read()[:600]
+    STATE["posts"][pid] = {"path": path, "hint": hint, "created": int(time.time()), "story": st["id"]}; save_state()
+    await msg.edit("✅ वीडियो बन गई। नीचे देख लें।")
+    await bot.send_file(ev.chat_id, path, caption="आपकी कहानी की वीडियो", supports_streaming=True)
+    m2 = await bot.send_message(ev.chat_id, "🔎 अब शीर्षक-हैशटैग बना रहा हूँ…")
+    await build(pid, m2)
 
 async def housekeeping():
     while True:
