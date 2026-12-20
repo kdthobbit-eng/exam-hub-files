@@ -274,10 +274,12 @@ foreach ($rows as $r) echo '<tr><td>' . (int) $r['id'] . '</td><td>' . esc_html(
 /* ---------- Telegram mini app (owner only) ---------- */
 add_action('rest_api_init', function () {
     $own = function () { $u = function_exists('eh_tgapp_user') ? eh_tgapp_user() : null; return $u && function_exists('eh_tgb_role') && eh_tgb_role($u['id']) === 'owner'; };
-    register_rest_route('eh/v1', '/tgapp/mns', ['methods' => 'GET', 'permission_callback' => $own, 'callback' => function () {
+    /* 20 Dec (owner: "सबको अलाउ करो"): every bot admin can see the Mains numbers; the two switches stay owner-only */
+    $team = function () { return function_exists('eh_tgapp_user') && (bool) eh_tgapp_user(); };
+    register_rest_route('eh/v1', '/tgapp/mns', ['methods' => 'GET', 'permission_callback' => $team, 'callback' => function () {
         $rows = array_map(function ($r) { return ['name' => $r['name'], 'email' => $r['email'], 'amt' => (int) $r['amount'], 'st' => $r['status'], 'mode' => $r['mode'], 'at' => (int) ($r['paid'] ?: $r['created'])]; }, eh_mns_pay_rows(60));
         return ['pay' => eh_mns_pay_stats(), 'copies' => eh_mns_counts(), 'fee' => eh_mns_fee(), 'ready' => eh_mns_pay_ready(), 'mode' => eh_rzp_mode(),
-            'join' => eh_mns_join_stats(), 'public' => eh_mns_public(), 'gate' => eh_mns_gate(), 'students' => eh_mns_batch_students(300), 'orders' => $rows, 'page' => eh_mns_url(), 'admin' => admin_url('admin.php?page=eh-mns'), 'at' => wp_date('h:i A')];
+            'join' => eh_mns_join_stats(), 'owner' => ($tu = eh_tgapp_user()) && eh_tgb_role($tu['id']) === 'owner', 'public' => eh_mns_public(), 'gate' => eh_mns_gate(), 'students' => eh_mns_batch_students(300), 'orders' => $rows, 'page' => eh_mns_url(), 'admin' => admin_url('admin.php?page=eh-mns'), 'at' => wp_date('h:i A')];
     }]);
     /* the two switches; keys and fee stay in WP admin */
     register_rest_route('eh/v1', '/tgapp/mnsset', ['methods' => 'POST', 'permission_callback' => $own, 'callback' => function (WP_REST_Request $q) {
