@@ -1,7 +1,6 @@
 <?php get_header();
 $exams = eh_exams(); $att = eh_attempt_counts();
 $popular = $exams; usort($popular, function ($a, $b) use ($att) { return ($att[$b['slug']] ?? 0) <=> ($att[$a['slug']] ?? 0); });
-$recent = function_exists('eh_recent_named') ? eh_recent_named(100) : eh_recent(100);
 $popular = eh_ja_first($popular);
 
 /* photos: free Unsplash licence, loaded from Unsplash's image server */
@@ -267,21 +266,24 @@ if ($uh_old_bands): ?>
       <?php foreach (array_slice($popular, 0, 6) as $e) echo eh_exam_card($e, $att[$e['slug']] ?? 0); ?>
     </div>
 
-    <div class="uh-recent" data-rv>
-      <h3><?php echo eh_t('Students practising now', 'अभी प्रैक्टिस कर रहे विद्यार्थी'); ?></h3>
-      <div class="uh-tbl">
-        <table class="eh-table" id="hx-recent">
-          <thead><tr><th>#</th><th>Name</th><th>Exam</th><th>Gross</th><th>Net</th></tr></thead>
-          <tbody>
-          <?php if (!$recent): ?><tr><td colspan="5" class="muted">No results yet. Be the first to take a test.</td></tr><?php endif; ?>
-          <?php foreach ($recent as $i => $r): $e = eh_exam($r['exam']); ?>
-            <tr<?php echo $i >= 5 ? ' hidden' : ''; ?>><td><?php echo $i + 1; ?></td><td><?php echo esc_html($r['dn'] ?? eh_display_name($r)); ?></td><td><?php echo esc_html($e ? $e['name'] : 'Demo Typing'); ?></td><td><?php echo (int) $r['gross']; ?></td><td><b><?php echo (int) $r['net']; ?></b></td></tr>
-          <?php endforeach; ?>
-          </tbody>
-        </table>
-        <?php if (count($recent) > 5): ?>
-        <div class="hx-pg"><button type="button" class="btn ghost" data-d="-1" disabled>Previous</button><button type="button" class="btn dark" data-d="1">Next</button><span>Page <b>1</b> of <?php echo (int) ceil(count($recent) / 5); ?></span></div>
-        <?php endif; ?>
+    <?php /* 20 Dec 2026 (owner): the "Students practising now" table made way for the XL Study Typing Tutor. eh_recent_named() stays in inc/db.php. */ $tt = esc_url(home_url('/typing-tutor/')); ?>
+    <div class="uh-tt" id="typing-tutor" data-rv>
+      <div class="uh-tt-tx">
+        <p class="uh-kick"><?php echo eh_t('New · XL Study Typing Tutor', 'नया · XL Study Typing Tutor'); ?></p>
+        <h3><?php echo eh_t('Learn typing from zero, <em>key by key.</em>', 'टाइपिंग ज़ीरो से सीखें, <em>कुंजी दर कुंजी।</em>'); ?></h3>
+        <p><?php echo eh_t('Home row to paragraphs and speed tests. Finger guide, next-key keyboard, stars and speed for every lesson.', 'होम रो से पैराग्राफ और स्पीड टेस्ट तक। हर पाठ में उंगली का इशारा, अगली कुंजी वाला कीबोर्ड, स्टार और स्पीड।'); ?></p>
+        <div class="uh-tt-c">
+          <a href="<?php echo $tt; ?>#en-1"><b>A</b><span><strong>English</strong><small>80 lessons · QWERTY</small></span></a>
+          <a href="<?php echo $tt; ?>#rem-1"><b>क</b><span><strong>Remington Gail / Krutidev</strong><small>96 पाठ · आधे अक्षर, रेफ, बारहखड़ी</small></span></a>
+          <a href="<?php echo $tt; ?>#insc-1"><b>अ</b><span><strong>Mangal Inscript</strong><small>93 पाठ · हलंत, शॉर्टकट, नुक्ता</small></span></a>
+        </div>
+        <div class="uh-cta"><a class="uh-btn" href="<?php echo $tt; ?>"><?php echo eh_t('Start Typing Tutor', 'टाइपिंग ट्यूटर शुरू करें'); ?><?php echo $arrow; ?></a><span class="uh-tt-free"><?php echo eh_t('Free · login to save your progress', 'फ्री · प्रगति सेव करने के लिए लॉगिन'); ?></span></div>
+      </div>
+      <div class="uh-tt-kb" aria-hidden="true">
+        <div class="uh-tt-hint"><i>F</i><span><?php echo eh_t('Left index finger', 'बाईं तर्जनी'); ?></span></div>
+        <?php foreach (['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'] as $ri => $row): ?><div class="uh-tt-r r<?php echo $ri; ?>"><?php foreach (str_split($row) as $k) echo '<span' . ($k === 'F' ? ' class="nx"' : ($k === 'J' ? ' class="hm"' : '')) . '>' . $k . '</span>'; ?></div><?php endforeach; ?>
+        <div class="uh-tt-r r3"><span class="sp"></span></div>
+        <div class="uh-tt-st"><span><b>32</b> WPM</span><span><b>98%</b> Accuracy</span><span class="s">★★★</span></div>
       </div>
     </div>
   </div>

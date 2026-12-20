@@ -139,6 +139,7 @@ function eh_dash_home($uid) {
   <a class="dh-gc g1" href="<?php echo esc_url(home_url('/exams/')); ?>"><i><?php echo eh_dh_ico('kb'); ?></i><b>Typing</b><span>Every exam, easy to hard passages</span><em>Start →</em></a>
   <a class="dh-gc g2" href="<?php echo esc_url(home_url('/mock-test/')); ?>"><i><?php echo eh_dh_ico('doc'); ?></i><b>Live Mock</b><span>Full papers with all-India rank</span><em>Open →</em></a>
   <a class="dh-gc g3" href="<?php echo esc_url(home_url('/live-typing/')); ?>"><i><?php echo eh_dh_ico('bolt'); ?></i><b>Live Typing</b><span>Same passage for everyone today</span><em>Type now →</em></a>
+  <a class="dh-gc g1 dh-gc-tt" href="<?php echo esc_url(home_url('/typing-tutor/')); ?>"><i><?php echo eh_dh_ico('kb'); ?></i><b>Typing Tutor</b><span>Learn typing key by key: English + हिंदी</span><em>Learn →</em></a>
   <?php if ($mnsV): ?><a class="dh-gc g4" href="<?php echo esc_url(home_url('/ahc-mains/')); ?>"><i><?php echo eh_dh_ico('pen'); ?></i><b>AHC Mains</b><span>Descriptive tests and copy checking</span><em>Open →</em></a>
   <?php else: ?><a class="dh-gc g4" href="<?php echo esc_url(home_url('/download-passages/')); ?>"><i><?php echo eh_dh_ico('dl'); ?></i><b>Passage PDFs</b><span>English and Hindi, by date</span><em>Download →</em></a><?php endif; ?>
  </section>

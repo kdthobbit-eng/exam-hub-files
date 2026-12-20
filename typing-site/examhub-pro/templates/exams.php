@@ -5,6 +5,7 @@
     ['/exams/?lang=en#eh-exam-search', 'English Typing', 'English के सभी एग्जाम टेस्ट', 'टेस्ट देखें', 'blue'],
     ['/exams/?lang=hi#eh-exam-search', 'हिंदी टाइपिंग', 'Krutidev, Mangal, Remington', 'टेस्ट देखें', 'br'],
     ['/live-typing/', 'Live Typing', 'रोज़ सबके लिए एक पैसेज, रैंक देखें', 'आज का टेस्ट', 'green'],
+    ['/typing-tutor/', 'Typing Tutor', 'ज़ीरो से टाइपिंग सीखें: English + हिंदी', 'सीखें', 'gold'],
     ['/demo-typing/', 'Demo Typing', 'बिना तैयारी के एक छोटा टेस्ट', 'शुरू करें', 'gold'],
     ['/download-passages/', 'पैसेज PDF', 'English और हिंदी पैसेज डाउनलोड', 'डाउनलोड', 'violet'],
     ['/exam-based-result/', 'Result', 'एग्जाम-वाइज रिजल्ट और रैंकिंग', 'रिजल्ट देखें', 'rose'],

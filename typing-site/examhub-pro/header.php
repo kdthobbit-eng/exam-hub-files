@@ -31,6 +31,7 @@ $xh_logo = '<img src="' . esc_url(EH_URI . '/assets/logo-mark-128.webp') . '" al
       <a class="xh-pill xh-p-live" href="<?php echo esc_url(home_url('/mock-test/')); ?>"><i aria-hidden="true"></i><span>Live Mock</span></a>
       <a class="xh-pill xh-p-lt" href="<?php echo esc_url(home_url('/live-typing/')); ?>"><?php echo $xh_ic('<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12z"/>'); ?><span>Live Typing</span></a>
       <a class="xh-pill xh-wide" href="<?php echo esc_url(home_url('/exams/')); ?>"><?php echo $xh_ic('<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M13.5 10h.01M17 10h.01M7.5 14h9"/>'); ?><span>Typing</span></a>
+      <a class="xh-pill xh-wide" href="<?php echo esc_url(home_url('/typing-tutor/')); ?>"><?php echo $xh_ic('<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M7.5 14h5"/><path d="m15.5 9.5 2 2-2 2"/>'); ?><span>Typing Tutor</span></a>
       <a class="xh-pill xh-wide" href="<?php echo esc_url(home_url('/ahc-ro-aro-rank/')); ?>"><?php echo $xh_ic('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>'); ?><span>HC RO/ARO Rank</span></a>
     </nav>
     <div class="xh-act">
@@ -56,6 +57,7 @@ $xh_logo = '<img src="' . esc_url(EH_URI . '/assets/logo-mark-128.webp') . '" al
     <div class="xh-tiles">
       <a class="xh-tile xh-t-en" href="<?php echo esc_url(home_url('/exams/?lang=en')); ?>"><b>A</b><span>English Typing</span></a>
       <a class="xh-tile xh-t-hi" href="<?php echo esc_url(home_url('/exams/?lang=hi')); ?>"><b>अ</b><span>हिंदी टाइपिंग</span></a>
+      <a class="xh-tile xh-t-tt" href="<?php echo esc_url(home_url('/typing-tutor/')); ?>"><b>⌨</b><span>Typing Tutor <em>English + हिंदी</em></span></a>
     </div>
     <ul class="xh-list">
       <?php foreach (eh_side_items() as $it):

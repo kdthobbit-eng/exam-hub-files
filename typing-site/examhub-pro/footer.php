@@ -15,6 +15,7 @@
     <div class="hf-col"><h4>Typing</h4><ul>
       <li><a href="<?php echo esc_url(home_url('/exams/')); ?>">Exams</a></li>
       <li><a href="<?php echo esc_url(home_url('/live-typing/')); ?>">Live Typing</a></li>
+      <li><a href="<?php echo esc_url(home_url('/typing-tutor/')); ?>">Typing Tutor</a></li>
       <li><a href="<?php echo esc_url(home_url('/demo-typing/')); ?>">Demo Typing</a></li>
       <li><a href="<?php echo esc_url(home_url('/download-passages/')); ?>">Passage PDF</a></li>
     </ul></div>

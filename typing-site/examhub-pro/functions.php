@@ -38,6 +38,7 @@ require EH_DIR . '/inc/mains-pay.php';
 require EH_DIR . '/inc/mains-diag.php';
 require EH_DIR . '/inc/xl-admin.php';
 require EH_DIR . '/inc/xl-admin-views.php';
+require EH_DIR . '/inc/tutor.php';
 
 /* ---------- setup ---------- */
 add_action('after_setup_theme', function () {
@@ -336,6 +337,7 @@ function eh_menu_icon($path) {
         '/exam-based-result/' => '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
         '/blog/' => '<path d="M9 18h6M10 21.5h4M12 2.5a6.5 6.5 0 0 0-3.5 12V16h7v-1.5A6.5 6.5 0 0 0 12 2.5z"/>',
         '/ahc-ro-aro-rank/' => '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4"/>',
+        '/typing-tutor/' => '<rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.01M10 10h.01M7.5 14h5"/><path d="m15.5 9.5 2 2-2 2"/>',
         '/ahc-mains/' => '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="m13.5 6.5 4 4"/>',
         '/#batches' => '<path d="m2.5 9 9.5-4.5L21.5 9 12 13.5z"/><path d="M6.5 11v5c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-5"/><path d="M21.5 9v5"/>',
         '/?site=1#batches' => '<path d="m2.5 9 9.5-4.5L21.5 9 12 13.5z"/><path d="M6.5 11v5c0 1.4 2.5 3 5.5 3s5.5-1.6 5.5-3v-5"/><path d="M21.5 9v5"/>',
@@ -349,7 +351,7 @@ function eh_member_links() {
     return [
         /* owner's team (16 Dec): typing has two parts only, Typing (all exams) and Live Typing. Exam Hall is hidden (page kept);
            Typing Insight now sits inside My Dashboard. */
-        'mock' => ['/mock-test/', 'Live Mock'], 'hcrank' => ['/ahc-ro-aro-rank/', 'HC RO/ARO Rank'], 'exams' => ['/exams/', 'Typing'], 'live' => ['/live-typing/', 'Live Typing'], 'history' => ['/my-dashboard/', 'My Dashboard'],
+        'mock' => ['/mock-test/', 'Live Mock'], 'hcrank' => ['/ahc-ro-aro-rank/', 'HC RO/ARO Rank'], 'exams' => ['/exams/', 'Typing'], 'live' => ['/live-typing/', 'Live Typing'], 'tutor' => ['/typing-tutor/', 'Typing Tutor'], 'history' => ['/my-dashboard/', 'My Dashboard'],
         'download' => ['/download-passages/', 'Download Passages'],
     ];
 }
@@ -386,6 +388,7 @@ function eh_side_items() {
     $l[] = [$home . '#batches', 'Batches', '', ''];
     $l[] = ['/exams/', 'Typing (All Exams)', '', ''];
     $l[] = ['/live-typing/', 'Live Typing', 'green', ''];
+    $l[] = ['/typing-tutor/', 'Typing Tutor', 'gold', 'NEW'];
     if (!$in) $l[] = ['/demo-typing/', 'Demo Typing', '', ''];
     $l[] = ['/download-passages/', 'Download Passages', '', ''];
     $l[] = ['/exam-based-result/', 'Result', '', ''];
@@ -397,7 +400,7 @@ function eh_side_items() {
 function eh_default_menu() {
     $items = is_user_logged_in()
         ? array_merge([['/my-dashboard/', 'Dashboard'], ['/?site=1', 'Website Home']], array_values(array_diff_key(eh_member_links(), ['history' => 1])), array_values(eh_admin_links()))
-        : [['/', 'Home'], ['/mock-test/', 'Live Mock'], ['/ahc-ro-aro-rank/', 'HC RO/ARO Rank'], ['/exams/', 'Exams'], ['/demo-typing/', 'Demo Typing'], ['/live-typing/', 'Live Typing'], ['/exam-based-result/', 'Result'], ['/blog/', 'Typing Tips']];
+        : [['/', 'Home'], ['/mock-test/', 'Live Mock'], ['/ahc-ro-aro-rank/', 'HC RO/ARO Rank'], ['/exams/', 'Exams'], ['/demo-typing/', 'Demo Typing'], ['/live-typing/', 'Live Typing'], ['/typing-tutor/', 'Typing Tutor'], ['/exam-based-result/', 'Result'], ['/blog/', 'Typing Tips']];
     echo '<ul class="eh-menu">';
     $cur = rtrim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/') . '/';
     foreach ($items as $i) echo '<li' . ($cur === $i[0] ? ' class="current-menu-item"' : '') . '><a href="' . esc_url(home_url($i[0])) . '">' . eh_menu_icon($i[0]) . '<span class="eh-ml">' . esc_html($i[1]) . '</span></a></li>';

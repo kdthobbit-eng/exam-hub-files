@@ -136,3 +136,7 @@
 .dh-wf{display:flex;gap:8px;flex-wrap:wrap}
 @media (max-width:900px){.dh-hero{grid-template-columns:1fr;padding:26px 22px}.dh-go{grid-template-columns:repeat(2,1fr)}.dh-ig{grid-template-columns:1fr}.dh-kp{grid-template-columns:repeat(3,1fr)}.dh-tr{grid-template-columns:1fr auto;row-gap:8px}.dh-tm{grid-column:1/-1}.dh-ta{grid-column:2;grid-row:1}.dh-tr em{grid-column:1;grid-row:3}}
 @media (max-width:560px){.dh-hs{grid-template-columns:1fr 1fr}.dh-hs .s3{grid-column:1/-1}.dh-st b{font-size:20px}.dh-batch{flex-direction:column;align-items:flex-start}.dh-go{gap:10px}.dh-gc{padding:14px}.dh-gc b{font-size:16px}.dh-gc span{font-size:13px}.dh-kp{grid-template-columns:1fr 1fr}.dh-tabs{width:100%}.dh-tabs button{flex:1;padding:9px 10px}}
+/* Typing Tutor card (20 Dec 2026): five cards in one row on desktop */
+.dh-go:has(.dh-gc-tt){grid-template-columns:repeat(5,1fr)}
+@media (max-width:1100px){.dh-go:has(.dh-gc-tt){grid-template-columns:repeat(3,1fr)}}
+@media (max-width:900px){.dh-go:has(.dh-gc-tt){grid-template-columns:repeat(2,1fr)}.dh-gc-tt{grid-column:1/-1}}

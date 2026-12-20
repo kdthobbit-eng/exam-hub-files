@@ -448,3 +448,28 @@ body.home{animation:uhfade .6s ease both}
 .uh-stats b{display:inline-block;animation:uhpop .7s var(--ease) .15s both}
 @keyframes uhpop{from{transform:scale(.86)}to{transform:none}}
 @media(prefers-reduced-motion:reduce){.uh-stats b{animation:none}}
+
+/* XL Study Typing Tutor band (20 Dec 2026) — replaces "Students practising now" */
+.uh-tt{display:grid;grid-template-columns:1.1fr .9fr;gap:clamp(24px,4vw,56px);align-items:center;margin-top:clamp(40px,5vw,64px);padding:clamp(22px,3.4vw,40px);border-radius:28px;background:radial-gradient(120% 140% at 100% 0,#fde7d6 0,var(--cream) 45%,#f4efe4 100%);border:1.5px solid #eadfcf}
+.uh-tt h3{font:800 clamp(26px,3.2vw,40px)/1.08 var(--fd);letter-spacing:-.03em;margin:4px 0 10px}
+.uh-tt h3 em{font-family:"Instrument Serif",serif;font-style:italic;font-weight:400;color:#e8590c}
+.uh-tt-tx>p:not(.uh-kick){color:#3b3b3b;margin:0 0 16px}
+.uh-tt-c{display:grid;gap:8px;margin-bottom:18px}
+.uh-tt-c a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:#fff;border:1.5px solid #eadfcf;color:var(--ink);text-decoration:none;transition:border-color .2s,transform .2s}
+.uh-tt-c a:hover{border-color:#111;transform:translateX(3px)}
+.uh-tt-c b{flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#111;color:#fff;font:800 19px "Noto Sans Devanagari",Inter,sans-serif}
+.uh-tt-c span{display:grid}.uh-tt-c strong{font-size:15px}.uh-tt-c small{font-size:12.5px;color:#666}
+.uh-tt .uh-cta{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.uh-tt-free{font-size:13px;color:#666}
+.uh-tt-kb{position:relative;background:#14161a;border-radius:22px;padding:56px 16px 16px;box-shadow:0 28px 50px -26px #14161aaa}
+.uh-tt-r{display:flex;gap:6px;margin-bottom:6px}.uh-tt-r.r1{padding-left:14px}.uh-tt-r.r2{padding-left:32px}.uh-tt-r.r3{justify-content:center}
+.uh-tt-r span{flex:1;max-width:40px;aspect-ratio:1;display:grid;place-items:center;border-radius:8px;background:#26292f;color:#d7d7d7;font:600 12px Inter,sans-serif;box-shadow:inset 0 -3px 0 #0006}
+.uh-tt-r span.nx{background:#e8590c;color:#fff;box-shadow:0 0 0 3px #e8590c55;animation:uhtt 1.6s infinite}
+.uh-tt-r span.hm{box-shadow:inset 0 -3px 0 #0006,inset 0 -7px 0 -5px #888}
+.uh-tt-r span.sp{max-width:none;flex:0 0 52%;aspect-ratio:auto;height:28px}
+@keyframes uhtt{50%{background:#f97316}}
+.uh-tt-hint{position:absolute;top:14px;left:16px;display:flex;align-items:center;gap:8px;color:#e5e5e5;font-size:13px}
+.uh-tt-hint i{font-style:normal;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#e8590c;color:#fff;font-weight:700}
+.uh-tt-st{display:flex;gap:8px;margin-top:12px}.uh-tt-st span{flex:1;text-align:center;background:#26292f;border-radius:10px;padding:7px 4px;color:#bbb;font-size:12px}.uh-tt-st b{color:#fff;font-size:15px}.uh-tt-st .s{color:#f59e0b;letter-spacing:2px}
+@media (max-width:900px){.uh-tt{grid-template-columns:1fr}.uh-tt-kb{order:-1;max-width:460px}}
+@media (max-width:520px){.uh-tt-r{gap:4px}.uh-tt-r span{border-radius:6px;font-size:10px}.uh-tt-r.r1{padding-left:8px}.uh-tt-r.r2{padding-left:18px}}
