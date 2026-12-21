@@ -169,3 +169,10 @@ Last update: 14 Nov 2026.
 - Fix (assets/eh-typing.js): `liveErrors()` keeps words >40 behind counted (`LS` cache) and re-matches only the tail; `current()` keeps the converted finished words (`CU`) and converts only the word being typed; `typedWords()` memo; `spanAt()` uses cached spans; `render()` changes only the end of the textarea (setRangeText). Result page still uses the full compare (unchanged).
 - Checked: same live counts as before (100–500 words), split conversion identical on 20k cut points; jsdom at ~550 words typed: Backspace 1124 → 62 ms (English), 318 → 48 ms (Krutidev).
 - Restore: branch `backup/before-typing-speed-2026-12-21` (= e998d77): `git checkout backup/before-typing-speed-2026-12-21 -- typing-site/examhub-pro/assets/eh-typing.js`, push, Update theme.
+
+## AHC Mains day PDF for XL Copy Check (Dec 21, commit 1196671)
+- inc/mains-daypdf.php. Admin Panel → AHC Mains → सभी कॉपियाँ (/xl-admin/?t=copies) top form "दिन की PDF": date + से/तक time → admin-post.php?action=eh_mns_daypdf (manage_options + nonce; logged out = 400). Built on the server with Imagick (PDF pages at 130 dpi), streamed as download; cached file daypdf-*.pdf in eh_mns_dir() (older than 3 days deleted).
+- Only status 'submitted' copies (not typing), submit order. Pages: sections in paper order, upload order inside. Code = "C<id>".
+- Page 905x868 pt: left 110 pt info strip (no ink) | A4 copy | 200 pt blank writing margin; 26 pt top label strip (Helvetica, ASCII names). %XLCC-INDEX split=0.12151, top=0.02996 → app + tools/split_checked.py give the student copy + margin.
+- Server check: wp eval 'eh_dpf_build(from,till)' → copies/pages/skipped. 21 Dec 00:00-19:25: 30 copies, 46 pages, 15 s, 8.9 MB.
+- Copies never leave the server except this admin download (safety check blocked moving them to Claude's workspace).
