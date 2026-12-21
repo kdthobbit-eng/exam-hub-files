@@ -741,3 +741,31 @@ function eh_mns_admin_review($id) {
 <p><button class="button" name="go" value="save">सेव (विद्यार्थी को नहीं दिखेगा)</button> <button class="button button-primary" name="go" value="release" onclick="return confirm('अंक जारी करें? विद्यार्थी को दिखने लगेंगे।')">सेव करके रिज़ल्ट जारी करें</button>
 <?php if ($r['status'] === 'released') echo ' <button class="button" name="go" value="unrelease">रिज़ल्ट वापस लें</button>'; ?></p></form></div>
 <?php }
+
+/* "copies received, checking started" mail (owner, 21 Dec). Sent only by hand (wp eval), never by cron.
+   eh_mns_copies_mail('to@x', 'Name' or '', 1|2) → true or error text. Poster: assets/mail/mns-copies.jpg */
+function eh_mns_copies_mail($to, $name = '', $acct = 1) {
+    if (!function_exists('eh_stm_mail_opt') || !is_email($to)) return 'bad';
+    $o = eh_stm_mail_opt(); if ($acct == 2) { $o['from'] = $o['from2']; $o['pass'] = $o['pass2']; }
+    if (!$o['from'] || !$o['pass']) return 'Mail settings खाली हैं';
+    require_once ABSPATH . WPINC . '/PHPMailer/PHPMailer.php'; require_once ABSPATH . WPINC . '/PHPMailer/SMTP.php'; require_once ABSPATH . WPINC . '/PHPMailer/Exception.php';
+    $m = new PHPMailer\PHPMailer\PHPMailer(true); $img = EH_DIR . '/assets/mail/mns-copies.jpg';
+    $hi = 'नमस्ते' . ($name !== '' ? ' ' . $name : '') . ',';
+    $p1 = 'आपकी AHC RO/ARO Mains कॉपियाँ हमें मिलने लगी हैं, और हमारी मेंटरशिप टीम ने कॉपी जाँच का काम शुरू कर दिया है।';
+    $p2 = 'जाँच पूरी होने पर आपका रिज़ल्ट साइट पर उसी टेस्ट में दिखेगा। अपनी कॉपी का स्टेटस xlstudy.in/ahc-mains पर My Tests में देख सकते हैं।';
+    try {
+        $m->isSMTP(); $m->Host = 'smtp.gmail.com'; $m->SMTPAuth = true; $m->Username = $o['from']; $m->Password = str_replace(' ', '', $o['pass']);
+        $m->SMTPSecure = 'tls'; $m->Port = 587; $m->Timeout = 20; $m->CharSet = 'UTF-8';
+        $m->setFrom($o['from'], 'Team XL Study'); $m->addReplyTo($o['from'], 'Team XL Study'); $m->addAddress($to, $name);
+        $m->Subject = 'आपकी AHC Mains कॉपी हमें मिल गई है · जाँच शुरू';
+        $m->addEmbeddedImage($img, 'poster', 'AHC_Mains_Copies_Received.jpg', 'base64', 'image/jpeg');
+        $m->addAttachment($img, 'AHC_Mains_Copies_Received.jpg', 'base64', 'image/jpeg');
+        $e = function ($s) { return esc_html($s); };
+        $m->isHTML(true);
+        $m->Body = '<div style="font-family:Arial,sans-serif;font-size:16px;line-height:1.6;color:#1c140d;max-width:600px">'
+            . '<p>' . $e($hi) . '</p><p>' . $e($p1) . '</p><p>' . $e($p2) . '</p>'
+            . '<p><img src="cid:poster" alt="Team XL Study" style="width:100%;max-width:600px;border-radius:12px"></p><p><b>Team XL Study</b></p></div>';
+        $m->AltBody = "$hi\n\n$p1\n\n$p2\n\nTeam XL Study";
+        $m->send(); return true;
+    } catch (\Throwable $x) { return $m->ErrorInfo ?: $x->getMessage(); }
+}
