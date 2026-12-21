@@ -36,6 +36,7 @@ require EH_DIR . '/inc/dash-start.php';
 require EH_DIR . '/inc/dash-home.php';
 require EH_DIR . '/inc/mains-pay.php';
 require EH_DIR . '/inc/mains-diag.php';
+require EH_DIR . '/inc/mains-daypdf.php';
 require EH_DIR . '/inc/xl-admin.php';
 require EH_DIR . '/inc/xl-admin-views.php';
 require EH_DIR . '/inc/tutor.php';

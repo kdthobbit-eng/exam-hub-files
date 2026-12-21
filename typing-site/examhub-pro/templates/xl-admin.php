@@ -128,6 +128,7 @@ get_header(); ?>
   elseif ($tab === 'copies'):
     global $wpdb; $tb = eh_mns_table();
     $rows = $wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', $tb)) === $tb ? array_map('eh_mns_tick', $wpdb->get_results("SELECT * FROM $tb ORDER BY (status='submitted') DESC, id DESC LIMIT 100", ARRAY_A) ?: []) : [];
+    if (function_exists('eh_dpf_form_html')) echo eh_dpf_form_html();
     echo '<p class="xla-muted">जाँच बाकी ' . (int) ($c['pend'] ?? 0) . ' · ड्राफ़्ट तैयार ' . (int) ($c['drafted'] ?? 0) . ' · जारी ' . (int) ($c['rel'] ?? 0) . ' · अभी लिख रहे ' . (int) ($c['running'] ?? 0) . '</p>';
     if (!$rows) echo '<p class="xla-empty">अभी कोई कॉपी नहीं।</p>';
     foreach ($rows as $r): $u = get_userdata((int) $r['uid']); $ts = eh_mns_test($r['test']); ?>
