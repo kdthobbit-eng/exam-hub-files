@@ -1,0 +1,30 @@
+name: Build XL Stylus Board APK
+on:
+  push:
+    branches: [stylus-board]
+    paths: ["app/**", "*.gradle", ".github/workflows/stylus-board-apk.yml"]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: "17"}
+      - uses: gradle/actions/setup-gradle@v4
+        with: {gradle-version: "8.9"}
+      - run: gradle :app:assembleRelease --no-daemon --warning-mode=none
+        env: {BUILD_NUM: "${{ github.run_number }}"}
+      - name: Release and keep a copy
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/XL_Stylus_Board.apk
+          gh release delete stylus-board-apk -y --cleanup-tag || true
+          gh release create stylus-board-apk dist/XL_Stylus_Board.apk --target "${{ github.sha }}" -t "XL Stylus Board v1.${{ github.run_number }}" -n "Slides par stylus se likhkar padhane wala app"
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add -f dist/XL_Stylus_Board.apk
+          git commit -m "APK v1.${{ github.run_number }} [skip ci]"
+          git push
