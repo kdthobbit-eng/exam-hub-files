@@ -256,6 +256,8 @@
     ta.className = 'eh-input' + (isHindi ? ' hi' : '') + (kd ? ' kd' : '');
     if (kd) { pv.style.fontFamily = ta.style.fontFamily = '"' + KD_FONT + '"'; } else { pv.style.fontFamily = ta.style.fontFamily = ''; }
     pv.innerHTML = S.show.map(function (w, i) { return '<span data-i="' + i + '">' + esc(w) + '</span>'; }).join(' ');
+    S.spans = pv.querySelectorAll('span[data-i]'); /* speed 21 Dec: index the word spans once instead of searching the passage on every key */
+    LS.k = 0; LS.s = 0; LS.we = 0; LS.ke = 0; LS.sig = ''; CU.buf = null; CU.pre = null;
     pv.scrollTop = 0;
     ta.value = ''; ta.disabled = false;
     setup.hidden = true; result.hidden = true; test.hidden = false;
@@ -288,28 +290,42 @@
     }, 250);
   }
 
+  /* speed 21 Dec 2026: the typed text was converted again from the first letter 5 times on every key press.
+     Now the finished words (up to the last space) are converted once and kept; only the word being typed is converted.
+     Splitting at a space gives the same text: Krutidev's ि and रेफ never cross a space, and NFC treats a space as a boundary. */
+  var CU = { buf: null, lay: '', pre: null, preU: '', out: '' };
   function current() {
-    if (S.layout === 'krutidev' || S.layout === 'remington') return H.kdToUnicode(S.buf);
-    return S.layout === 'inscript' ? H.norm(S.buf) : ta.value;
+    var L = S.layout;
+    if (L !== 'krutidev' && L !== 'remington' && L !== 'inscript') return ta.value;
+    var b = S.buf;
+    if (b === CU.buf && L === CU.lay) return CU.out;
+    var conv = L === 'inscript' ? H.norm : H.kdToUnicode;
+    var cut = b.lastIndexOf(' ') + 1, pre = b.slice(0, cut);
+    if (L !== CU.lay || pre !== CU.pre) { CU.pre = pre; CU.preU = conv(pre); CU.lay = L; }
+    CU.buf = b; CU.out = CU.preU + conv(b.slice(cut));
+    return CU.out;
   }
+  var TW = { s: null, w: [] };
+  function typedWords() { var c = current(); if (c !== TW.s) { TW.s = c; var t = c.trim(); TW.w = t ? t.split(/\s+/) : []; } return TW.w; }
+  function spanAt(i) { return S.spans ? S.spans[i] || null : pv.querySelector('[data-i="' + i + '"]'); }
   function rawText() { return native() ? ta.value : S.buf; }
 
   /* ---------- highlight + scroll ---------- */
   var lastIdx = -1;
-  function clearMark() { if (lastIdx >= 0) { var o = pv.querySelector('[data-i="' + lastIdx + '"]'); if (o) o.classList.remove('cur'); } }
+  function clearMark() { if (lastIdx >= 0) { var o = spanAt(lastIdx); if (o) o.classList.remove('cur'); } }
   function curIndex() {
     var typed = current();
-    var n = typed.trim() === '' ? 0 : typed.trim().split(/\s+/).length;
+    var n = typedWords().length;
     if (typed.length && !/\s$/.test(typed)) n--;
     return Math.max(0, n);
   }
   var wsDone = -1;
   function wordStatus(n) {
     /* typed words before the current one: grey if same as passage, red if not (like the exam screen) */
-    var typedW = current().trim() ? current().trim().split(/\s+/) : [];
+    var typedW = typedWords();
     var from = Math.max(0, Math.min(n, wsDone) - 3), to = Math.max(n, wsDone + 1), i, el;
     for (i = from; i < to; i++) {
-      el = pv.querySelector('[data-i="' + i + '"]'); if (!el) continue;
+      el = spanAt(i); if (!el) continue;
       el.classList.remove('wok', 'wbad');
       if (S.set.whl && !exam.nohl && i < n) el.classList.add(typedW[i] === S.words[i] ? 'wok' : 'wbad');
     }
@@ -321,7 +337,7 @@
     clearMark();
     if (force) { pv.querySelectorAll('.wok,.wbad').forEach(function (e) { e.classList.remove('wok', 'wbad'); }); wsDone = S.words ? S.words.length : 0; }
     wordStatus(n);
-    var b = pv.querySelector('[data-i="' + n + '"]');
+    var b = spanAt(n);
     if (b && S.set.hl && !exam.nohl) b.classList.add('cur');
     if (b) {
       var top = b.offsetTop - pv.offsetTop;
@@ -349,11 +365,32 @@
     });
     return { we: we, ke: ke };
   }
+  /* speed 21 Dec 2026: the live mistake count used to match ALL typed words against the passage after every pause
+     (a 500-word answer = ~190 ms on a laptop, close to a second on a phone, so the next key, often Backspace, waited).
+     Now words more than 40 behind are counted once and kept; only the last part is matched again.
+     The result page still checks the whole text as before. */
+  var LS = { k: 0, s: 0, we: 0, ke: 0, sig: '' };
+  function liveErrors(done) {
+    if (done.length < LS.k || (LS.k && done.slice(0, LS.k).join(' ') !== LS.sig)) { LS.k = 0; LS.s = 0; LS.we = 0; LS.ke = 0; LS.sig = ''; }
+    var typ = done.slice(LS.k), src = S.words.slice(LS.s, LS.s + typ.length + 80);
+    var ops = compare(src, typ), e = errorsOf(ops), out = { we: LS.we + e.we, ke: LS.ke + e.ke };
+    if (typ.length > 60) {
+      var keep = typ.length - 40, ti = 0, si = 0, fz = [];
+      for (var q = 0; q < ops.length; q++) {
+        var o = ops[q], tn = o.w != null ? String(o.w).split(' ').length : 0, sn = o.s != null ? String(o.s).split(' ').length : 0;
+        if (ti + tn > keep) break;
+        ti += tn; si += sn; fz.push(o);
+      }
+      var fe = errorsOf(fz);
+      LS.k += ti; LS.s += si; LS.we += fe.we; LS.ke += fe.ke; LS.sig = done.slice(0, LS.k).join(' ');
+    }
+    return out;
+  }
   function stats(now) {
     var run = function () {
-      var typed = current().trim(), tw = typed ? typed.split(/\s+/) : [];
+      var tw = typedWords();
       var done = /\s$/.test(current()) ? tw : tw.slice(0, -1);
-      var e = errorsOf(compare(S.words, done));
+      var e = liveErrors(done);
       $('#st-kt').textContent = S.keys; $('#st-bk').textContent = S.bks;
       $('#st-ke').textContent = e.ke; $('#st-we').textContent = e.we;
       $('#st-tw').textContent = tw.length; $('#st-pw').textContent = Math.max(0, S.words.length - tw.length);
@@ -362,7 +399,18 @@
     if (now) run(); else stT = setTimeout(run, 180);
   }
 
-  function render() { ta.value = kdMode() ? S.buf : current(); ta.scrollTop = ta.scrollHeight; ta.setSelectionRange(ta.value.length, ta.value.length); }
+  /* speed 21 Dec 2026: change only the end of the box instead of writing the whole answer again on every key */
+  function render() {
+    var nx = kdMode() ? S.buf : current(), pv0 = ta.value;
+    if (nx === pv0) return;
+    var k = Math.min(pv0.length, nx.length), d = Math.max(0, k - 120);
+    if (ta.setRangeText && pv0.slice(0, d) === nx.slice(0, d)) {
+      while (d < k && pv0.charCodeAt(d) === nx.charCodeAt(d)) d++;
+      ta.setRangeText(nx.slice(d), d, pv0.length, 'end');
+    } else ta.value = nx;
+    ta.setSelectionRange(nx.length, nx.length);
+    if (ta.scrollHeight - ta.scrollTop - ta.clientHeight > 4) ta.scrollTop = ta.scrollHeight;
+  }
   /* UPSSSC rule: Backspace works only on the word being typed and the one before it; older words are locked */
   function updLock() {
     if (exam.eval !== 'upsssc') return;
@@ -387,7 +435,7 @@
       if (S.set.lbks && /\s$/.test(raw)) { e.preventDefault(); return; }
       if (exam.eval === 'upsssc' && raw.length <= (S.lock || 0)) { e.preventDefault(); return; }
       S.bks++; click();
-      if (!native()) { e.preventDefault(); S.buf = Array.from(S.buf).slice(0, -1).join(''); render(); }
+      if (!native()) { e.preventDefault(); var lc = S.buf.charCodeAt(S.buf.length - 1); S.buf = S.buf.slice(0, lc >= 0xDC00 && lc <= 0xDFFF ? -2 : -1); render(); }
       setTimeout(after, 0);
       return;
     }
