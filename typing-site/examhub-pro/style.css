@@ -1967,3 +1967,58 @@ html.xh-lock{overflow:hidden}
 /* Typing Tutor tile in the side menu (20 Dec 2026) */
 .xh-t-tt{grid-column:1/-1;flex-direction:row;justify-content:center;background:#fefce8;border-color:#fde68a;color:#92400e}
 .xh-t-tt span em{display:block;font-style:normal;font-size:11.5px;font-weight:500;opacity:.8}
+
+/* 21 Dec 2026 (owner): Live Typing (High Court) in a clean, professional look: white cards, navy accent, short table, cards on mobile */
+.eh-hc-page{--lt-ink:#0f172a;--lt-mute:#64748b;--lt-line:#e2e8f0;--lt-nav:#1e3a8a;--lt-nav2:#1d4ed8;--lt-soft:#f8fafc}
+.eh-hc-page .eh-lt-head{background:#fff;border:1px solid var(--lt-line);border-radius:18px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 10px 30px rgba(15,23,42,.05);padding:26px 28px 18px}
+.eh-hc-page .eh-lt-top{border-bottom:1px solid var(--lt-line)}
+.eh-hc-page .eh-lt-kick{color:var(--lt-nav2);font-size:12.5px;letter-spacing:1px}
+.eh-hc-page .eh-lt-head .eh-live-h{color:var(--lt-ink);font-size:34px;letter-spacing:-.01em}
+.eh-hc-page .eh-live-h span{color:var(--lt-nav)}
+.eh-hc-page .eh-lt-sub{color:var(--lt-mute);font-weight:600;font-size:15.5px}
+.eh-hc-page .eh-hc-rules li{background:var(--lt-soft);border:1px solid var(--lt-line);color:#1e293b;font-weight:700;font-size:13.5px;border-radius:10px;padding:7px 12px}
+.eh-hc-page .eh-hc-link{color:var(--lt-nav2)!important;border:0;font-size:14px}
+.eh-hc-page .eh-hc-link:hover{text-decoration:underline!important}
+.eh-hc-page .eh-dp-btn{background:#fff;border:1px solid var(--lt-line);box-shadow:0 1px 2px rgba(15,23,42,.06);color:var(--lt-ink);border-radius:12px}
+.eh-hc-page .eh-dp-t small{color:var(--lt-nav2)}
+.eh-hc-page .eh-dp-nav{border-color:var(--lt-line);color:var(--lt-ink)}
+.eh-hc-page .eh-lt-bar .eh-dp-sum{color:var(--lt-ink)}
+.eh-hc-page .eh-lt-bar .eh-lvl{font-size:13px;padding:5px 11px}
+.eh-hc-page .eh-live-lv{border:1px solid var(--lt-line);background:var(--lt-soft);border-radius:12px;padding:4px}
+.eh-hc-page .eh-live-lv button{border-radius:9px;font-size:14.5px;padding:8px 15px}
+.eh-hc-page .eh-live-lv button.on{background:var(--lt-nav);color:#fff}
+.eh-hc-page .eh-live-lv button.lv-s.on{background:#111827;color:#fde047}
+.eh-hc-page .eh-live-lv button.lv-e.on{background:#15803d}.eh-hc-page .eh-live-lv button.lv-m.on{background:#b45309}.eh-hc-page .eh-live-lv button.lv-h.on{background:#b91c1c}
+.eh-ltab-wrap{background:#fff;border:1px solid #e2e8f0;border-radius:16px;overflow:hidden;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.eh-ltab{width:100%;border-collapse:collapse;font-size:15px;color:#0f172a}
+.eh-ltab thead th{background:#f8fafc;color:#475569;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;text-align:left;padding:13px 16px;border-bottom:1px solid #e2e8f0}
+.eh-ltab td{padding:14px 16px;border-bottom:1px solid #eef2f7;vertical-align:middle}
+.eh-ltab tbody tr:last-child td{border-bottom:0}
+.eh-ltab tbody tr:hover td{background:#f8fafc}
+.eh-ltab .lt-n{width:56px;color:#94a3b8;font-weight:800;text-align:center}
+.eh-ltab .lt-p b{display:block;font-size:16px;font-weight:700;color:#0f172a}
+.eh-ltab .lt-p span{display:block;margin-top:3px;font-size:13px;color:#64748b;font-weight:500}
+.eh-ltab .lt-l{width:130px}.eh-ltab .lt-s{width:130px}.eh-ltab .lt-a{width:230px;text-align:right}
+.eh-ltab .eh-lvl{font-size:12.5px;padding:4px 11px}
+.eh-ltab .lt-open{color:#15803d;font-weight:700;font-size:13.5px}
+.eh-ltab .lt-done{color:#1d4ed8;font-weight:700;font-size:13.5px}
+.eh-ltab tr.eh-row-att .lt-n{box-shadow:inset 3px 0 0 #1d4ed8}
+.lt-btn{display:inline-block;white-space:nowrap;background:#1e3a8a;color:#fff!important;text-decoration:none!important;font-weight:700;font-size:14px;padding:9px 16px;border-radius:10px;border:1px solid #1e3a8a;transition:background .15s}
+.lt-btn:hover{background:#1d4ed8;border-color:#1d4ed8}
+.lt-btn.ghost{background:#fff;color:#1e3a8a!important;border-color:#c7d2fe}
+.eh-hc-page .eh-live-pg button{border:1px solid #e2e8f0;background:#fff;color:#0f172a;border-radius:10px}
+.eh-hc-page .eh-live-pg button.on{background:#1e3a8a;border-color:#1e3a8a;color:#fff}
+.eh-hc-page .eh-live-pg span{color:#64748b}
+@media(max-width:700px){
+  .eh-hc-page .eh-lt-head{padding:18px 16px 14px}
+  .eh-hc-page .eh-lt-head .eh-live-h{font-size:26px}
+  .eh-ltab-wrap{background:transparent;border:0;box-shadow:none;overflow:visible}
+  .eh-ltab thead{display:none}
+  .eh-ltab,.eh-ltab tbody{display:block}
+  .eh-ltab tbody tr{display:grid;grid-template-columns:auto 1fr auto;grid-template-areas:"n p l" "s s a";gap:8px 12px;align-items:center;background:#fff;border:1px solid #e2e8f0;border-radius:14px;padding:14px;margin-bottom:10px}
+  .eh-ltab tbody tr[style*="none"]{display:none!important}
+  .eh-ltab td{padding:0;border:0;width:auto!important;background:transparent!important}
+  .eh-ltab .lt-n{grid-area:n;text-align:left}.eh-ltab .lt-p{grid-area:p}.eh-ltab .lt-l{grid-area:l}
+  .eh-ltab .lt-s{grid-area:s}.eh-ltab .lt-a{grid-area:a;text-align:right}
+  .eh-ltab .lt-p b{font-size:15.5px}
+}

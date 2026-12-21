@@ -18,7 +18,7 @@ $eh_uid = get_current_user_id(); $eh_done = [];
 if ($eh_uid) foreach ((array) $wpdb->get_results($wpdb->prepare('SELECT id, rkey, passage, exam, net, pass FROM ' . eh_table() . " WHERE user_id = %d AND live_date IS NOT NULL ORDER BY net ASC", $eh_uid), ARRAY_A) as $d) $eh_done[$d['exam'] . '|' . $d['passage']] = $d;
 $eh_back = home_url(add_query_arg([]));
 get_header();
-echo eh_member_nav('live');
+/* 21 Dec 2026 (owner): one clean menu only; the second link row is not shown on Live Typing */
 if ($row):
     $L = $row; $open = $now >= $L['s'] && $now <= $L['e'];
     $allday = !empty($L['allday']); $lp = sanitize_key($L['passage']['id'] ?? '');
@@ -110,7 +110,7 @@ if ($row):
 </script>
 <?php else:
   $allday = $S && !empty($S[0]['allday']); ?>
-<section class="wrap eh-section">
+<section class="wrap eh-section<?php echo $allday && !$eh_set ? ' eh-hc-page' : ''; ?>">
   <?php if (!$allday): ?><p class="muted small"><?php echo esc_html(wp_date('d/m/Y')); ?> · <?php echo esc_html(eh_opt('brand_typing') ?: eh_opt('brand')); ?></p><?php endif; ?>
   <?php if ($allday): ?>
   <div class="eh-lt-head<?php echo $eh_set ? ' eh-lt-3284' : ''; ?>"><div class="eh-lt-top"><div class="eh-lt-title">
@@ -224,12 +224,27 @@ if ($row):
   <div class="eh-chips eh-live-chips"><button type="button" class="on" data-f="">All</button><button type="button" data-f="en">English</button><button type="button" data-f="hi">Hindi</button></div>
   <div class="eh-chips eh-live-lv"><button type="button" class="on" data-l="">All levels</button><button type="button" class="lv-s" data-l="superhard">Super Hard</button><button type="button" class="lv-e" data-l="easy">Easy</button><button type="button" class="lv-m" data-l="moderate">Moderate</button><button type="button" class="lv-h" data-l="hard">Hard</button></div>
   <?php endif; ?>
+  <?php $eh_slim = $allday && !$eh_set; /* 21 Dec 2026 (owner): High Court list in a clean, short table (one exam, one language, all day) */ ?>
+  <?php if ($eh_slim): ?>
+  <div class="eh-ltab-wrap"><table class="eh-ltab"><thead><tr><th>#</th><th>Passage</th><th>Level</th><th>Status</th><th></th></tr></thead><tbody>
+  <?php else: ?>
   <div class="eh-table-wrap"><table class="eh-table eh-live-table"><thead><tr><th>#</th><th>Test</th><th>Level</th><th>Passage</th><th>Language</th><th>Time</th><th>Status</th><th>Start</th></tr></thead><tbody>
+  <?php endif; ?>
   <?php foreach ($S as $i => $r):
       $st = $now < $r['s'] ? 'soon' : ($now <= $r['e'] ? 'live' : 'done');
       $q = ['exam' => $r['exam']['slug']]; if (!empty($r['allday'])) $q['p'] = $r['passage']['id'];
       $url = add_query_arg($q, home_url('/live-typing/')); ?>
     <tr data-f="<?php echo esc_attr($r['lang']); ?>" data-lv="<?php echo esc_attr(str_replace(' ', '', strtolower($r['level'] ?? ''))); ?>" class="<?php echo isset($eh_done[$r['exam']['slug'] . '|' . ($r['passage']['id'] ?? '')]) ? 'eh-row-att' : ''; ?>">
+      <?php if ($eh_slim): $mine = $eh_done[$r['exam']['slug'] . '|' . ($r['passage']['id'] ?? '')] ?? null; ?>
+      <td class="lt-n"><?php echo $i + 1; ?></td>
+      <td class="lt-p"><b><?php echo esc_html($r['passage']['title'] ?? '—'); ?></b><span><?php echo number_format_i18n($r['chars'] ?? $r['passage']['chars']); ?> key strokes · <?php echo (int) $r['exam']['minutes']; ?> मिनट</span></td>
+      <td class="lt-l"><?php echo !empty($r['level']) ? '<span class="eh-lvl ' . esc_attr(str_replace(' ', '', strtolower($r['level']))) . '">' . esc_html($r['level']) . '</span>' : ''; ?></td>
+      <td class="lt-s"><?php echo $mine ? '<span class="lt-done">✓ Attempted</span>' : '<span class="lt-open">● Open</span>'; ?></td>
+      <td class="lt-a"><?php if ($mine): ?><a class="lt-btn ghost" href="<?php echo esc_url(eh_result_url($mine['id'], $mine['rkey'])); ?>"><?php echo (int) $mine['net']; ?> WPM · Result</a>
+        <?php elseif (!$eh_uid): ?><a class="lt-btn" href="<?php echo esc_url(eh_login_page_url($url)); ?>">Login करके शुरू करें</a>
+        <?php else: ?><a class="lt-btn" href="<?php echo esc_url($url); ?>">Start →</a><?php endif; ?></td>
+    </tr>
+      <?php continue; endif; ?>
       <td><?php echo $i + 1; ?></td>
       <td><b><?php echo esc_html($r['exam']['name']); ?></b><?php if (!empty($r['no'])) echo '<br><span class="muted small">Passage ' . (int) $r['no'] . '</span>'; ?></td>
       <td><?php echo !empty($r['level']) ? '<span class="eh-lvl ' . esc_attr(str_replace(' ', '', strtolower($r['level']))) . '">' . esc_html($r['level']) . '</span>' : '—'; ?></td>
@@ -255,7 +270,7 @@ if ($row):
   <div class="eh-live-pg" id="eh-live-pg"></div>
 </section>
 <script>
-(function(){var bl=document.querySelectorAll('.eh-live-lv button'),l='',bs=document.querySelectorAll('.eh-live-chips button'),rows=[].slice.call(document.querySelectorAll('.eh-live-table tbody tr')),pg=document.getElementById('eh-live-pg'),per=20,f='',page=1;
+(function(){var bl=document.querySelectorAll('.eh-live-lv button'),l='',bs=document.querySelectorAll('.eh-live-chips button'),rows=[].slice.call(document.querySelectorAll('.eh-live-table tbody tr,.eh-ltab tbody tr')),pg=document.getElementById('eh-live-pg'),per=20,f='',page=1;
 function draw(){var list=rows.filter(function(r){return (!f||r.getAttribute('data-f')===f)&&(!l||r.getAttribute('data-lv')===l);}),n=Math.max(1,Math.ceil(list.length/per));if(page>n)page=n;
 rows.forEach(function(r){r.style.display='none';});list.forEach(function(r,i){if(i>=(page-1)*per&&i<page*per)r.style.display='';});
 var em=document.getElementById('eh-live-empty');if(em)em.hidden=list.length>0;
