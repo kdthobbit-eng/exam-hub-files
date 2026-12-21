@@ -5,44 +5,22 @@
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
 
-        <HorizontalScrollView android:id="@+id/topBar" android:layout_width="match_parent" android:layout_height="wrap_content"
-            android:background="@color/bar" android:scrollbars="none" android:fillViewport="true">
-            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
-                android:orientation="horizontal" android:gravity="center_vertical" android:padding="4dp">
-                <Button android:id="@+id/btnMenu" style="@style/TB" android:text="📂 फ़ाइल" />
-                <Button android:id="@+id/btnPrev" style="@style/TB" android:text="◀" android:textSize="18sp" />
-                <TextView android:id="@+id/pageLabel" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:minWidth="64dp" android:gravity="center" android:padding="6dp" android:textColor="#FFD54F"
-                    android:textSize="16sp" android:text="0/0" android:background="?android:attr/selectableItemBackground" />
-                <Button android:id="@+id/btnNext" style="@style/TB" android:text="▶" android:textSize="18sp" />
-                <View android:layout_width="1dp" android:layout_height="30dp" android:background="#55FFFFFF" android:layout_marginLeft="4dp" android:layout_marginRight="4dp" />
-                <Button android:id="@+id/btnPen" style="@style/TB" android:text="✏️ पेन" />
-                <Button android:id="@+id/btnHl" style="@style/TB" android:text="🖍️ हाइलाइटर" />
-                <Button android:id="@+id/btnEraser" style="@style/TB" android:text="🧽 रबर" />
-                <LinearLayout android:id="@+id/colorRow" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="4dp" android:paddingRight="4dp" />
-                <TextView android:id="@+id/widthLabel" android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:textColor="#FFFFFF" android:textSize="14sp" android:text="मोटाई 4" android:paddingLeft="6dp" />
-                <SeekBar android:id="@+id/widthBar" android:layout_width="150dp" android:layout_height="wrap_content" android:max="30" />
-                <Button android:id="@+id/btnUndo" style="@style/TB" android:text="↶ वापस" />
-                <Button android:id="@+id/btnRedo" style="@style/TB" android:text="↷ आगे" />
-                <Button android:id="@+id/btnClear" style="@style/TB" android:text="🗑️ पेज साफ़" />
-                <Button android:id="@+id/btnStylus" style="@style/TB" android:text="✋ सिर्फ़ स्टाइलस" />
-                <Button android:id="@+id/btnPressure" style="@style/TB" android:text="दबाव" />
-                <Button android:id="@+id/btnNotes" style="@style/TB" android:text="📝 नोट्स" />
-                <Button android:id="@+id/btnFull" style="@style/TB" android:text="⛶ फ़ुल स्क्रीन" />
-            </LinearLayout>
-        </HorizontalScrollView>
-
-        <com.xlstudy.stylusboard.InkView android:id="@+id/ink" android:layout_width="match_parent"
-            android:layout_height="0dp" android:layout_weight="1" />
+        <FrameLayout android:id="@+id/workspace" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+            <LinearLayout android:id="@+id/paneHost" android:layout_width="match_parent" android:layout_height="match_parent"
+                android:orientation="horizontal" />
+            <TextView android:id="@+id/emptyHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:layout_gravity="center" android:gravity="center" android:textColor="#DDDDDD" android:textSize="20sp"
+                android:lineSpacingExtra="8dp"
+                android:text="नीचे की पट्टी से खोलें:\n📄 PDF   ·   🖼️ फ़ोटो   ·   ⬜ नोटपैड\n\nदो चीज़ें एक साथ आधी-आधी स्क्रीन पर खुलती हैं।" />
+        </FrameLayout>
 
         <LinearLayout android:id="@+id/notesPanel" android:layout_width="match_parent" android:layout_height="180dp"
             android:orientation="vertical" android:background="#FFF8E1">
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:orientation="horizontal" android:gravity="center_vertical" android:background="#FFECB3" android:paddingLeft="10dp">
                 <TextView android:id="@+id/notesTitle" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content"
-                    android:text="📝 स्लाइड के नोट्स" android:textColor="#5D4037" android:textSize="15sp" android:textStyle="bold" />
+                    android:text="📝 स्लाइड के नोट्स" android:textColor="#5D4037" android:textSize="15sp" android:textStyle="bold"
+                    android:singleLine="true" android:ellipsize="end" />
                 <Button android:id="@+id/btnNotesSmaller" style="@style/NB" android:text="A−" />
                 <Button android:id="@+id/btnNotesBigger" style="@style/NB" android:text="A+" />
                 <Button android:id="@+id/btnNotesTall" style="@style/NB" android:text="↕ ऊँचाई" />
@@ -50,27 +28,55 @@
             </LinearLayout>
             <ScrollView android:id="@+id/notesScroll" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
                 <TextView android:id="@+id/notesText" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:padding="12dp" android:textColor="#212121" android:textSize="18sp" android:lineSpacingExtra="4dp"
-                    android:textIsSelectable="false" />
+                    android:padding="12dp" android:textColor="#212121" android:textSize="18sp" android:lineSpacingExtra="4dp" />
             </ScrollView>
         </LinearLayout>
+
+        <HorizontalScrollView android:id="@+id/bottomBar" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:background="@color/bar" android:scrollbars="none" android:fillViewport="true">
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content"
+                android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="4dp" android:paddingRight="4dp">
+                <Button android:id="@+id/btnHide" style="@style/TB" android:text="☰ छुपाओ" />
+                <Button android:id="@+id/btnAddPdf" style="@style/TB" android:text="📄 PDF" />
+                <Button android:id="@+id/btnAddPhoto" style="@style/TB" android:text="🖼️ फ़ोटो" />
+                <Button android:id="@+id/btnAddNote" style="@style/TB" android:text="⬜ नोटपैड" />
+                <Button android:id="@+id/btnLibrary" style="@style/TB" android:text="📚 मेरी फ़ाइलें" />
+                <Button android:id="@+id/btnOpenList" style="@style/TB" android:text="🗂 खुली" />
+                <View android:layout_width="1dp" android:layout_height="30dp" android:background="#55FFFFFF" android:layout_marginLeft="4dp" android:layout_marginRight="4dp" />
+                <Button android:id="@+id/btnPen" style="@style/TB" android:text="✏️ पेन" />
+                <Button android:id="@+id/btnHl" style="@style/TB" android:text="🖍️ हाइलाइटर" />
+                <Button android:id="@+id/btnEraser" style="@style/TB" android:text="🧽 रबर" />
+                <LinearLayout android:id="@+id/colorRow" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:orientation="horizontal" android:gravity="center_vertical" android:paddingLeft="2dp" android:paddingRight="2dp" />
+                <Button android:id="@+id/btnPalette" style="@style/TB" android:text="🎨 सारे रंग" />
+                <Button android:id="@+id/btnThinner" style="@style/TB" android:text="−" android:textSize="22sp" />
+                <TextView android:id="@+id/widthLabel" android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:textColor="#FFD54F" android:textSize="15sp" android:text="मोटाई 6" />
+                <Button android:id="@+id/btnThicker" style="@style/TB" android:text="+" android:textSize="22sp" />
+                <Button android:id="@+id/btnBold" style="@style/TB" android:text="𝐁 बोल्ड" />
+                <View android:layout_width="1dp" android:layout_height="30dp" android:background="#55FFFFFF" android:layout_marginLeft="4dp" android:layout_marginRight="4dp" />
+                <Button android:id="@+id/btnUndo" style="@style/TB" android:text="↶ वापस" />
+                <Button android:id="@+id/btnRedo" style="@style/TB" android:text="↷ आगे" />
+                <Button android:id="@+id/btnClear" style="@style/TB" android:text="🗑️ पेज साफ़" />
+                <View android:layout_width="1dp" android:layout_height="30dp" android:background="#55FFFFFF" android:layout_marginLeft="4dp" android:layout_marginRight="4dp" />
+                <Button android:id="@+id/btnStylus" style="@style/TB" android:text="✋ स्टाइलस" />
+                <Button android:id="@+id/btnNotes" style="@style/TB" android:text="📝 नोट्स" />
+                <Button android:id="@+id/btnFull" style="@style/TB" android:text="⛶ फ़ुल स्क्रीन" />
+                <Button android:id="@+id/btnRec" style="@style/TB" android:text="🔴 रिकॉर्ड" />
+                <Button android:id="@+id/btnCast" style="@style/TB" android:text="📺 कास्ट" />
+                <Button android:id="@+id/btnMore" style="@style/TB" android:text="⋮ और" />
+            </LinearLayout>
+        </HorizontalScrollView>
     </LinearLayout>
 
-    <LinearLayout android:id="@+id/miniBar" android:layout_width="wrap_content" android:layout_height="wrap_content"
-        android:layout_gravity="bottom|center_horizontal" android:layout_marginBottom="14dp" android:orientation="horizontal"
-        android:gravity="center_vertical" android:background="@drawable/mini_bg" android:paddingLeft="10dp"
-        android:paddingRight="10dp" android:visibility="gone" android:elevation="8dp">
-        <Button android:id="@+id/miniPrev" style="@style/TB" android:text="◀" android:textSize="18sp" />
-        <TextView android:id="@+id/miniPage" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:textColor="#FFD54F" android:textSize="15sp" android:text="0/0" android:paddingLeft="4dp" android:paddingRight="4dp" />
-        <Button android:id="@+id/miniNext" style="@style/TB" android:text="▶" android:textSize="18sp" />
-        <Button android:id="@+id/miniPen" style="@style/TB" android:text="✏️" android:textSize="18sp" />
-        <Button android:id="@+id/miniHl" style="@style/TB" android:text="🖍️" android:textSize="18sp" />
-        <Button android:id="@+id/miniEraser" style="@style/TB" android:text="🧽" android:textSize="18sp" />
-        <LinearLayout android:id="@+id/miniColorRow" android:layout_width="wrap_content" android:layout_height="wrap_content"
-            android:orientation="horizontal" android:gravity="center_vertical" />
-        <Button android:id="@+id/miniUndo" style="@style/TB" android:text="↶" android:textSize="18sp" />
-        <Button android:id="@+id/miniClear" style="@style/TB" android:text="🗑️" android:textSize="18sp" />
-        <Button android:id="@+id/miniExit" style="@style/TB" android:text="⛶ बाहर" />
+    <LinearLayout android:id="@+id/floatBar" android:layout_width="wrap_content" android:layout_height="wrap_content"
+        android:layout_gravity="bottom|start" android:layout_margin="12dp" android:orientation="horizontal"
+        android:gravity="center_vertical" android:background="@drawable/mini_bg" android:paddingLeft="6dp"
+        android:paddingRight="6dp" android:visibility="gone" android:elevation="8dp" android:alpha="0.85">
+        <Button android:id="@+id/fShow" style="@style/TB" android:text="☰ बटन" />
+        <Button android:id="@+id/fPrev" style="@style/TB" android:text="◀" android:textSize="18sp" />
+        <Button android:id="@+id/fNext" style="@style/TB" android:text="▶" android:textSize="18sp" />
+        <Button android:id="@+id/fUndo" style="@style/TB" android:text="↶" android:textSize="18sp" />
+        <Button android:id="@+id/fRec" style="@style/TB" android:text="⏹" android:visibility="gone" />
     </LinearLayout>
 </FrameLayout>

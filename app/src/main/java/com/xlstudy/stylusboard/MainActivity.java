@@ -1,11 +1,14 @@
 package com.xlstudy.stylusboard;
 
+import android.Manifest;
 import android.app.Activity;
 import android.app.AlertDialog;
+import android.content.ClipData;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.UriPermission;
+import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
@@ -15,14 +18,15 @@ import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.pdf.PdfDocument;
-import android.graphics.pdf.PdfRenderer;
+import android.media.projection.MediaProjectionManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.ParcelFileDescriptor;
+import android.os.SystemClock;
 import android.provider.OpenableColumns;
+import android.provider.Settings;
 import android.text.InputType;
 import android.util.TypedValue;
 import android.view.KeyEvent;
@@ -37,11 +41,11 @@ import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.PopupMenu;
 import android.widget.ScrollView;
-import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import org.json.JSONArray;
+import org.json.JSONObject;
 
 import java.io.File;
 import java.io.FileInputStream;
@@ -50,63 +54,50 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
-import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class MainActivity extends Activity implements InkView.Listener {
+public class MainActivity extends Activity implements Pane.Host {
 
-    private static final int REQ_OPEN_PDF = 11;
-    private static final int REQ_OPEN_NOTES = 12;
-    private static final int REQ_EXPORT = 13;
+    private static final int REQ_PDF = 11, REQ_PHOTO = 12, REQ_NOTES = 13, REQ_EXPORT = 14, REQ_ADDLIB = 15,
+            REQ_CAPTURE = 16, REQ_PERM = 17;
+    private static final int MAX_OPEN = 8;
 
-    private static final int[] COLORS = {
-            0xFF000000, 0xFFE53935, 0xFF1E5EFF, 0xFF2E9E44,
-            0xFFFF8F00, 0xFF8E24AA, 0xFFFFEB3B, 0xFFFFFFFF
-    };
-    private static final int[] MINI_COLORS = {0xFF000000, 0xFFE53935, 0xFF1E5EFF, 0xFF2E9E44, 0xFFFFEB3B};
+    private static final int[] QUICK = {0xFF000000, 0xFFFFFFFF, 0xFFE53935, 0xFF1E5EFF, 0xFF2E9E44, 0xFFFFEB3B, 0xFFFF8F00};
 
-    private InkView ink;
-    private View topBar, notesPanel, miniBar;
-    private TextView pageLabel, miniPage, notesText, widthLabel;
+    private LinearLayout paneHost, colorRow, floatBar;
+    private View notesPanel, bottomBar, emptyHint;
+    private TextView notesText, notesTitle, widthLabel;
     private ScrollView notesScroll;
-    private Button btnPen, btnHl, btnEraser, btnStylus, btnPressure, btnNotes;
-    private Button miniPen, miniHl, miniEraser;
-    private SeekBar widthBar;
-    private LinearLayout colorRow, miniColorRow;
+    private Button btnPen, btnHl, btnEraser, btnBold, btnStylus, btnNotes, btnFull, btnRec, btnOpenList, fRec;
     private final ArrayList<View> swatches = new ArrayList<>();
 
-    private final ExecutorService exec = Executors.newSingleThreadExecutor();
+    private final ArrayList<Pane> panes = new ArrayList<>();
+    private Pane active, maximized;
+
+    private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
     private SharedPreferences prefs;
+    private File libDir;
 
-    // ये दो सिर्फ़ exec वाले थ्रेड पर छुए जाते हैं
-    private PdfRenderer renderer;
-    private ParcelFileDescriptor pfd;
-
-    private boolean docOpen = false;
-    private boolean whiteboard = false;
-    private String docKey = null;
-    private String docName = "";
-    private int pageCount = 0;
-    private int pageIndex = 0;
-    private float[] pageW = new float[0], pageH = new float[0];
-    private AnnotationStore store;
-    private List<String> notes = new ArrayList<>();
-    private int gen = 0;
-    private final HashMap<Integer, Bitmap> cache = new HashMap<>();
-    private int cacheW = 0, cacheH = 0;
-
-    private boolean fullscreen = false;
-    private boolean stylusOnly, pressureOn, notesVisible;
-    private int penWidth, hlWidth;
+    // औज़ार
+    private int tool, penColor, hlColor, penWidth, hlWidth, customColor;
+    private boolean bold, stylusOnly, pressureOn, notesVisible, barVisible = true, fullscreen = false;
     private float notesSize;
     private int notesHeightStep;
+    private Pane exportPane;
 
-    private final Runnable saveRunnable = this::saveNow;
+    private final Runnable saveRunnable = this::saveAll;
+    private final Runnable recTick = new Runnable() {
+        @Override public void run() {
+            refreshRec();
+            if (RecordService.recording) ui.postDelayed(this, 1000);
+        }
+    };
 
     @Override
     protected void onCreate(Bundle b) {
@@ -114,87 +105,91 @@ public class MainActivity extends Activity implements InkView.Listener {
         setContentView(R.layout.activity_main);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         prefs = getSharedPreferences("board", MODE_PRIVATE);
+        libDir = new File(getFilesDir(), "library");
+        libDir.mkdirs();
 
-        ink = findViewById(R.id.ink);
-        topBar = findViewById(R.id.topBar);
+        paneHost = findViewById(R.id.paneHost);
+        emptyHint = findViewById(R.id.emptyHint);
         notesPanel = findViewById(R.id.notesPanel);
-        miniBar = findViewById(R.id.miniBar);
-        pageLabel = findViewById(R.id.pageLabel);
-        miniPage = findViewById(R.id.miniPage);
         notesText = findViewById(R.id.notesText);
+        notesTitle = findViewById(R.id.notesTitle);
         notesScroll = findViewById(R.id.notesScroll);
+        bottomBar = findViewById(R.id.bottomBar);
+        floatBar = findViewById(R.id.floatBar);
+        colorRow = findViewById(R.id.colorRow);
         widthLabel = findViewById(R.id.widthLabel);
-        widthBar = findViewById(R.id.widthBar);
         btnPen = findViewById(R.id.btnPen);
         btnHl = findViewById(R.id.btnHl);
         btnEraser = findViewById(R.id.btnEraser);
+        btnBold = findViewById(R.id.btnBold);
         btnStylus = findViewById(R.id.btnStylus);
-        btnPressure = findViewById(R.id.btnPressure);
         btnNotes = findViewById(R.id.btnNotes);
-        miniPen = findViewById(R.id.miniPen);
-        miniHl = findViewById(R.id.miniHl);
-        miniEraser = findViewById(R.id.miniEraser);
-        colorRow = findViewById(R.id.colorRow);
-        miniColorRow = findViewById(R.id.miniColorRow);
+        btnFull = findViewById(R.id.btnFull);
+        btnRec = findViewById(R.id.btnRec);
+        btnOpenList = findViewById(R.id.btnOpenList);
+        fRec = findViewById(R.id.fRec);
 
-        ink.setListener(this);
-
-        // पुरानी सेटिंग
+        tool = prefs.getInt("tool", InkView.TOOL_PEN);
+        penColor = prefs.getInt("penColor", 0xFF000000);
+        hlColor = prefs.getInt("hlColor", 0xFFFFEB3B);
+        customColor = prefs.getInt("customColor", 0xFF8E24AA);
+        penWidth = prefs.getInt("penW2", 6);
+        hlWidth = prefs.getInt("hlW2", 8);
+        bold = prefs.getBoolean("bold", false);
         stylusOnly = prefs.getBoolean("stylusOnly", false);
-        pressureOn = prefs.getBoolean("pressure", true);
+        pressureOn = prefs.getBoolean("pressure2", false);
         notesVisible = prefs.getBoolean("notesVisible", true);
-        penWidth = prefs.getInt("penWidth", 4);
-        hlWidth = prefs.getInt("hlWidth", 6);
         notesSize = prefs.getFloat("notesSize", 18f);
         notesHeightStep = prefs.getInt("notesHeight", 1);
-        ink.setPenColor(prefs.getInt("penColor", 0xFF000000));
-        ink.setHlColor(prefs.getInt("hlColor", 0xFFFFEB3B));
-        ink.setStylusOnly(stylusOnly);
-        ink.setPressureOn(pressureOn);
-        ink.setTool(prefs.getInt("tool", InkView.TOOL_PEN));
-        applyWidths();
 
-        buildSwatches(colorRow, COLORS, 30);
-        buildSwatches(miniColorRow, MINI_COLORS, 30);
+        buildSwatches();
 
-        findViewById(R.id.btnMenu).setOnClickListener(this::showMenu);
-        findViewById(R.id.btnPrev).setOnClickListener(v -> prevPage());
-        findViewById(R.id.btnNext).setOnClickListener(v -> nextPage());
-        findViewById(R.id.miniPrev).setOnClickListener(v -> prevPage());
-        findViewById(R.id.miniNext).setOnClickListener(v -> nextPage());
-        pageLabel.setOnClickListener(v -> askGoTo());
-        miniPage.setOnClickListener(v -> askGoTo());
+        findViewById(R.id.btnHide).setOnClickListener(v -> setBarVisible(false));
+        findViewById(R.id.fShow).setOnClickListener(v -> setBarVisible(true));
+        findViewById(R.id.fPrev).setOnClickListener(v -> navPrev());
+        findViewById(R.id.fNext).setOnClickListener(v -> navNext());
+        findViewById(R.id.fUndo).setOnClickListener(v -> doUndo());
+        fRec.setOnClickListener(v -> onRecPressed());
 
-        btnPen.setOnClickListener(v -> selectTool(InkView.TOOL_PEN));
-        btnHl.setOnClickListener(v -> selectTool(InkView.TOOL_HL));
-        btnEraser.setOnClickListener(v -> selectTool(InkView.TOOL_ERASER));
-        miniPen.setOnClickListener(v -> selectTool(InkView.TOOL_PEN));
-        miniHl.setOnClickListener(v -> selectTool(InkView.TOOL_HL));
-        miniEraser.setOnClickListener(v -> selectTool(InkView.TOOL_ERASER));
+        findViewById(R.id.btnAddPdf).setOnClickListener(v -> pick(REQ_PDF, new String[]{"application/pdf"}, false));
+        findViewById(R.id.btnAddPhoto).setOnClickListener(v -> pick(REQ_PHOTO, new String[]{"image/*"}, false));
+        findViewById(R.id.btnAddNote).setOnClickListener(v -> newNotepad());
+        findViewById(R.id.btnLibrary).setOnClickListener(v -> showLibrary());
+        btnOpenList.setOnClickListener(this::showOpenList);
 
-        View.OnClickListener undo = v -> { if (!ink.undo()) toast("वापस लेने को कुछ नहीं है"); };
-        findViewById(R.id.btnUndo).setOnClickListener(undo);
-        findViewById(R.id.miniUndo).setOnClickListener(undo);
-        findViewById(R.id.btnRedo).setOnClickListener(v -> { if (!ink.redo()) toast("आगे करने को कुछ नहीं है"); });
-        View.OnClickListener clear = v -> {
-            if (ink.clearPage()) toast("पेज साफ़ हुआ। गलती से हुआ हो तो ↶ वापस दबाएँ");
-        };
-        findViewById(R.id.btnClear).setOnClickListener(clear);
-        findViewById(R.id.miniClear).setOnClickListener(clear);
+        btnPen.setOnClickListener(v -> setTool(InkView.TOOL_PEN));
+        btnHl.setOnClickListener(v -> setTool(InkView.TOOL_HL));
+        btnEraser.setOnClickListener(v -> setTool(InkView.TOOL_ERASER));
+        findViewById(R.id.btnPalette).setOnClickListener(v ->
+                ColorPicker.show(this, tool == InkView.TOOL_HL ? hlColor : penColor, c -> {
+                    customColor = c;
+                    prefs.edit().putInt("customColor", c).apply();
+                    setColor(c);
+                }));
+        findViewById(R.id.btnThinner).setOnClickListener(v -> changeWidth(-1));
+        findViewById(R.id.btnThicker).setOnClickListener(v -> changeWidth(+1));
+        widthLabel.setOnClickListener(v -> askWidth());
+        btnBold.setOnClickListener(v -> {
+            bold = !bold;
+            prefs.edit().putBoolean("bold", bold).apply();
+            applyAll();
+            toast(bold ? "बोल्ड चालू: पेन की लकीर दुगनी मोटी" : "बोल्ड बंद");
+        });
+
+        findViewById(R.id.btnUndo).setOnClickListener(v -> doUndo());
+        findViewById(R.id.btnRedo).setOnClickListener(v -> {
+            if (active == null || !active.ink.redo()) toast("आगे करने को कुछ नहीं है");
+        });
+        findViewById(R.id.btnClear).setOnClickListener(v -> {
+            if (active != null && active.ink.clearPage()) toast("पेज साफ़ हुआ। गलती से हुआ हो तो ↶ वापस दबाएँ");
+        });
 
         btnStylus.setOnClickListener(v -> {
             stylusOnly = !stylusOnly;
-            ink.setStylusOnly(stylusOnly);
             prefs.edit().putBoolean("stylusOnly", stylusOnly).apply();
-            refreshButtons();
-            toast(stylusOnly ? "अब सिर्फ़ स्टाइलस से लिखेगा। हथेली/उँगली से नहीं। उँगली से बाएँ-दाएँ सरकाकर स्लाइड बदलें।"
+            applyAll();
+            toast(stylusOnly ? "अब सिर्फ़ स्टाइलस से लिखेगा। उँगली से बाएँ-दाएँ सरकाकर पेज बदलें, एक बार छूकर बटन छुपाएँ/दिखाएँ।"
                     : "अब उँगली से भी लिख सकते हैं");
-        });
-        btnPressure.setOnClickListener(v -> {
-            pressureOn = !pressureOn;
-            ink.setPressureOn(pressureOn);
-            prefs.edit().putBoolean("pressure", pressureOn).apply();
-            refreshButtons();
         });
         btnNotes.setOnClickListener(v -> setNotesVisible(!notesVisible));
         findViewById(R.id.btnNotesHide).setOnClickListener(v -> setNotesVisible(false));
@@ -205,36 +200,65 @@ public class MainActivity extends Activity implements InkView.Listener {
             prefs.edit().putInt("notesHeight", notesHeightStep).apply();
             applyNotesHeight();
         });
-        findViewById(R.id.btnFull).setOnClickListener(v -> setFullscreen(true));
-        findViewById(R.id.miniExit).setOnClickListener(v -> setFullscreen(false));
-
-        widthBar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(SeekBar s, int p, boolean fromUser) {
-                if (!fromUser) return;
-                int val = Math.max(1, p);
-                if (ink.getTool() == InkView.TOOL_HL) hlWidth = val; else penWidth = val;
-                applyWidths();
-                updateWidthLabel();
-            }
-            @Override public void onStartTrackingTouch(SeekBar s) { }
-            @Override public void onStopTrackingTouch(SeekBar s) {
-                prefs.edit().putInt("penWidth", penWidth).putInt("hlWidth", hlWidth).apply();
-            }
-        });
+        btnFull.setOnClickListener(v -> setFullscreen(!fullscreen));
+        btnRec.setOnClickListener(v -> onRecPressed());
+        findViewById(R.id.btnCast).setOnClickListener(v -> openCast());
+        findViewById(R.id.btnMore).setOnClickListener(this::showMore);
 
         notesText.setTextSize(TypedValue.COMPLEX_UNIT_SP, notesSize);
         applyNotesHeight();
-        notesPanel.setVisibility(notesVisible ? View.VISIBLE : View.GONE);
-        refreshButtons();
-        updatePageLabel();
+        applyAll();
 
-        if (!handleIntent(getIntent())) reopenLast();
+        migrateNotepad();
+        if (!handleIntent(getIntent())) {
+            if (!restoreSession()) migrateOld();
+        } else {
+            restoreSession();
+        }
+        relayout();
     }
 
-    // ---------- फ़ाइल खोलना ----------
+    // ================= फ़ाइलें लाना =================
+    private void pick(int req, String[] mimes, boolean multiple) {
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        if (mimes.length == 1) i.setType(mimes[0]);
+        else { i.setType("*/*"); i.putExtra(Intent.EXTRA_MIME_TYPES, mimes); }
+        if (multiple) i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+        try { startActivityForResult(i, req); } catch (Exception e) { toast("फ़ाइल चुनने वाला नहीं खुला"); }
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == REQ_CAPTURE) {
+            if (res == RESULT_OK && data != null) startRecordService(res, data);
+            else toast("रिकॉर्डिंग की अनुमति नहीं मिली");
+            return;
+        }
+        if (res != RESULT_OK || data == null) return;
+        if (req == REQ_ADDLIB) {
+            ArrayList<Uri> list = new ArrayList<>();
+            ClipData cd = data.getClipData();
+            if (cd != null) for (int i = 0; i < cd.getItemCount(); i++) list.add(cd.getItemAt(i).getUri());
+            else if (data.getData() != null) list.add(data.getData());
+            for (Uri u : list) importUri(u, -1, false);
+            if (!list.isEmpty()) toast(list.size() + " फ़ाइलें 'मेरी फ़ाइलें' में जुड़ रही हैं");
+            return;
+        }
+        Uri u = data.getData();
+        if (u == null) return;
+        if (req == REQ_PDF) importUri(u, BoardDoc.PDF, true);
+        else if (req == REQ_PHOTO) importUri(u, BoardDoc.IMAGE, true);
+        else if (req == REQ_NOTES) importNotes(u);
+        else if (req == REQ_EXPORT) exportPdf(u);
+    }
+
     private boolean handleIntent(Intent it) {
         if (it == null || !Intent.ACTION_VIEW.equals(it.getAction()) || it.getData() == null) return false;
-        openPdf(it.getData(), (it.getFlags() & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0);
+        String mt = getContentResolver().getType(it.getData());
+        int type = mt != null && mt.startsWith("image/") ? BoardDoc.IMAGE : BoardDoc.PDF;
+        importUri(it.getData(), type, true);
         return true;
     }
 
@@ -245,137 +269,55 @@ public class MainActivity extends Activity implements InkView.Listener {
         handleIntent(it);
     }
 
-    private void reopenLast() {
-        String mode = prefs.getString("lastMode", "");
-        if ("wb".equals(mode)) { openWhiteboard(); return; }
-        String last = prefs.getString("lastUri", null);
-        if (last == null) return;
-        Uri u = Uri.parse(last);
-        boolean ok = false;
-        for (UriPermission p : getContentResolver().getPersistedUriPermissions()) {
-            if (p.getUri().equals(u) && p.isReadPermission()) { ok = true; break; }
-        }
-        if (ok) openPdf(u, false);
-    }
-
-    private void pickPdf() {
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("application/pdf");
-        try { startActivityForResult(i, REQ_OPEN_PDF); } catch (Exception e) { toast("फ़ाइल चुनने वाला नहीं खुला"); }
-    }
-
-    private void pickNotes() {
-        if (!docOpen || whiteboard) { toast("पहले स्लाइड की PDF खोलें, फिर उसके नोट्स लाएँ"); return; }
-        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-        i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("*/*");
-        i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{
-                "application/vnd.openxmlformats-officedocument.presentationml.presentation",
-                "text/plain", "application/octet-stream", "application/zip"});
-        try { startActivityForResult(i, REQ_OPEN_NOTES); } catch (Exception e) { toast("फ़ाइल चुनने वाला नहीं खुला"); }
-    }
-
-    private void pickExport() {
-        if (!docOpen) { toast("पहले कोई PDF या सफ़ेद बोर्ड खोलें"); return; }
-        saveNow();
-        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-        i.addCategory(Intent.CATEGORY_OPENABLE);
-        i.setType("application/pdf");
-        String base = whiteboard ? "Safed_Board" : docName.replaceAll("(?i)\\.pdf$", "");
-        i.putExtra(Intent.EXTRA_TITLE, base + "_likhawat.pdf");
-        try { startActivityForResult(i, REQ_EXPORT); } catch (Exception e) { toast("सेव करने वाला नहीं खुला"); }
-    }
-
-    @Override
-    protected void onActivityResult(int req, int res, Intent data) {
-        super.onActivityResult(req, res, data);
-        if (res != RESULT_OK || data == null || data.getData() == null) return;
-        Uri u = data.getData();
-        if (req == REQ_OPEN_PDF) openPdf(u, true);
-        else if (req == REQ_OPEN_NOTES) importNotes(u);
-        else if (req == REQ_EXPORT) exportPdf(u);
-    }
-
-    private void closeDoc() {
-        saveNow();
-        ui.removeCallbacks(saveRunnable);
-        if (docKey != null) prefs.edit().putInt("page_" + docKey, pageIndex).apply();
-        gen++;
-        cache.clear();
-        docOpen = false;
-        store = null;
-        ink.clearDoc();
-        exec.execute(() -> {
-            try { if (renderer != null) renderer.close(); } catch (Exception ignored) { }
-            try { if (pfd != null) pfd.close(); } catch (Exception ignored) { }
-            renderer = null;
-            pfd = null;
-        });
-    }
-
-    private void openPdf(Uri uri, boolean persist) {
-        closeDoc();
-        if (persist) {
-            try {
-                getContentResolver().takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            } catch (Exception ignored) { }
-        }
+    /** फ़ाइल को ऐप की 'मेरी फ़ाइलें' में कॉपी करता है, फिर चाहें तो खोलता है। type -1 = अपने-आप पहचानो */
+    private void importUri(Uri uri, int type, boolean open) {
+        final ContentResolver cr = getContentResolver();
         final String[] meta = nameAndSize(uri);
-        final int myGen = gen;
-        exec.execute(() -> {
+        final String mime = cr.getType(uri);
+        io.execute(() -> {
             try {
-                ParcelFileDescriptor f = getContentResolver().openFileDescriptor(uri, "r");
-                if (f == null) throw new Exception("फ़ाइल नहीं खुली");
-                PdfRenderer r = new PdfRenderer(f);
-                int n = r.getPageCount();
-                float[] w = new float[n], h = new float[n];
-                for (int i = 0; i < n; i++) {
-                    PdfRenderer.Page p = r.openPage(i);
-                    w[i] = p.getWidth();
-                    h[i] = p.getHeight();
-                    p.close();
+                String name = meta[0].replace('/', '_').replace('\\', '_');
+                int t = type;
+                if (t < 0) {
+                    boolean pdf = (mime != null && mime.contains("pdf")) || name.toLowerCase().endsWith(".pdf");
+                    t = pdf ? BoardDoc.PDF : BoardDoc.IMAGE;
                 }
-                pfd = f;
-                renderer = r;
-                ui.post(() -> {
-                    if (myGen != gen) return;
-                    whiteboard = false;
-                    docName = meta[0];
-                    docKey = makeKey(meta[0], meta[1]);
-                    pageCount = n;
-                    pageW = w;
-                    pageH = h;
-                    prefs.edit().putString("lastUri", uri.toString()).putString("lastMode", "pdf").apply();
-                    onDocReady();
-                    toast("📄 " + docName + " खुली (" + n + " पेज)");
-                });
-            } catch (Throwable t) {
-                ui.post(() -> toast("PDF नहीं खुली: " + t.getMessage()));
+                if (t == BoardDoc.PDF && !name.toLowerCase().endsWith(".pdf")) name = name + ".pdf";
+                long size = -1;
+                try { size = Long.parseLong(meta[1]); } catch (Exception ignored) { }
+                File dst = new File(libDir, name);
+                if (!(dst.exists() && size > 0 && dst.length() == size)) {
+                    if (dst.exists()) {
+                        String base = name, ext = "";
+                        int dot = name.lastIndexOf('.');
+                        if (dot > 0) { base = name.substring(0, dot); ext = name.substring(dot); }
+                        int k = 2;
+                        while (dst.exists() && !(size > 0 && dst.length() == size)) dst = new File(libDir, base + " (" + k++ + ")" + ext);
+                    }
+                    if (!dst.exists()) {
+                        InputStream in = cr.openInputStream(uri);
+                        if (in == null) throw new Exception("फ़ाइल नहीं खुली");
+                        File tmp = new File(dst.getPath() + ".part");
+                        FileOutputStream fo = new FileOutputStream(tmp);
+                        byte[] buf = new byte[65536];
+                        int r;
+                        while ((r = in.read(buf)) > 0) fo.write(buf, 0, r);
+                        fo.close();
+                        in.close();
+                        if (!tmp.renameTo(dst)) throw new Exception("फ़ाइल सेव नहीं हुई");
+                    }
+                }
+                final File f = dst;
+                final int ft = t;
+                ui.post(() -> { if (open) openFile(f, ft); });
+            } catch (Throwable e) {
+                ui.post(() -> toast("फ़ाइल नहीं जुड़ी: " + e.getMessage()));
             }
         });
     }
 
-    private void openWhiteboard() {
-        closeDoc();
-        whiteboard = true;
-        docName = "सफ़ेद बोर्ड";
-        docKey = "safed_board";
-        prefs.edit().putString("lastMode", "wb").apply();
-        onDocReady();
-    }
-
-    private void onDocReady() {
-        store = AnnotationStore.load(new File(new File(getFilesDir(), "ink"), docKey + ".json"));
-        if (whiteboard) {
-            pageCount = store.boardPages;
-            pageW = null;
-            pageH = null;
-        }
-        notes = loadNotes(docKey);
-        docOpen = true;
-        pageIndex = Math.max(0, Math.min(pageCount - 1, prefs.getInt("page_" + docKey, 0)));
-        showPage();
+    private void openFile(File f, int type) {
+        openDoc(type, f.getAbsolutePath(), makeKey(f.getName(), String.valueOf(f.length())), f.getName());
     }
 
     private String[] nameAndSize(Uri uri) {
@@ -390,141 +332,667 @@ public class MainActivity extends Activity implements InkView.Listener {
         } catch (Exception ignored) { }
         if (name == null) {
             name = uri.getLastPathSegment();
-            if (name == null) name = "file.pdf";
+            if (name == null) name = "file";
         }
         return new String[]{name, size};
     }
 
-    private static String makeKey(String name, String size) {
+    static String makeKey(String name, String size) {
         String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
         if (safe.length() > 40) safe = safe.substring(0, 40);
         return safe + "_" + Integer.toHexString((name + "|" + size).hashCode());
     }
 
-    // ---------- पेज दिखाना ----------
-    private float aspectOf(int i) {
-        if (whiteboard || pageW == null || i >= pageW.length || pageH[i] <= 0) return 16f / 9f;
-        return pageW[i] / pageH[i];
+    // ================= नोटपैड =================
+    private JSONObject notepads() {
+        try { return new JSONObject(prefs.getString("notepads", "{}")); } catch (Exception e) { return new JSONObject(); }
     }
 
-    private void showPage() {
-        if (!docOpen || store == null) return;
-        PageState st = store.get(pageIndex);
-        Bitmap b = whiteboard ? null : cache.get(pageIndex);
-        ink.setPage(b, aspectOf(pageIndex), st);
-        updatePageLabel();
-        showNotes();
-        if (!whiteboard) {
-            requestRender(pageIndex);
-            if (pageIndex + 1 < pageCount) requestRender(pageIndex + 1);
-            if (pageIndex - 1 >= 0) requestRender(pageIndex - 1);
-            trimCache();
-        }
-        prefs.edit().putInt("page_" + docKey, pageIndex).apply();
+    private void newNotepad() {
+        JSONObject np = notepads();
+        String key = "note_" + System.currentTimeMillis();
+        String title = "नोटपैड " + (np.length() + 1);
+        try { np.put(key, title); } catch (Exception ignored) { }
+        prefs.edit().putString("notepads", np.toString()).apply();
+        openDoc(BoardDoc.NOTE, null, key, title);
     }
 
-    private void trimCache() {
-        Iterator<Map.Entry<Integer, Bitmap>> it = cache.entrySet().iterator();
-        while (it.hasNext()) {
-            int k = it.next().getKey();
-            if (Math.abs(k - pageIndex) > 1) it.remove();
+    private void migrateNotepad() {
+        File old = new File(new File(getFilesDir(), "ink"), "safed_board.json");
+        JSONObject np = notepads();
+        if (old.exists() && !np.has("safed_board")) {
+            try { np.put("safed_board", "सफ़ेद बोर्ड (पहले वाला)"); } catch (Exception ignored) { }
+            prefs.edit().putString("notepads", np.toString()).apply();
         }
     }
 
-    private void requestRender(int idx) {
-        if (whiteboard || !docOpen) return;
-        int vw = ink.getWidth(), vh = ink.getHeight();
-        if (vw <= 0 || vh <= 0) { ink.post(() -> { if (idx == pageIndex) requestRender(idx); }); return; }
-        if (vw != cacheW || vh != cacheH) { cache.clear(); cacheW = vw; cacheH = vh; }
-        if (cache.containsKey(idx)) return;
-        float a = aspectOf(idx);
-        int bw, bh;
-        if ((float) vw / vh > a) { bh = vh; bw = Math.round(vh * a); } else { bw = vw; bh = Math.round(vw / a); }
-        final int fw = Math.max(1, bw), fh = Math.max(1, bh);
-        final int myGen = gen;
-        cache.put(idx, null); // चल रहा है
-        exec.execute(() -> {
-            Bitmap bmp = null;
-            try {
-                if (renderer != null && idx < renderer.getPageCount()) bmp = renderPage(idx, fw, fh);
-            } catch (Throwable t) { t.printStackTrace(); }
-            final Bitmap result = bmp;
-            ui.post(() -> {
-                if (myGen != gen) return;
-                if (result == null) { cache.remove(idx); return; }
-                cache.put(idx, result);
-                if (idx == pageIndex) ink.setBitmap(result);
-            });
+    /** पहले संस्करण में आख़िरी खुली फ़ाइल */
+    private void migrateOld() {
+        if (prefs.getBoolean("migrated2", false)) return;
+        prefs.edit().putBoolean("migrated2", true).apply();
+        if ("wb".equals(prefs.getString("lastMode", ""))) {
+            openDoc(BoardDoc.NOTE, null, "safed_board", "सफ़ेद बोर्ड (पहले वाला)");
+            return;
+        }
+        String last = prefs.getString("lastUri", null);
+        if (last == null) return;
+        Uri u = Uri.parse(last);
+        for (UriPermission p : getContentResolver().getPersistedUriPermissions()) {
+            if (p.getUri().equals(u) && p.isReadPermission()) { importUri(u, BoardDoc.PDF, true); return; }
+        }
+    }
+
+    // ================= खुलना / दो हिस्से =================
+    private Pane findPane(String key) {
+        for (Pane p : panes) if (p.doc.key.equals(key)) return p;
+        return null;
+    }
+
+    private Pane createPane(int type, String path, String key, String title) {
+        BoardDoc d = new BoardDoc(type, key, title, path);
+        d.store = AnnotationStore.load(inkFile(key));
+        d.notes = loadNotes(key);
+        d.page = prefs.getInt("page_" + key, 0);
+        Pane p = new Pane(this, d, this);
+        applyTools(p.ink);
+        p.setStripVisible(barVisible);
+        panes.add(p);
+        d.load(() -> {
+            if (!panes.contains(p)) return;
+            d.page = Math.max(0, Math.min(d.pageCount - 1, d.page));
+            p.show();
+            if (p == active) refreshNotes();
+        }, msg -> {
+            toast("'" + title + "' नहीं खुली: " + msg);
+            closePane(p, false);
         });
+        return p;
     }
 
-    /** exec थ्रेड पर ही चलाएँ */
-    private Bitmap renderPage(int idx, int w, int h) {
-        PdfRenderer.Page p = renderer.openPage(idx);
-        Bitmap b = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        b.eraseColor(Color.WHITE);
-        p.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY);
-        p.close();
-        return b;
-    }
-
-    private void nextPage() {
-        if (!docOpen) return;
-        saveSoon();
-        if (pageIndex < pageCount - 1) {
-            pageIndex++;
-            showPage();
-        } else if (whiteboard) {
-            pageCount++;
-            store.boardPages = pageCount;
-            pageIndex++;
-            showPage();
-            saveSoon();
-            toast("नया सफ़ेद पन्ना जुड़ा");
-        } else {
-            toast("यह आख़िरी स्लाइड है");
+    private void openDoc(int type, String path, String key, String title) {
+        Pane ex = findPane(key);
+        if (ex != null) { bringUp(ex); return; }
+        if (panes.size() >= MAX_OPEN) {
+            Pane victim = null;
+            for (Pane q : panes) if (q.state == Pane.MINIMIZED) { victim = q; break; }
+            if (victim == null) for (Pane q : panes) if (q != active) { victim = q; break; }
+            if (victim != null) closePane(victim, true);
         }
+        Pane p = createPane(type, path, key, title);
+        p.state = Pane.MINIMIZED;
+        bringUp(p);
+        if (type == BoardDoc.NOTE) toast("⬜ " + title + " खुला। आख़िरी पन्ने पर ▶ दबाने से नया पन्ना जुड़ता है।");
     }
 
-    private void prevPage() {
-        if (!docOpen) return;
-        if (pageIndex > 0) {
-            saveSoon();
-            pageIndex--;
-            showPage();
-        } else toast("यह पहली स्लाइड है");
+    /** किसी चीज़ को स्क्रीन पर लाता है; दो पहले से दिख रही हों तो दूसरी वाली छोटी हो जाती है */
+    private void bringUp(Pane p) {
+        maximized = null;
+        if (p.state != Pane.SHOWN) {
+            ArrayList<Pane> shown = shownPanes(false);
+            if (shown.size() >= 2) {
+                Pane drop = null;
+                for (Pane q : shown) if (q != active) { drop = q; break; }
+                if (drop == null) drop = shown.get(0);
+                drop.state = Pane.MINIMIZED;
+            }
+            p.state = Pane.SHOWN;
+            // नई वाली हमेशा दाईं तरफ़
+            panes.remove(p);
+            panes.add(p);
+        }
+        setActive(p);
+        relayout();
+        saveSession();
     }
 
-    private void goTo(int i) {
-        if (!docOpen) return;
-        if (i < 0 || i >= pageCount) { toast("1 से " + pageCount + " के बीच नंबर लिखें"); return; }
+    private ArrayList<Pane> shownPanes(boolean respectMax) {
+        ArrayList<Pane> out = new ArrayList<>();
+        if (respectMax && maximized != null && maximized.state == Pane.SHOWN && panes.contains(maximized)) {
+            out.add(maximized);
+            return out;
+        }
+        for (Pane p : panes) if (p.state == Pane.SHOWN) out.add(p);
+        while (out.size() > 2) { Pane x = out.remove(0); x.state = Pane.MINIMIZED; }
+        return out;
+    }
+
+    private void relayout() {
+        ArrayList<Pane> vis = shownPanes(true);
+        paneHost.removeAllViews();
+        for (Pane p : panes) {
+            ViewGroup parent = (ViewGroup) p.root.getParent();
+            if (parent != null) parent.removeView(p.root);
+        }
+        for (int i = 0; i < vis.size(); i++) {
+            if (i > 0) {
+                View div = new View(this);
+                div.setBackgroundColor(0xFF111111);
+                paneHost.addView(div, new LinearLayout.LayoutParams(dp(3), LinearLayout.LayoutParams.MATCH_PARENT));
+            }
+            Pane p = vis.get(i);
+            p.setMaximized(p == maximized);
+            p.setStripVisible(barVisible);
+            paneHost.addView(p.root, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f));
+        }
+        if (active == null || !vis.contains(active)) setActive(vis.isEmpty() ? null : vis.get(vis.size() - 1));
+        emptyHint.setVisibility(vis.isEmpty() ? View.VISIBLE : View.GONE);
+        int min = 0;
+        for (Pane p : panes) if (p.state == Pane.MINIMIZED) min++;
+        btnOpenList.setText(min > 0 ? "🗂 खुली " + panes.size() + " (" + min + " छोटी)" : "🗂 खुली " + panes.size());
+    }
+
+    private void setActive(Pane p) {
+        active = p;
+        for (Pane q : panes) q.setActive(q == p && shownCount() > 1);
+        refreshNotes();
+    }
+
+    private int shownCount() {
+        int n = 0;
+        for (Pane p : panes) if (p.state == Pane.SHOWN) n++;
+        return maximized != null ? 1 : n;
+    }
+
+    private void closePane(Pane p, boolean quiet) {
+        if (p.doc.store != null) p.doc.store.save();
+        prefs.edit().putInt("page_" + p.doc.key, p.doc.page).apply();
+        p.doc.close();
+        panes.remove(p);
+        if (maximized == p) maximized = null;
+        if (active == p) active = null;
+        relayout();
+        saveSession();
+        if (!quiet) refreshNotes();
+    }
+
+    private void showOpenList(View anchor) {
+        if (panes.isEmpty()) { toast("अभी कुछ नहीं खुला है"); return; }
+        PopupMenu pm = new PopupMenu(this, anchor);
+        Menu m = pm.getMenu();
+        for (int i = 0; i < panes.size(); i++) {
+            Pane p = panes.get(i);
+            String kind = p.doc.type == BoardDoc.PDF ? "📄 " : p.doc.type == BoardDoc.IMAGE ? "🖼️ " : "⬜ ";
+            String st = p.state == Pane.SHOWN ? "👁 " : "▁ ";
+            m.add(0, i, i, st + kind + p.doc.title);
+        }
+        m.add(0, 1000, 1000, "✕ सब बंद करो");
+        pm.setOnMenuItemClickListener(item -> {
+            int id = item.getItemId();
+            if (id == 1000) {
+                for (Pane p : new ArrayList<>(panes)) closePane(p, true);
+                refreshNotes();
+            } else if (id >= 0 && id < panes.size()) {
+                bringUp(panes.get(id));
+            }
+            return true;
+        });
+        pm.show();
+    }
+
+    // ---------- Pane.Host ----------
+    @Override public void onPaneTouched(Pane p) { if (active != p) setActive(p); }
+    @Override public void onPaneInk(Pane p) { saveSoon(); }
+    @Override public void onPanePageChanged(Pane p) {
+        prefs.edit().putInt("page_" + p.doc.key, p.doc.page).apply();
         saveSoon();
-        pageIndex = i;
-        showPage();
+        if (p == active) refreshNotes();
+    }
+    @Override public void onPaneMinimize(Pane p) {
+        p.state = Pane.MINIMIZED;
+        if (maximized == p) maximized = null;
+        if (active == p) active = null;
+        relayout();
+        saveSession();
+        toast("'" + p.doc.title + "' छोटी हुई। 🗂 खुली से वापस लाएँ।");
+    }
+    @Override public void onPaneMaximize(Pane p) {
+        maximized = maximized == p ? null : p;
+        setActive(p);
+        relayout();
+        saveSession();
+    }
+    @Override public void onPaneClose(Pane p) { closePane(p, false); }
+    @Override public void onPaneFingerTap(Pane p) { setBarVisible(!barVisible); }
+    @Override public void onPaneAskPage(Pane p) { setActive(p); askGoTo(); }
+
+    // ================= सत्र (अगली बार वही खुले) =================
+    private void saveSession() {
+        try {
+            JSONArray a = new JSONArray();
+            for (Pane p : panes) {
+                JSONObject o = new JSONObject();
+                o.put("t", p.doc.type);
+                o.put("p", p.doc.path == null ? "" : p.doc.path);
+                o.put("k", p.doc.key);
+                o.put("n", p.doc.title);
+                o.put("s", p.state);
+                a.put(o);
+            }
+            prefs.edit().putString("session2", a.toString())
+                    .putString("activeKey", active == null ? "" : active.doc.key)
+                    .putString("maxKey", maximized == null ? "" : maximized.doc.key).apply();
+        } catch (Exception ignored) { }
     }
 
-    private void askGoTo() {
-        if (!docOpen) return;
-        EditText et = new EditText(this);
-        et.setInputType(InputType.TYPE_CLASS_NUMBER);
-        et.setHint("1 से " + pageCount);
+    private boolean restoreSession() {
+        String s = prefs.getString("session2", null);
+        if (s == null) return false;
+        try {
+            JSONArray a = new JSONArray(s);
+            for (int i = 0; i < a.length(); i++) {
+                JSONObject o = a.getJSONObject(i);
+                int t = o.getInt("t");
+                String path = o.optString("p", "");
+                String key = o.getString("k");
+                if (findPane(key) != null) continue;
+                if (t != BoardDoc.NOTE && !new File(path).exists()) continue;
+                Pane p = createPane(t, t == BoardDoc.NOTE ? null : path, key, o.optString("n", "फ़ाइल"));
+                p.state = o.optInt("s", Pane.SHOWN);
+            }
+            Pane ak = findPane(prefs.getString("activeKey", ""));
+            Pane mk = findPane(prefs.getString("maxKey", ""));
+            if (mk != null && mk.state == Pane.SHOWN) maximized = mk;
+            if (ak != null && ak.state == Pane.SHOWN) active = ak;
+        } catch (Exception e) { e.printStackTrace(); }
+        return true;
+    }
+
+    // ================= मेरी फ़ाइलें =================
+    private void showLibrary() {
+        File[] fs = libDir.listFiles();
+        final ArrayList<File> files = new ArrayList<>();
+        if (fs != null) for (File f : fs) if (!f.getName().endsWith(".part")) files.add(f);
+        files.sort((x, y) -> Long.compare(y.lastModified(), x.lastModified()));
+        final JSONObject np = notepads();
+        final ArrayList<String> noteKeys = new ArrayList<>();
+        Iterator<String> it = np.keys();
+        while (it.hasNext()) noteKeys.add(it.next());
+        final ArrayList<String> labels = new ArrayList<>();
+        for (File f : files) labels.add((f.getName().toLowerCase().endsWith(".pdf") ? "📄 " : "🖼️ ") + f.getName());
+        for (String k : noteKeys) labels.add("⬜ " + np.optString(k, "नोटपैड"));
+        if (labels.isEmpty()) labels.add("(अभी कोई फ़ाइल नहीं — नीचे 'नई फ़ाइलें जोड़ो' दबाएँ)");
         new AlertDialog.Builder(this)
-                .setTitle("किस स्लाइड पर जाएँ?")
-                .setView(et)
-                .setPositiveButton("जाओ", (d, w) -> {
-                    try { goTo(Integer.parseInt(et.getText().toString().trim()) - 1); } catch (Exception ignored) { }
+                .setTitle("📚 मेरी फ़ाइलें (छूकर खोलें)")
+                .setItems(labels.toArray(new String[0]), (d, which) -> {
+                    if (which < files.size()) {
+                        File f = files.get(which);
+                        openFile(f, f.getName().toLowerCase().endsWith(".pdf") ? BoardDoc.PDF : BoardDoc.IMAGE);
+                    } else if (which - files.size() < noteKeys.size()) {
+                        String k = noteKeys.get(which - files.size());
+                        openDoc(BoardDoc.NOTE, null, k, np.optString(k, "नोटपैड"));
+                    }
                 })
-                .setNegativeButton("रहने दो", null)
+                .setPositiveButton("➕ नई फ़ाइलें जोड़ो", (d, w) ->
+                        pick(REQ_ADDLIB, new String[]{"application/pdf", "image/*"}, true))
+                .setNeutralButton("🗑️ कोई हटाओ", (d, w) -> askDeleteFromLibrary(files, noteKeys, np))
+                .setNegativeButton("बंद", null)
                 .show();
     }
 
-    private void updatePageLabel() {
-        String s = docOpen ? (pageIndex + 1) + "/" + pageCount : "0/0";
-        pageLabel.setText(s);
-        miniPage.setText(s);
+    private void askDeleteFromLibrary(ArrayList<File> files, ArrayList<String> noteKeys, JSONObject np) {
+        ArrayList<String> labels = new ArrayList<>();
+        for (File f : files) labels.add(f.getName());
+        for (String k : noteKeys) labels.add(np.optString(k, "नोटपैड"));
+        if (labels.isEmpty()) return;
+        new AlertDialog.Builder(this).setTitle("कौन-सी हटानी है?")
+                .setItems(labels.toArray(new String[0]), (d, which) -> {
+                    String name = labels.get(which);
+                    new AlertDialog.Builder(this).setTitle("'" + name + "' हटाएँ?")
+                            .setMessage("यह 'मेरी फ़ाइलें' से हट जाएगी और उस पर की गई लिखावट भी मिट जाएगी। आपके फ़ोन की असली फ़ाइल वैसी ही रहेगी।")
+                            .setPositiveButton("हाँ, हटाओ", (d2, w2) -> {
+                                String key;
+                                if (which < files.size()) {
+                                    File f = files.get(which);
+                                    key = makeKey(f.getName(), String.valueOf(f.length()));
+                                    Pane p = findPane(key);
+                                    if (p != null) closePane(p, false);
+                                    f.delete();
+                                } else {
+                                    key = noteKeys.get(which - files.size());
+                                    Pane p = findPane(key);
+                                    if (p != null) closePane(p, false);
+                                    JSONObject n2 = notepads();
+                                    n2.remove(key);
+                                    prefs.edit().putString("notepads", n2.toString()).apply();
+                                }
+                                inkFile(key).delete();
+                                notesFile(key).delete();
+                                toast("हटा दी गई");
+                            })
+                            .setNegativeButton("नहीं", null).show();
+                })
+                .setNegativeButton("रहने दो", null).show();
     }
 
-    // ---------- नोट्स ----------
+    // ================= औज़ार =================
+    private void applyTools(InkView ink) {
+        float d = getResources().getDisplayMetrics().density;
+        ink.setTool(tool);
+        ink.setPenColor(penColor);
+        ink.setHlColor(hlColor);
+        ink.setPenPx(penWidth * d * 0.9f * (bold ? 2f : 1f));
+        ink.setHlPx(hlWidth * d * 3.0f);
+        ink.setStylusOnly(stylusOnly);
+        ink.setPressureOn(pressureOn);
+    }
+
+    private void applyAll() {
+        for (Pane p : panes) applyTools(p.ink);
+        prefs.edit().putInt("tool", tool).putInt("penColor", penColor).putInt("hlColor", hlColor)
+                .putInt("penW2", penWidth).putInt("hlW2", hlWidth).apply();
+        refreshButtons();
+    }
+
+    private void setTool(int t) { tool = t; applyAll(); }
+
+    private void setColor(int c) {
+        if (tool == InkView.TOOL_ERASER) tool = InkView.TOOL_PEN;
+        if (tool == InkView.TOOL_HL) hlColor = c; else penColor = c;
+        applyAll();
+    }
+
+    private void changeWidth(int delta) {
+        if (tool == InkView.TOOL_HL) hlWidth = Math.max(1, Math.min(40, hlWidth + delta));
+        else penWidth = Math.max(1, Math.min(40, penWidth + delta));
+        if (tool == InkView.TOOL_ERASER) tool = InkView.TOOL_PEN;
+        applyAll();
+    }
+
+    private void askWidth() {
+        EditText et = new EditText(this);
+        et.setInputType(InputType.TYPE_CLASS_NUMBER);
+        et.setHint("1 से 40");
+        new AlertDialog.Builder(this).setTitle("मोटाई कितनी रखें? (1 से 40)").setView(et)
+                .setPositiveButton("ठीक", (d, w) -> {
+                    try {
+                        int v = Math.max(1, Math.min(40, Integer.parseInt(et.getText().toString().trim())));
+                        if (tool == InkView.TOOL_HL) hlWidth = v; else penWidth = v;
+                        if (tool == InkView.TOOL_ERASER) tool = InkView.TOOL_PEN;
+                        applyAll();
+                    } catch (Exception ignored) { }
+                })
+                .setNegativeButton("रहने दो", null).show();
+    }
+
+    private void buildSwatches() {
+        int[] cols = Arrays.copyOf(QUICK, QUICK.length + 1);
+        cols[QUICK.length] = -1; // अपना आख़िरी चुना रंग
+        for (int c : cols) {
+            View v = new View(this);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(32), dp(32));
+            lp.setMargins(dp(4), 0, dp(4), 0);
+            v.setLayoutParams(lp);
+            v.setTag(c);
+            v.setOnClickListener(x -> setColor(((Integer) x.getTag()) == -1 ? customColor : (Integer) x.getTag()));
+            colorRow.addView(v);
+            swatches.add(v);
+        }
+    }
+
+    private void refreshButtons() {
+        int sel = 0xFFFFB300, none = Color.TRANSPARENT;
+        btnPen.setBackgroundColor(tool == InkView.TOOL_PEN ? sel : none);
+        btnHl.setBackgroundColor(tool == InkView.TOOL_HL ? sel : none);
+        btnEraser.setBackgroundColor(tool == InkView.TOOL_ERASER ? sel : none);
+        int cur = tool == InkView.TOOL_HL ? hlColor : (tool == InkView.TOOL_PEN ? penColor : 0x00000001);
+        for (View v : swatches) {
+            int tag = (Integer) v.getTag();
+            int c = tag == -1 ? customColor : tag;
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(c);
+            boolean on = c == cur;
+            g.setStroke(dp(on ? 4 : 1), on ? 0xFFFFB300 : 0xFF9E9E9E);
+            v.setBackground(g);
+        }
+        int w = tool == InkView.TOOL_HL ? hlWidth : penWidth;
+        widthLabel.setText(" मोटाई " + w + " ");
+        btnBold.setText(bold ? "𝐁 बोल्ड: चालू" : "𝐁 बोल्ड: बंद");
+        btnBold.setBackgroundColor(bold ? 0xFF2E7D32 : none);
+        btnStylus.setText(stylusOnly ? "✋ सिर्फ़ स्टाइलस: चालू" : "✋ सिर्फ़ स्टाइलस: बंद");
+        btnStylus.setBackgroundColor(stylusOnly ? 0xFF2E7D32 : none);
+        btnNotes.setBackgroundColor(notesVisible ? 0xFF5D4037 : none);
+        btnFull.setText(fullscreen ? "⛶ फ़ुल स्क्रीन से बाहर" : "⛶ फ़ुल स्क्रीन");
+        refreshRec();
+    }
+
+    private void doUndo() {
+        if (active == null || !active.ink.undo()) toast("वापस लेने को कुछ नहीं है");
+    }
+
+    private Pane navPane() {
+        if (active != null && active.state == Pane.SHOWN) return active;
+        ArrayList<Pane> v = shownPanes(true);
+        return v.isEmpty() ? null : v.get(v.size() - 1);
+    }
+
+    private void navNext() {
+        Pane p = navPane();
+        if (p != null && !p.next()) toast("यह आख़िरी पेज है");
+    }
+
+    private void navPrev() {
+        Pane p = navPane();
+        if (p != null && !p.prev()) toast("यह पहला पेज है");
+    }
+
+    private void askGoTo() {
+        Pane p = navPane();
+        if (p == null || !p.doc.ready) return;
+        EditText et = new EditText(this);
+        et.setInputType(InputType.TYPE_CLASS_NUMBER);
+        et.setHint("1 से " + p.doc.pageCount);
+        new AlertDialog.Builder(this).setTitle("किस पेज पर जाएँ?").setView(et)
+                .setPositiveButton("जाओ", (d, w) -> {
+                    try {
+                        int n = Integer.parseInt(et.getText().toString().trim()) - 1;
+                        if (n < 0 || n >= p.doc.pageCount) toast("1 से " + p.doc.pageCount + " के बीच लिखें");
+                        else p.goTo(n);
+                    } catch (Exception ignored) { }
+                })
+                .setNegativeButton("रहने दो", null).show();
+    }
+
+    // ================= बटन छुपाना / फ़ुल स्क्रीन =================
+    private void setBarVisible(boolean v) {
+        barVisible = v;
+        bottomBar.setVisibility(v ? View.VISIBLE : View.GONE);
+        notesPanel.setVisibility(v && notesVisible ? View.VISIBLE : View.GONE);
+        floatBar.setVisibility(v ? View.GONE : View.VISIBLE);
+        for (Pane p : panes) p.setStripVisible(v);
+        refreshRec();
+    }
+
+    private void setFullscreen(boolean on) {
+        fullscreen = on;
+        if (Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController c = getWindow().getInsetsController();
+            if (c != null) {
+                if (on) {
+                    c.hide(WindowInsets.Type.systemBars());
+                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                } else c.show(WindowInsets.Type.systemBars());
+            }
+        } else {
+            getWindow().getDecorView().setSystemUiVisibility(on ? (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE) : 0);
+        }
+        refreshButtons();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (!barVisible) { setBarVisible(true); return; }
+        if (fullscreen) { setFullscreen(false); return; }
+        super.onBackPressed();
+    }
+
+    @Override
+    public boolean onKeyDown(int code, KeyEvent e) {
+        switch (code) {
+            case KeyEvent.KEYCODE_PAGE_DOWN:
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+            case KeyEvent.KEYCODE_SPACE:
+            case KeyEvent.KEYCODE_MEDIA_NEXT:
+                navNext();
+                return true;
+            case KeyEvent.KEYCODE_PAGE_UP:
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
+                navPrev();
+                return true;
+        }
+        return super.onKeyDown(code, e);
+    }
+
+    // ================= रिकॉर्डिंग / कास्ट =================
+    private void onRecPressed() {
+        if (RecordService.recording) {
+            startService(new Intent(this, RecordService.class).setAction(RecordService.ACTION_STOP));
+            return;
+        }
+        ArrayList<String> need = new ArrayList<>();
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED
+                && !prefs.getBoolean("askedMic", false)) need.add(Manifest.permission.RECORD_AUDIO);
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                && !prefs.getBoolean("askedNotif", false)) need.add(Manifest.permission.POST_NOTIFICATIONS);
+        if (!need.isEmpty()) {
+            prefs.edit().putBoolean("askedMic", true).putBoolean("askedNotif", true).apply();
+            requestPermissions(need.toArray(new String[0]), REQ_PERM);
+            return;
+        }
+        launchCapture();
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
+        super.onRequestPermissionsResult(req, perms, res);
+        if (req == REQ_PERM) launchCapture();
+    }
+
+    private void launchCapture() {
+        MediaProjectionManager mpm = getSystemService(MediaProjectionManager.class);
+        if (mpm == null) { toast("इस टैबलेट पर रिकॉर्डिंग नहीं चलती"); return; }
+        if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED)
+            toast("माइक की अनुमति नहीं है, वीडियो बिना आवाज़ के बनेगा");
+        try { startActivityForResult(mpm.createScreenCaptureIntent(), REQ_CAPTURE); }
+        catch (Exception e) { toast("रिकॉर्डिंग शुरू नहीं हुई: " + e.getMessage()); }
+    }
+
+    private void startRecordService(int code, Intent data) {
+        boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
+        Intent s = new Intent(this, RecordService.class).putExtra("code", code).putExtra("data", data).putExtra("mic", mic);
+        try {
+            startForegroundService(s);
+            toast("🔴 रिकॉर्डिंग शुरू। रोकने के लिए ⏹ दबाएँ।");
+        } catch (Exception e) {
+            toast("रिकॉर्डिंग शुरू नहीं हुई: " + e.getMessage());
+        }
+    }
+
+    private void refreshRec() {
+        boolean r = RecordService.recording;
+        if (r) {
+            long s = (SystemClock.elapsedRealtime() - RecordService.startedAt) / 1000;
+            String t = String.format(java.util.Locale.US, "%02d:%02d", s / 60, s % 60);
+            btnRec.setText("⏹ रोकें " + t);
+            btnRec.setBackgroundColor(0xFFC62828);
+            fRec.setText("⏹ " + t);
+            fRec.setVisibility(View.VISIBLE);
+        } else {
+            btnRec.setText("🔴 रिकॉर्ड");
+            btnRec.setBackgroundColor(Color.TRANSPARENT);
+            fRec.setVisibility(View.GONE);
+        }
+    }
+
+    private void onRecordState() {
+        refreshRec();
+        ui.removeCallbacks(recTick);
+        if (RecordService.recording) ui.post(recTick);
+        String m = RecordService.lastMessage;
+        if (m != null) {
+            RecordService.lastMessage = null;
+            new AlertDialog.Builder(this).setMessage(m).setPositiveButton("ठीक है", null).show();
+        }
+    }
+
+    private void openCast() {
+        String[] actions = {Settings.ACTION_CAST_SETTINGS, "android.settings.WIFI_DISPLAY_SETTINGS", Settings.ACTION_DISPLAY_SETTINGS};
+        for (String a : actions) {
+            try {
+                startActivity(new Intent(a));
+                toast("अपना टीवी चुनें। टैबलेट की पूरी स्क्रीन टीवी पर दिखेगी, फिर यहाँ लौट आएँ।");
+                return;
+            } catch (Exception ignored) { }
+        }
+        toast("कास्ट की सेटिंग नहीं मिली। ऊपर से नीचे खींचकर 'Screen Cast/Smart View' दबाएँ।");
+    }
+
+    // ================= और (⋮) =================
+    private void showMore(View anchor) {
+        PopupMenu pm = new PopupMenu(this, anchor);
+        Menu m = pm.getMenu();
+        m.add(0, 1, 1, "📝 स्लाइड के नोट्स लाओ (PPTX / TXT)");
+        m.add(0, 2, 2, "🔢 पेज नंबर पर जाओ");
+        m.add(0, 3, 3, "⬇️ लिखावट के साथ PDF सेव करो");
+        m.add(0, 4, 4, pressureOn ? "दबाव से मोटाई: चालू (बंद करें)" : "दबाव से मोटाई: बंद (चालू करें)");
+        m.add(0, 5, 5, "🧹 इस फ़ाइल की सारी लिखावट मिटाओ");
+        m.add(0, 6, 6, "❓ इस्तेमाल का तरीका");
+        pm.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case 1:
+                    if (active == null || active.doc.type != BoardDoc.PDF) toast("पहले स्लाइड की PDF खोलें और उसे छूकर चुनें");
+                    else pick(REQ_NOTES, new String[]{"application/vnd.openxmlformats-officedocument.presentationml.presentation",
+                            "text/plain", "application/octet-stream", "application/zip"}, false);
+                    break;
+                case 2: askGoTo(); break;
+                case 3: pickExport(); break;
+                case 4:
+                    pressureOn = !pressureOn;
+                    prefs.edit().putBoolean("pressure2", pressureOn).apply();
+                    applyAll();
+                    toast(pressureOn ? "हल्का दबाने पर पतली, ज़ोर से दबाने पर मोटी लकीर" : "लकीर हमेशा एक जैसी मोटी");
+                    break;
+                case 5: askClearAll(); break;
+                case 6: showHelp(); break;
+            }
+            return true;
+        });
+        pm.show();
+    }
+
+    private void askClearAll() {
+        if (active == null || !active.doc.ready) { toast("पहले कोई फ़ाइल चुनें"); return; }
+        Pane p = active;
+        new AlertDialog.Builder(this).setTitle("सारी लिखावट मिटाएँ?")
+                .setMessage("'" + p.doc.title + "' के सभी पेज की लिखावट हट जाएगी।")
+                .setPositiveButton("हाँ, मिटाओ", (d, w) -> {
+                    for (int i = 0; i < p.doc.pageCount; i++) p.doc.store.get(i).clear();
+                    p.ink.refreshInk();
+                    p.doc.store.save();
+                    toast("सारी लिखावट मिट गई");
+                })
+                .setNegativeButton("नहीं", null).show();
+    }
+
+    private void showHelp() {
+        String msg = "1. नीचे '📄 PDF', '🖼️ फ़ोटो' या '⬜ नोटपैड' दबाकर खोलें। दो चीज़ें एक साथ आधी-आधी स्क्रीन पर दिखती हैं।\n\n"
+                + "2. हर हिस्से के नीचे की छोटी पट्टी में ◀ ▶ से पेज बदलें, '▁ छोटा' से उसे छोटा करें, '⛶ बड़ा' से पूरी जगह में फैलाएँ, '✕ बंद' से बंद करें। छोटी की हुई चीज़ '🗂 खुली' से वापस आती है।\n\n"
+                + "3. '📚 मेरी फ़ाइलें' में एक बार जोड़ी गई PDF और फ़ोटो रहती हैं; क्लास में वहीं से तुरंत खोलें। 'नई फ़ाइलें जोड़ो' से कई फ़ाइलें पहले से रख लें।\n\n"
+                + "4. ✏️ पेन, 🖍️ हाइलाइटर, 🧽 रबर। रंग के गोले, '🎨 सारे रंग' में पूरा रंग-डिब्बा। − / + से मोटाई, '𝐁 बोल्ड' से पेन दुगना मोटा।\n\n"
+                + "5. '✋ सिर्फ़ स्टाइलस' चालू हो तो हथेली से निशान नहीं बनते; उँगली से बाएँ-दाएँ सरकाकर पेज बदलें, एक बार छूकर बटन छुपाएँ/दिखाएँ।\n\n"
+                + "6. '☰ छुपाओ' से सारी बटनें छुप जाती हैं; कोने के '☰ बटन' से वापस आती हैं।\n\n"
+                + "7. '🔴 रिकॉर्ड' से स्क्रीन और आपकी आवाज़ की वीडियो बनती है, जो गैलरी में Movies/XL Board में सेव होती है। '📺 कास्ट' से टीवी पर दिखाएँ।\n\n"
+                + "8. स्लाइड के नोट्स: ⋮ और → 'स्लाइड के नोट्स लाओ' में उसी की PPTX चुनें।\n\n"
+                + "9. लिखावट अपने-आप सेव होती है। ⋮ और → 'लिखावट के साथ PDF सेव करो' से बच्चों को भेजने लायक PDF बनती है।";
+        new AlertDialog.Builder(this).setTitle("इस्तेमाल का तरीका").setMessage(msg).setPositiveButton("ठीक है", null).show();
+    }
+
+    // ================= नोट्स =================
+    private File inkFile(String key) { return new File(new File(getFilesDir(), "ink"), key + ".json"); }
     private File notesFile(String key) { return new File(new File(getFilesDir(), "notes"), key + ".json"); }
 
     private List<String> loadNotes(String key) {
@@ -551,9 +1019,10 @@ public class MainActivity extends Activity implements InkView.Listener {
     }
 
     private void importNotes(Uri u) {
-        final String key = docKey;
+        final Pane p = active;
+        if (p == null) return;
         final ContentResolver cr = getContentResolver();
-        exec.execute(() -> {
+        io.execute(() -> {
             try {
                 InputStream in = cr.openInputStream(u);
                 if (in == null) throw new Exception("फ़ाइल नहीं खुली");
@@ -562,13 +1031,12 @@ public class MainActivity extends Activity implements InkView.Listener {
                 for (String s : list) if (s != null && s.trim().length() > 0) filled++;
                 final int ff = filled;
                 ui.post(() -> {
-                    if (key == null || !key.equals(docKey)) return;
-                    notes = list;
-                    saveNotes(key, list);
-                    showNotes();
+                    p.doc.notes = list;
+                    saveNotes(p.doc.key, list);
                     setNotesVisible(true);
+                    refreshNotes();
                     String msg = ff + " स्लाइड के नोट्स मिले";
-                    if (list.size() != pageCount) msg += " (PPTX में " + list.size() + " स्लाइड, PDF में " + pageCount + " पेज)";
+                    if (list.size() != p.doc.pageCount) msg += " (नोट्स में " + list.size() + ", PDF में " + p.doc.pageCount + " पेज)";
                     toast(msg);
                 });
             } catch (Throwable t) {
@@ -577,15 +1045,22 @@ public class MainActivity extends Activity implements InkView.Listener {
         });
     }
 
-    private void showNotes() {
-        if (!docOpen) { notesText.setText(""); return; }
-        String t = pageIndex < notes.size() ? notes.get(pageIndex) : null;
-        if (t == null || t.trim().isEmpty()) {
-            if (notes.isEmpty() && !whiteboard)
-                notesText.setText("इस फ़ाइल के नोट्स अभी नहीं जुड़े।\n📂 फ़ाइल → 'स्लाइड के नोट्स लाओ' में अपनी PPTX चुनें, उसके Speaker Notes यहाँ हर स्लाइड के नीचे दिखेंगे।");
-            else notesText.setText(whiteboard ? "सफ़ेद बोर्ड के साथ नोट्स नहीं होते।" : "इस स्लाइड के लिए कोई नोट नहीं है।");
+    private void refreshNotes() {
+        Pane p = active;
+        if (p == null) {
+            notesTitle.setText("📝 स्लाइड के नोट्स");
+            notesText.setText("कोई फ़ाइल चुनी नहीं है।");
+            return;
+        }
+        notesTitle.setText("📝 नोट्स: " + p.doc.title + "  (पेज " + (p.doc.page + 1) + ")");
+        if (p.doc.type != BoardDoc.PDF) {
+            notesText.setText(p.doc.type == BoardDoc.NOTE ? "नोटपैड के साथ नोट्स नहीं होते।" : "फ़ोटो के साथ नोट्स नहीं होते।");
         } else {
-            notesText.setText(t.trim());
+            String t = p.doc.page < p.doc.notes.size() ? p.doc.notes.get(p.doc.page) : null;
+            if (t != null && !t.trim().isEmpty()) notesText.setText(t.trim());
+            else if (p.doc.notes.isEmpty())
+                notesText.setText("इस PDF के नोट्स अभी नहीं जुड़े। नीचे '⋮ और' → 'स्लाइड के नोट्स लाओ' में उसकी PPTX चुनें।");
+            else notesText.setText("इस स्लाइड के लिए कोई नोट नहीं है।");
         }
         notesScroll.scrollTo(0, 0);
     }
@@ -593,7 +1068,7 @@ public class MainActivity extends Activity implements InkView.Listener {
     private void setNotesVisible(boolean v) {
         notesVisible = v;
         prefs.edit().putBoolean("notesVisible", v).apply();
-        if (!fullscreen) notesPanel.setVisibility(v ? View.VISIBLE : View.GONE);
+        notesPanel.setVisibility(v && barVisible ? View.VISIBLE : View.GONE);
         refreshButtons();
     }
 
@@ -608,292 +1083,112 @@ public class MainActivity extends Activity implements InkView.Listener {
         ViewGroup.LayoutParams lp = notesPanel.getLayoutParams();
         lp.height = dp(dps[Math.max(0, Math.min(3, notesHeightStep))]);
         notesPanel.setLayoutParams(lp);
+        notesPanel.setVisibility(notesVisible && barVisible ? View.VISIBLE : View.GONE);
     }
 
-    // ---------- औज़ार ----------
-    private void selectTool(int t) {
-        ink.setTool(t);
-        prefs.edit().putInt("tool", t).apply();
-        refreshButtons();
+    // ================= PDF सेव =================
+    private void pickExport() {
+        if (active == null || !active.doc.ready) { toast("पहले कोई फ़ाइल खोलकर उसे छूकर चुनें"); return; }
+        saveAll();
+        exportPane = active;
+        Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        i.setType("application/pdf");
+        String base = active.doc.title.replaceAll("(?i)\\.(pdf|jpe?g|png|webp)$", "");
+        i.putExtra(Intent.EXTRA_TITLE, base + "_likhawat.pdf");
+        try { startActivityForResult(i, REQ_EXPORT); } catch (Exception e) { toast("सेव करने वाला नहीं खुला"); }
     }
 
-    private void applyWidths() {
-        float d = getResources().getDisplayMetrics().density;
-        ink.setPenPx(penWidth * d * 0.8f);
-        ink.setHlPx(hlWidth * d * 3.2f);
-    }
-
-    private void updateWidthLabel() {
-        int t = ink.getTool();
-        int v = t == InkView.TOOL_HL ? hlWidth : penWidth;
-        widthLabel.setText("मोटाई " + v);
-        widthBar.setProgress(v);
-        widthBar.setEnabled(t != InkView.TOOL_ERASER);
-    }
-
-    private void buildSwatches(LinearLayout row, int[] colors, int sizeDp) {
-        for (int c : colors) {
-            View v = new View(this);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(sizeDp), dp(sizeDp));
-            lp.setMargins(dp(4), 0, dp(4), 0);
-            v.setLayoutParams(lp);
-            v.setTag(c);
-            v.setOnClickListener(x -> {
-                if (ink.getTool() == InkView.TOOL_ERASER) ink.setTool(InkView.TOOL_PEN);
-                ink.setColorForTool(c);
-                prefs.edit().putInt("tool", ink.getTool()).putInt("penColor", ink.getPenColor())
-                        .putInt("hlColor", ink.getHlColor()).apply();
-                refreshButtons();
-            });
-            row.addView(v);
-            swatches.add(v);
-        }
-    }
-
-    private void refreshButtons() {
-        int t = ink.getTool();
-        int sel = 0xFFFFB300, none = Color.TRANSPARENT;
-        btnPen.setBackgroundColor(t == InkView.TOOL_PEN ? sel : none);
-        btnHl.setBackgroundColor(t == InkView.TOOL_HL ? sel : none);
-        btnEraser.setBackgroundColor(t == InkView.TOOL_ERASER ? sel : none);
-        miniPen.setBackgroundColor(t == InkView.TOOL_PEN ? sel : none);
-        miniHl.setBackgroundColor(t == InkView.TOOL_HL ? sel : none);
-        miniEraser.setBackgroundColor(t == InkView.TOOL_ERASER ? sel : none);
-        int active = t == InkView.TOOL_HL ? ink.getHlColor() : (t == InkView.TOOL_PEN ? ink.getPenColor() : 0);
-        for (View v : swatches) {
-            int c = (Integer) v.getTag();
-            GradientDrawable g = new GradientDrawable();
-            g.setShape(GradientDrawable.OVAL);
-            g.setColor(c);
-            boolean on = t != InkView.TOOL_ERASER && c == active;
-            g.setStroke(dp(on ? 4 : 1), on ? 0xFFFFB300 : 0xFF9E9E9E);
-            v.setBackground(g);
-        }
-        btnStylus.setText(stylusOnly ? "✋ सिर्फ़ स्टाइलस: चालू" : "✋ सिर्फ़ स्टाइलस: बंद");
-        btnStylus.setBackgroundColor(stylusOnly ? 0xFF2E7D32 : none);
-        btnPressure.setText(pressureOn ? "दबाव: चालू" : "दबाव: बंद");
-        btnNotes.setBackgroundColor(notesVisible ? 0xFF5D4037 : none);
-        updateWidthLabel();
-    }
-
-    // ---------- फ़ुल स्क्रीन ----------
-    private void setFullscreen(boolean on) {
-        fullscreen = on;
-        topBar.setVisibility(on ? View.GONE : View.VISIBLE);
-        notesPanel.setVisibility(!on && notesVisible ? View.VISIBLE : View.GONE);
-        miniBar.setVisibility(on ? View.VISIBLE : View.GONE);
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController c = getWindow().getInsetsController();
-            if (c != null) {
-                if (on) {
-                    c.hide(WindowInsets.Type.systemBars());
-                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                } else {
-                    c.show(WindowInsets.Type.systemBars());
-                }
-            }
-        } else {
-            View d = getWindow().getDecorView();
-            d.setSystemUiVisibility(on ? (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
-                    | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE) : 0);
-        }
-        if (on) toast(stylusOnly ? "उँगली से एक बार छूकर नीचे की पट्टी छुपा/दिखा सकते हैं" : "नीचे की पट्टी से स्लाइड बदलें, ⛶ बाहर से वापस आएँ");
-    }
-
-    @Override
-    public void onBackPressed() {
-        if (fullscreen) { setFullscreen(false); return; }
-        super.onBackPressed();
-    }
-
-    @Override
-    public boolean onKeyDown(int code, KeyEvent e) {
-        switch (code) {
-            case KeyEvent.KEYCODE_PAGE_DOWN:
-            case KeyEvent.KEYCODE_DPAD_RIGHT:
-            case KeyEvent.KEYCODE_DPAD_DOWN:
-            case KeyEvent.KEYCODE_SPACE:
-            case KeyEvent.KEYCODE_MEDIA_NEXT:
-                nextPage();
-                return true;
-            case KeyEvent.KEYCODE_PAGE_UP:
-            case KeyEvent.KEYCODE_DPAD_LEFT:
-            case KeyEvent.KEYCODE_DPAD_UP:
-            case KeyEvent.KEYCODE_MEDIA_PREVIOUS:
-                prevPage();
-                return true;
-        }
-        return super.onKeyDown(code, e);
-    }
-
-    // ---------- मेन्यू ----------
-    private void showMenu(View anchor) {
-        PopupMenu pm = new PopupMenu(this, anchor);
-        Menu m = pm.getMenu();
-        m.add(0, 1, 1, "📄 PDF खोलो");
-        m.add(0, 2, 2, "⬜ सफ़ेद बोर्ड (खाली पन्ने)");
-        m.add(0, 3, 3, "📝 स्लाइड के नोट्स लाओ (PPTX / TXT)");
-        m.add(0, 4, 4, "🔢 स्लाइड नंबर पर जाओ");
-        m.add(0, 5, 5, "⬇️ लिखावट के साथ PDF सेव करो");
-        m.add(0, 6, 6, "🧹 इस फ़ाइल की सारी लिखावट मिटाओ");
-        m.add(0, 7, 7, "❓ इस्तेमाल का तरीका");
-        pm.setOnMenuItemClickListener(item -> {
-            switch (item.getItemId()) {
-                case 1: pickPdf(); break;
-                case 2: openWhiteboard(); break;
-                case 3: pickNotes(); break;
-                case 4: askGoTo(); break;
-                case 5: pickExport(); break;
-                case 6: askClearAll(); break;
-                case 7: showHelp(); break;
-            }
-            return true;
-        });
-        pm.show();
-    }
-
-    private void askClearAll() {
-        if (!docOpen) return;
-        new AlertDialog.Builder(this)
-                .setTitle("सारी लिखावट मिटाएँ?")
-                .setMessage("'" + docName + "' के सभी पेज की लिखावट हट जाएगी। हर पेज पर ↶ वापस से एक-एक करके लौटा सकते हैं, जब तक ऐप बंद न हो।")
-                .setPositiveButton("हाँ, मिटाओ", (d, w) -> {
-                    for (int i = 0; i < pageCount; i++) store.get(i).clear();
-                    ink.refreshInk();
-                    saveNow();
-                    toast("सारी लिखावट मिट गई");
-                })
-                .setNegativeButton("नहीं", null)
-                .show();
-    }
-
-    private void showHelp() {
-        String msg = "1. 📂 फ़ाइल → PDF खोलो से अपनी स्लाइड की PDF चुनें (Google Slides/PowerPoint से PDF बनाकर रखें)।\n\n"
-                + "2. नोट्स के लिए 📂 फ़ाइल → 'स्लाइड के नोट्स लाओ' में उसी की PPTX चुनें। हर स्लाइड के नीचे उसके नोट्स दिखेंगे।\n\n"
-                + "3. ✏️ पेन, 🖍️ हाइलाइटर, 🧽 रबर, रंग और मोटाई ऊपर की पट्टी में हैं। स्टाइलस का बटन दबाकर लिखने पर भी रबर चलता है।\n\n"
-                + "4. '✋ सिर्फ़ स्टाइलस' चालू करने पर हथेली या उँगली से निशान नहीं बनेंगे। तब उँगली से बाएँ/दाएँ सरकाकर स्लाइड बदलें।\n\n"
-                + "5. ⛶ फ़ुल स्क्रीन में पढ़ाते समय नीचे छोटी पट्टी रहती है। ⛶ बाहर या Back से वापस आएँ।\n\n"
-                + "6. लिखावट हर पेज पर अपने-आप सेव होती है। अगली बार वही फ़ाइल खोलेंगे तो लिखा हुआ मिलेगा।\n\n"
-                + "7. ⬇️ 'लिखावट के साथ PDF सेव करो' से पूरी क्लास की लिखी हुई PDF बच्चों को भेज सकते हैं।\n\n"
-                + "8. ब्लूटूथ क्लिकर या कीबोर्ड के Page Up/Down और तीर वाले बटन से भी स्लाइड बदलती है।";
-        new AlertDialog.Builder(this).setTitle("इस्तेमाल का तरीका").setMessage(msg).setPositiveButton("ठीक है", null).show();
-    }
-
-    // ---------- एक्सपोर्ट ----------
     private void exportPdf(Uri out) {
-        if (!docOpen || store == null) return;
-        final HashMap<Integer, ArrayList<Stroke>> snap = store.snapshot();
-        final int n = pageCount;
-        final boolean wb = whiteboard;
-        final float[] pw = pageW, ph = pageH;
+        final Pane p = exportPane != null && panes.contains(exportPane) ? exportPane : active;
+        if (p == null || !p.doc.ready) return;
+        final BoardDoc doc = p.doc;
+        final HashMap<Integer, ArrayList<Stroke>> snap = doc.store.snapshot();
+        final int n = doc.pageCount;
         final ContentResolver cr = getContentResolver();
         final AlertDialog dlg = new AlertDialog.Builder(this).setTitle("PDF बन रही है").setMessage("शुरू हो रहा है…")
                 .setCancelable(false).create();
         dlg.show();
-        exec.execute(() -> {
-            PdfDocument doc = new PdfDocument();
-            Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        doc.runOnDocThread(() -> {
+            PdfDocument pd = new PdfDocument();
+            Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
             Paint fp = new Paint(Paint.FILTER_BITMAP_FLAG | Paint.ANTI_ALIAS_FLAG);
             Path path = new Path();
             try {
                 for (int i = 0; i < n; i++) {
                     final int cur = i + 1;
                     ui.post(() -> dlg.setMessage("पेज " + cur + " / " + n));
-                    int w = wb ? 960 : Math.max(1, Math.round(pw[i]));
-                    int h = wb ? 540 : Math.max(1, Math.round(ph[i]));
+                    int[] sz = doc.pageSizePt(i);
+                    int w = sz[0], h = sz[1];
                     float scale = Math.min(2.5f, 2200f / Math.max(w, h));
                     int bw = Math.max(1, Math.round(w * scale)), bh = Math.max(1, Math.round(h * scale));
-                    Bitmap b;
-                    if (!wb && renderer != null) {
-                        PdfRenderer.Page pg = renderer.openPage(i);
-                        b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-                        b.eraseColor(Color.WHITE);
-                        pg.render(b, null, null, PdfRenderer.Page.RENDER_MODE_FOR_PRINT);
-                        pg.close();
-                    } else {
-                        b = Bitmap.createBitmap(bw, bh, Bitmap.Config.ARGB_8888);
-                        b.eraseColor(Color.WHITE);
-                    }
+                    Bitmap b = doc.exportBitmap(i, bw, bh);
                     ArrayList<Stroke> list = snap.get(i);
                     if (list != null) {
                         Canvas c = new Canvas(b);
-                        for (Stroke s : list) InkView.drawStroke(c, s, 0, 0, bw, bh, p, path);
+                        for (Stroke s : list) InkView.drawStroke(c, s, 0, 0, bw, bh, paint, path);
                     }
-                    PdfDocument.Page page = doc.startPage(new PdfDocument.PageInfo.Builder(w, h, i + 1).create());
+                    PdfDocument.Page page = pd.startPage(new PdfDocument.PageInfo.Builder(w, h, i + 1).create());
                     page.getCanvas().drawBitmap(b, null, new Rect(0, 0, w, h), fp);
-                    doc.finishPage(page);
+                    pd.finishPage(page);
                     b.recycle();
                 }
                 OutputStream os = cr.openOutputStream(out);
                 if (os == null) throw new Exception("सेव की जगह नहीं खुली");
-                doc.writeTo(os);
+                pd.writeTo(os);
                 os.close();
-                doc.close();
+                pd.close();
                 ui.post(() -> { dlg.dismiss(); toast("✅ लिखावट वाली PDF सेव हो गई"); });
             } catch (Throwable t) {
-                try { doc.close(); } catch (Exception ignored) { }
+                try { pd.close(); } catch (Exception ignored) { }
                 ui.post(() -> { dlg.dismiss(); toast("PDF सेव नहीं हुई: " + t.getMessage()); });
             }
         });
     }
 
-    // ---------- सेव ----------
+    // ================= सेव =================
     private void saveSoon() {
         ui.removeCallbacks(saveRunnable);
         ui.postDelayed(saveRunnable, 1200);
     }
 
-    private void saveNow() {
-        if (store != null) store.save();
+    private void saveAll() {
+        for (Pane p : panes) if (p.doc.store != null) p.doc.store.save();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        RecordService.listener = this::onRecordState;
+        onRecordState();
+        if (fullscreen) setFullscreen(true);
     }
 
     @Override
     protected void onPause() {
         super.onPause();
         ui.removeCallbacks(saveRunnable);
-        saveNow();
-        if (docKey != null) prefs.edit().putInt("page_" + docKey, pageIndex).apply();
-    }
-
-    @Override
-    protected void onResume() {
-        super.onResume();
-        if (fullscreen) setFullscreen(true);
+        saveAll();
+        SharedPreferences.Editor e = prefs.edit();
+        for (Pane p : panes) e.putInt("page_" + p.doc.key, p.doc.page);
+        e.apply();
+        saveSession();
     }
 
     @Override
     protected void onDestroy() {
+        if (RecordService.listener != null) RecordService.listener = null;
+        for (Pane p : panes) p.doc.close();
+        io.shutdown();
         super.onDestroy();
-        exec.execute(() -> {
-            try { if (renderer != null) renderer.close(); } catch (Exception ignored) { }
-            try { if (pfd != null) pfd.close(); } catch (Exception ignored) { }
-        });
-        exec.shutdown();
     }
 
-    // ---------- InkView.Listener ----------
-    @Override public void onInkChanged() { saveSoon(); }
-
-    @Override public void onSwipe(int dir) { if (dir > 0) nextPage(); else prevPage(); }
-
-    @Override public void onFingerTap() {
-        if (fullscreen) miniBar.setVisibility(miniBar.getVisibility() == View.VISIBLE ? View.GONE : View.VISIBLE);
-    }
-
-    @Override public void onViewResized() {
-        if (!docOpen) return;
-        cache.clear();
-        gen++;
-        showPage();
-    }
-
-    // ---------- छोटे काम ----------
     private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
 
     private Toast lastToast;
     private void toast(String s) {
         if (lastToast != null) lastToast.cancel();
-        lastToast = Toast.makeText(this, s, Toast.LENGTH_SHORT);
+        lastToast = Toast.makeText(this, s, Toast.LENGTH_LONG);
         lastToast.show();
     }
 }

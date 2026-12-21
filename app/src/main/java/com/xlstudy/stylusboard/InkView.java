@@ -19,6 +19,7 @@ public class InkView extends View {
         void onSwipe(int dir);
         void onFingerTap();
         void onViewResized();
+        void onTouched();
     }
 
     public static final int TOOL_PEN = 0;
@@ -74,6 +75,10 @@ public class InkView extends View {
     }
 
     public void setListener(Listener l) { listener = l; }
+
+    private String emptyText = "खुल रहा है…";
+    public void setEmptyText(String t) { emptyText = t; invalidate(); }
+    public boolean isDrawing() { return activeId != -1; }
 
     // ---------- सेटिंग ----------
     public void setTool(int t) { tool = t; }
@@ -144,8 +149,8 @@ public class InkView extends View {
 
     // ---------- बनाना ----------
     private static float pf(float p) {
-        float f = 0.35f + 0.95f * p;
-        return Math.max(0.3f, Math.min(1.5f, f));
+        float f = 0.65f + 0.6f * p;
+        return Math.max(0.6f, Math.min(1.3f, f));
     }
 
     /** एक लकीर को दिए गए आयत (पेज) में बनाता है। एक्सपोर्ट में भी यही इस्तेमाल होता है। */
@@ -207,9 +212,7 @@ public class InkView extends View {
     protected void onDraw(Canvas canvas) {
         canvas.drawColor(0xFF2B2B2B);
         if (state == null) {
-            float cx = getWidth() / 2f, cy = getHeight() / 2f;
-            canvas.drawText("📂 ऊपर 'फ़ाइल' दबाकर अपनी स्लाइड की PDF खोलें", cx, cy - 20 * density, textPaint);
-            canvas.drawText("या 'सफ़ेद बोर्ड' चुनकर खाली पन्ने पर लिखें", cx, cy + 20 * density, textPaint);
+            if (emptyText != null) canvas.drawText(emptyText, getWidth() / 2f, getHeight() / 2f, textPaint);
             return;
         }
         canvas.drawRect(pageRect, whitePaint);
@@ -234,8 +237,9 @@ public class InkView extends View {
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        if (state == null) return true;
         int action = e.getActionMasked();
+        if (action == MotionEvent.ACTION_DOWN && listener != null) listener.onTouched();
+        if (state == null) return true;
         int idx = e.getActionIndex();
         switch (action) {
             case MotionEvent.ACTION_DOWN:
