@@ -176,3 +176,8 @@ Last update: 14 Nov 2026.
 - Page 905x868 pt: left 110 pt info strip (no ink) | A4 copy | 200 pt blank writing margin; 26 pt top label strip (Helvetica, ASCII names). %XLCC-INDEX split=0.12151, top=0.02996 → app + tools/split_checked.py give the student copy + margin.
 - Server check: wp eval 'eh_dpf_build(from,till)' → copies/pages/skipped. 21 Dec 00:00-19:25: 30 copies, 46 pages, 15 s, 8.9 MB.
 - Copies never leave the server except this admin download (safety check blocked moving them to Claude's workspace).
+
+## Live Typing HC — one full passage per test (Dec 22, ead91ce)
+- Owner (22 Dec): students complained a test ran 2-3 different passages back to back. Rule now: each Live passage is ONE complete editorial (yesterday's news/editorials), Hard, never split, never joined with another.
+- Each passage is >= 14,400 chars (engine need = 20 min x 720), so eh-typing.js shows it alone and never repeats it. inc/data.php: for the HC list, `if ($len >= $need && ($q >= 1 || $hc)) break;` so a passage that is long enough on its own gets plist = [itself] (old short passages still join as before).
+- 22 Dec set: ids hc1222h01..h20, day 2026-12-22, level H, ~15,000-16,500 chars each. Restore: branch backup/before-live-1222-2026-12-22 (= dac8e85).
