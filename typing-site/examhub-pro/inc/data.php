@@ -205,7 +205,7 @@ function eh_live_schedule($want = '') {
                 $per = $nd ? $n : 2;
                 for ($k = 0; $k < $per && $k < $n; $k++) {
                     $start = $nd ? $k : ($day * 2 + $k) % $n; $seq = []; $len = 0;
-                    for ($q = 0; $q < $n && $q < ($hc ? 24 : 8); $q++) { $seq[] = $pool[($start + $q) % $n]; $len += $seq[$q]['chars'] + 1; if ($len >= $need && $q >= 1) break; }
+                    for ($q = 0; $q < $n && $q < ($hc ? 24 : 8); $q++) { $seq[] = $pool[($start + $q) % $n]; $len += $seq[$q]['chars'] + 1; if ($len >= $need && ($q >= 1 || $hc)) break; } /* 22 Dec 2026 (owner): High Court live passage that is already full length on its own is shown alone, never joined with another passage */
                     $out[] = ['exam' => $e, 'lang' => $x[0], 'passage' => $seq[0], 'plist' => $seq, 'chars' => max(0, $len - 1), 'level' => $nd === '3284' ? (!empty($seq[0]['tag']) ? $seq[0]['tag'] : '3284 Pattern') : $label, 'no' => ++$no, 'allday' => true, 'news' => $nd,
                         'start' => '12:00 AM', 'end' => '11:59 PM', 's' => 0, 'e' => 1439, 'date' => $date];
                 }
