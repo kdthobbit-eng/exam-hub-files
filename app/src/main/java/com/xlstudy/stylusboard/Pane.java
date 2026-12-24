@@ -14,6 +14,10 @@ import android.webkit.WebViewClient;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import java.net.URLEncoder;
+import android.util.Base64;
+import android.webkit.JavascriptInterface;
+import java.io.File;
+import java.io.FileInputStream;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.text.TextUtils;
@@ -41,7 +45,15 @@ public class Pane implements InkView.Listener {
         void onPaneFingerTap(Pane p);
         void onPaneAskPage(Pane p);
         void onPaneDownload(Pane p, String url, String disposition, String mime);
+        void onPaneMessage(Pane p, String msg);
     }
+
+    /** स्लाइड/पेज बदलने का असर: none, fade, slide, zoom */
+    public static String transition = "fade";
+    /** PPT में छूने पर चीज़ें एक-एक करके खुलें */
+    public static boolean pptReveal = true;
+    /** PPT का साफ़ किया हुआ रूप (पढ़ने लायक) */
+    public String pptFile;
 
     public static final int SHOWN = 0, MINIMIZED = 1;
 
@@ -55,6 +67,8 @@ public class Pane implements InkView.Listener {
     private EditText urlBox;
     private Button writeBtn;
     private boolean writeOn = false;
+    private Button revealBtn;
+    private boolean pptReady = false;
     private final Host host;
     private final Context ctx;
     public int state = SHOWN;
@@ -75,6 +89,8 @@ public class Pane implements InkView.Listener {
         ink.setListener(this);
         if (d.type == BoardDoc.WEB) {
             buildWeb(c);
+        } else if (d.type == BoardDoc.PPT) {
+            buildPpt(c);
         } else {
             root.addView(ink, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         }
@@ -96,6 +112,15 @@ public class Pane implements InkView.Listener {
         if (d.type == BoardDoc.WEB) {
             writeBtn = btn("✏️ लिखना: चालू", v -> setWrite(!writeOn));
             strip.addView(writeBtn);
+        }
+        if (d.type == BoardDoc.PPT) {
+            revealBtn = btn(pptReveal ? "✨ एक-एक करके: चालू" : "✨ एक-एक करके: बंद", v -> {
+                pptReveal = !pptReveal;
+                revealBtn.setText(pptReveal ? "✨ एक-एक करके: चालू" : "✨ एक-एक करके: बंद");
+                js("setReveal(" + pptReveal + ")");
+                host.onPaneMessage(this, pptReveal ? "अब स्टाइलस से छूने पर स्लाइड की चीज़ें एक-एक करके खुलेंगी" : "अब पूरी स्लाइड एक साथ दिखेगी");
+            });
+            strip.addView(revealBtn);
         }
         Button pb = btn("◀", v -> prev());
         strip.addView(pb);
@@ -188,6 +213,84 @@ public class Pane implements InkView.Listener {
         web.loadUrl(start);
     }
 
+    @SuppressLint({"SetJavaScriptEnabled", "AddJavascriptInterface"})
+    private void buildPpt(Context c) {
+        FrameLayout frame = new FrameLayout(c);
+        web = new WebView(c);
+        WebSettings ws = web.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setAllowFileAccess(true);
+        ws.setAllowFileAccessFromFileURLs(true);
+        ws.setSupportZoom(false);
+        web.setBackgroundColor(0xFF2B2B2B);
+        web.setVerticalScrollBarEnabled(false);
+        web.setHorizontalScrollBarEnabled(false);
+        web.addJavascriptInterface(new PptBridge(), "Android");
+        web.setWebViewClient(new WebViewClient());
+        frame.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        ink.setOverlayFit(doc.pptAspect);
+        ink.setTapMode(true);
+        frame.addView(ink, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        root.addView(frame, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+    }
+
+    /** PPT खोलना शुरू करो (साफ़ की हुई फ़ाइल तैयार होने के बाद) */
+    public void startPpt(String file) {
+        pptFile = file;
+        if (web == null) return;
+        try {
+            String u = "file:///android_asset/ppt/viewer.html?f=" + URLEncoder.encode("file://" + file, "UTF-8");
+            web.loadUrl(u);
+        } catch (Exception e) { host.onPaneMessage(this, "PPT नहीं खुली: " + e.getMessage()); }
+    }
+
+    private void js(String code) {
+        if (web != null && pptReady) web.evaluateJavascript(code, null);
+    }
+
+    private class PptBridge {
+        @JavascriptInterface public void onReady(int count, double aspect) {
+            ink.post(() -> {
+                pptReady = true;
+                doc.pageCount = Math.max(1, count);
+                doc.pptAspect = (float) (aspect > 0 ? aspect : 16.0 / 9.0);
+                doc.page = Math.max(0, Math.min(doc.pageCount - 1, doc.page));
+                ink.setOverlayFit(doc.pptAspect);
+                web.evaluateJavascript("setTrans('" + transition + "');setReveal(" + pptReveal + ");", null);
+                if (doc.page > 0) web.evaluateJavascript("go(" + doc.page + ")", null);
+                show();
+                host.onPanePageChanged(Pane.this);
+            });
+        }
+        @JavascriptInterface public void onSlide(int i) {
+            ink.post(() -> {
+                boolean changed = i != doc.page;
+                doc.page = i;
+                show();
+                if (changed && !"none".equals(transition)) {
+                    ink.setAlpha(0f);
+                    ink.animate().alpha(1f).setDuration(260).start();
+                }
+                if (changed) host.onPanePageChanged(Pane.this);
+            });
+        }
+        @JavascriptInterface public void onResized() { ink.post(() -> show()); }
+        @JavascriptInterface public void onError(String m) { ink.post(() -> host.onPaneMessage(Pane.this, "PPT नहीं खुली: " + m)); }
+        @JavascriptInterface public String fileB64() {
+            try {
+                File f = new File(pptFile);
+                byte[] b = new byte[(int) f.length()];
+                FileInputStream in = new FileInputStream(f);
+                int off = 0, r;
+                while (off < b.length && (r = in.read(b, off, b.length - off)) > 0) off += r;
+                in.close();
+                return Base64.encodeToString(b, Base64.NO_WRAP);
+            } catch (Exception e) { return ""; }
+        }
+    }
+
+    public void setTransition(String t) { transition = t; js("setTrans('" + t + "')"); }
+
     private void go() {
         String q = urlBox.getText().toString().trim();
         if (q.isEmpty()) return;
@@ -257,9 +360,9 @@ public class Pane implements InkView.Listener {
     public void setStripVisible(boolean v) { strip.setVisibility(v ? View.VISIBLE : View.GONE); }
 
     public void updateLabels() {
-        String kind = doc.type == BoardDoc.PDF ? "📄 " : doc.type == BoardDoc.IMAGE ? "🖼️ " : doc.type == BoardDoc.WEB ? "🌐 " : "⬜ ";
+        String kind = doc.type == BoardDoc.PDF ? "📄 " : doc.type == BoardDoc.IMAGE ? "🖼️ " : doc.type == BoardDoc.WEB ? "🌐 " : doc.type == BoardDoc.PPT ? "📊 " : "⬜ ";
         titleView.setText(kind + doc.title);
-        pageView.setText(doc.ready ? (doc.page + 1) + "/" + doc.pageCount : "…");
+        pageView.setText(doc.ready && (doc.type != BoardDoc.PPT || pptReady) ? (doc.page + 1) + "/" + doc.pageCount : "…");
     }
 
     // ---------- पेज ----------
@@ -268,7 +371,7 @@ public class Pane implements InkView.Listener {
         PageState st = doc.store.get(doc.page);
         ink.setPage(cache.get(doc.page), doc.aspect(doc.page), st);
         updateLabels();
-        if (doc.type != BoardDoc.NOTE && doc.type != BoardDoc.WEB) {
+        if (doc.type == BoardDoc.PDF || doc.type == BoardDoc.IMAGE) {
             request(doc.page);
             if (doc.type == BoardDoc.PDF) {
                 if (doc.page + 1 < doc.pageCount) request(doc.page + 1);
@@ -298,36 +401,70 @@ public class Pane implements InkView.Listener {
     }
 
     public boolean next() {
+        if (doc.type == BoardDoc.PPT) {
+            if (!pptReady) return true;
+            js("nextStep()");
+            return true;
+        }
         if (web != null) { if (web.canGoForward()) { web.goForward(); return true; } return false; }
         if (!doc.ready) return false;
         if (doc.page < doc.pageCount - 1) {
-            doc.page++;
+            changePage(doc.page + 1, 1);
         } else if (doc.type == BoardDoc.NOTE) {
             doc.pageCount++;
             doc.store.boardPages = doc.pageCount;
-            doc.page++;
+            changePage(doc.page + 1, 1);
         } else {
             return false;
         }
-        show();
-        host.onPanePageChanged(this);
         return true;
     }
 
     public boolean prev() {
+        if (doc.type == BoardDoc.PPT) {
+            if (!pptReady || doc.page <= 0) return false;
+            js("prevStep()");
+            return true;
+        }
         if (web != null) return webBack();
         if (!doc.ready || doc.page <= 0) return false;
-        doc.page--;
-        show();
-        host.onPanePageChanged(this);
+        changePage(doc.page - 1, -1);
         return true;
     }
 
     public void goTo(int i) {
         if (!doc.ready || i < 0 || i >= doc.pageCount) return;
-        doc.page = i;
-        show();
-        host.onPanePageChanged(this);
+        if (doc.type == BoardDoc.PPT) { js("go(" + i + ")"); return; }
+        changePage(i, i >= doc.page ? 1 : -1);
+    }
+
+    private void fadeInkOut() {
+        // PPT में स्याही स्लाइड के साथ ही ग़ायब और फिर दिखती है
+        if (!"none".equals(transition)) ink.animate().alpha(0f).setDuration(150).start();
+    }
+
+    /** पेज बदलते समय असर के साथ */
+    private void changePage(int to, int dir) {
+        String t = transition;
+        if ("none".equals(t) || ink.getWidth() == 0) {
+            doc.page = to;
+            show();
+            host.onPanePageChanged(this);
+            return;
+        }
+        float w = ink.getWidth();
+        ink.animate().cancel();
+        android.view.ViewPropertyAnimator out = ink.animate().alpha(0f).setDuration(160);
+        if ("slide".equals(t)) out.translationX(-dir * w * 0.3f);
+        else if ("zoom".equals(t)) out.scaleX(0.9f).scaleY(0.9f);
+        out.withEndAction(() -> {
+            doc.page = to;
+            show();
+            host.onPanePageChanged(this);
+            if ("slide".equals(t)) ink.setTranslationX(dir * w * 0.3f);
+            else if ("zoom".equals(t)) { ink.setScaleX(1.08f); ink.setScaleY(1.08f); }
+            ink.animate().alpha(1f).translationX(0f).scaleX(1f).scaleY(1f).setDuration(260).start();
+        }).start();
     }
 
     public void dropCache() {
@@ -338,7 +475,11 @@ public class Pane implements InkView.Listener {
     // ---------- InkView.Listener ----------
     @Override public void onInkChanged() { host.onPaneInk(this); }
     @Override public void onSwipe(int dir) { if (dir > 0) next(); else prev(); }
+    public void setOverlayAspectNow() { if (doc.type == BoardDoc.PPT) ink.setOverlayFit(doc.pptAspect); }
     @Override public void onFingerTap() { host.onPaneFingerTap(this); }
     @Override public void onViewResized() { if (doc.ready) { dropCache(); show(); } }
     @Override public void onTouched() { host.onPaneTouched(this); }
+    @Override public void onInkTap(float nx, float ny) {
+        if (doc.type == BoardDoc.PPT) js("tap(" + nx + "," + ny + ")");
+    }
 }

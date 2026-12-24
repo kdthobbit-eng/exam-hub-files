@@ -21,7 +21,7 @@ import java.util.concurrent.Executors;
 
 /** खुली हुई एक चीज़: PDF, फ़ोटो या नोटपैड */
 public class BoardDoc {
-    public static final int PDF = 0, IMAGE = 1, NOTE = 2, WEB = 3;
+    public static final int PDF = 0, IMAGE = 1, NOTE = 2, WEB = 3, PPT = 4;
 
     public interface BitmapCb { void done(Bitmap b); }
 
@@ -36,6 +36,8 @@ public class BoardDoc {
     public boolean ready = false;
     /** वेब के लिए अभी खुला पता */
     public String url;
+    /** PPT की स्लाइड का अनुपात (चौड़ाई/ऊँचाई) */
+    public float pptAspect = 16f / 9f;
 
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -55,9 +57,9 @@ public class BoardDoc {
 
     /** फ़ाइल खोलता है; onReady या onError UI थ्रेड पर */
     public void load(Runnable onReady, BitmapCbErr onError) {
-        if (type == WEB) {
+        if (type == WEB || type == PPT) {
             pageCount = 1;
-            page = 0;
+            if (type == WEB) page = 0;
             ready = true;
             ui.post(onReady);
             return;
@@ -100,6 +102,7 @@ public class BoardDoc {
     public float aspect(int i) {
         if (type == PDF && pw != null && i < pw.length && ph[i] > 0) return pw[i] / ph[i];
         if (type == IMAGE && image != null) return (float) image.getWidth() / image.getHeight();
+        if (type == PPT) return pptAspect;
         return 16f / 9f;
     }
 
@@ -107,7 +110,7 @@ public class BoardDoc {
 
     /** स्क्रीन के लिए पेज की तस्वीर */
     public void render(int idx, int w, int h, BitmapCb cb) {
-        if (type == NOTE || type == WEB || closed) { ui.post(() -> cb.done(null)); return; }
+        if (type == NOTE || type == WEB || type == PPT || closed) { ui.post(() -> cb.done(null)); return; }
         if (type == IMAGE) { ui.post(() -> cb.done(image)); return; }
         exec.execute(() -> {
             Bitmap b = null;

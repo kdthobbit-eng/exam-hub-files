@@ -14,6 +14,10 @@ jobs:
         with: {distribution: temurin, java-version: "17"}
       - uses: gradle/actions/setup-gradle@v4
         with: {gradle-version: "8.9"}
+      - name: PPT viewer library (npm package pptx-preview)
+        run: |
+          mkdir -p /tmp/pp && cd /tmp/pp && npm pack pptx-preview@1.0.7 && tar xzf pptx-preview-1.0.7.tgz
+          cp /tmp/pp/package/dist/pptx-preview.umd.js "$GITHUB_WORKSPACE/app/src/main/assets/ppt/pptx-preview.umd.js"
       - run: gradle :app:assembleRelease --no-daemon --warning-mode=none
         env: {BUILD_NUM: "${{ github.run_number }}"}
       - name: Release and keep a copy

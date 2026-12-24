@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<style>
+html,body{margin:0;height:100%;background:#2b2b2b;overflow:hidden}
+#stage{position:absolute;left:0;top:0;right:0;bottom:0;display:flex;align-items:center;justify-content:center}
+#box{position:relative;overflow:hidden;background:#fff;will-change:transform,opacity}
+.pptx-preview-wrapper-next,.pptx-preview-wrapper-pagination{display:none!important}
+.pptx-preview-wrapper{background:transparent!important;overflow:hidden!important;margin:0!important}
+#fx{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;z-index:50}
+.glow{position:absolute;border:4px solid #FFB300;border-radius:12px;box-shadow:0 0 18px 4px rgba(255,179,0,.7)}
+.pop{position:absolute;font-size:34px;line-height:1}
+#msg{position:absolute;left:0;right:0;top:45%;text-align:center;color:#ddd;font:20px sans-serif}
+</style>
+<script src="pptx-preview.umd.js"></script>
+</head><body>
+<div id="stage"><div id="box"></div></div>
+<div id="msg">PPT खुल रही है…</div>
+<script>
+var buf=null, pv=null, idx=0, count=0, aspect=16/9, trans='fade', busy=false, reveal=true, groups=[], shown=0;
+var ICONS=['✨','⭐','💡','👉','✅','🎯'];
+function slideEl(){ var w=document.querySelector('#box .pptx-preview-slide-wrapper .slide-wrapper'); return w; }
+function rectOf(el){
+  var st=el.style, l=parseFloat(st.left), t=parseFloat(st.top), w=parseFloat(st.width), h=parseFloat(st.height);
+  if(!isNaN(l)&&!isNaN(t)&&!isNaN(w)&&!isNaN(h)) return {l:l,t:t,r:l+w,b:t+h};
+  var b=document.getElementById('box').getBoundingClientRect(), r=el.getBoundingClientRect(); return {l:r.left-b.left,t:r.top-b.top,r:r.right-b.left,b:r.bottom-b.top};
+}
+function inside(a,c){ var cx=(a.l+a.r)/2, cy=(a.t+a.b)/2; return cx>=c.l&&cx<=c.r&&cy>=c.t&&cy<=c.b&&(a.r-a.l)*(a.b-a.t)<=(c.r-c.l)*(c.b-c.t); }
+function makeGroups(){
+  groups=[]; var s=slideEl(); if(!s) return;
+  var bx=document.getElementById('box'), area=(bx.clientWidth||960)*(bx.clientHeight||540);
+  var kids=[].slice.call(s.children);
+  kids.forEach(function(el){
+    var r=rectOf(el), g=null;
+    for(var k=groups.length-1;k>=0;k--){ if(inside(r,groups[k].rect)){ g=groups[k]; break; } }
+    if(g) g.els.push(el); else groups.push({rect:r,els:[el]});
+  });
+  // बहुत छोटे अकेले टुकड़े (तीर वगैरह) अगले हिस्से के साथ खुलें
+  for(var k=groups.length-2;k>=1;k--){ var R=groups[k].rect; if((R.r-R.l)*(R.b-R.t)<area*0.012){ var n=groups[k+1]; n.els=groups[k].els.concat(n.els); groups.splice(k,1);} }
+}
+function applyReveal(all){
+  makeGroups(); shown=(all||!reveal)?groups.length:Math.min(1,groups.length);
+  groups.forEach(function(g,k){ g.els.forEach(function(el){ el.style.transition='none'; el.style.opacity=k<shown?'1':'0'; el.style.transform=''; }); });
+  fxLayer();
+}
+function fxLayer(){ var f=document.getElementById('fx'); if(!f){ f=document.createElement('div'); f.id='fx'; } document.getElementById('box').appendChild(f); return f; }
+function glow(g){
+  var f=fxLayer(), R=g.rect, d=document.createElement('div'); d.className='glow';
+  d.style.left=(R.l-6)+'px'; d.style.top=(R.t-6)+'px'; d.style.width=(R.r-R.l+4)+'px'; d.style.height=(R.b-R.t+4)+'px'; f.appendChild(d);
+  anim(d,[{opacity:0,transform:'scale(1.06)'},{opacity:1,transform:'scale(1)',offset:.25},{opacity:1,offset:.6},{opacity:0}],1300,function(){ d.remove(); });
+  var p=document.createElement('div'); p.className='pop'; p.textContent=ICONS[Math.floor(Math.random()*ICONS.length)];
+  p.style.left=(R.r-22)+'px'; p.style.top=(R.t-26)+'px'; f.appendChild(p);
+  anim(p,[{opacity:0,transform:'scale(.2) rotate(-30deg)'},{opacity:1,transform:'scale(1.25) rotate(8deg)',offset:.3},{opacity:1,transform:'scale(1)',offset:.7},{opacity:0,transform:'translateY(-14px)'}],1400,function(){ p.remove(); });
+}
+function revealNext(){
+  if(shown>=groups.length) return false;
+  var g=groups[shown++];
+  g.els.forEach(function(el){ el.style.opacity='1'; anim(el,[{opacity:0,transform:'translateY(18px) scale(.97)'},{opacity:1,transform:'none'}],420,function(){}); });
+  glow(g); return true;
+}
+function tap(nx,ny){
+  if(!pv) return;
+  var b=document.getElementById('box'), x=nx*b.clientWidth, y=ny*b.clientHeight;
+  for(var k=Math.min(shown,groups.length)-1;k>=0;k--){ var R=groups[k].rect; if(x>=R.l&&x<=R.r&&y>=R.t&&y<=R.b){ if(k>0||groups.length==1){ glow(groups[k]); return; } break; } }
+  if(!revealNext() && groups.length){ var t=groups[0]; if(x>=t.rect.l&&x<=t.rect.r&&y>=t.rect.t&&y<=t.rect.b) glow(t); }
+}
+function nextStep(){ if(reveal&&revealNext()) return; go(idx+1); }
+function prevStep(){ go(idx-1); }
+function setReveal(on){ reveal=!!on; applyReveal(!reveal); }
+function showAll(){ applyReveal(true); }
+function A(){ return window.Android; }
+function fit(){ var W=window.innerWidth,H=window.innerHeight,w,h; if(W/H>aspect){h=H;w=h*aspect;}else{w=W;h=w/aspect;} return [Math.floor(w),Math.floor(h)]; }
+function build(){
+  var box=document.getElementById('box'); box.innerHTML='';
+  var s=fit(); box.style.width=s[0]+'px'; box.style.height=s[1]+'px';
+  pv=pptxPreview.init(box,{width:s[0],height:s[1],mode:'slide'});
+  return pv.preview(buf.slice(0)).then(function(){
+    count=pv.slideCount||0;
+    if(idx>0&&idx<count) pv.renderSingleSlide(idx); else idx=0;
+    setTimeout(function(){ applyReveal(keepAll); keepAll=false; },30);
+  });
+}
+function start(b){
+  buf=b;
+  build().then(function(){
+    var a=(pv.pptx&&pv.pptx.width&&pv.pptx.height)?pv.pptx.width/pv.pptx.height:aspect;
+    if(Math.abs(a-aspect)>0.02){ aspect=a; return build(); }
+  }).then(function(){
+    document.getElementById('msg').style.display='none';
+    A().onReady(count, aspect);
+  }).catch(function(e){ A().onError(''+(e&&e.message?e.message:e)); });
+}
+function load(){
+  var f=decodeURIComponent((location.search.match(/f=([^&]*)/)||[])[1]||'');
+  var tryBridge=function(){
+    try{ var s=A().fileB64(); var bin=atob(s), n=bin.length, u=new Uint8Array(n); for(var i=0;i<n;i++)u[i]=bin.charCodeAt(i); start(u.buffer); }
+    catch(e){ A().onError('फ़ाइल नहीं पढ़ी गई: '+e); }
+  };
+  try{
+    var x=new XMLHttpRequest(); x.open('GET',f,true); x.responseType='arraybuffer';
+    x.onload=function(){ if(x.response&&x.response.byteLength>0) start(x.response); else tryBridge(); };
+    x.onerror=tryBridge; x.send();
+  }catch(e){ tryBridge(); }
+}
+function setTrans(t){ trans=t; }
+function anim(el,frames,ms,done){ if(el.animate){ var a=el.animate(frames,{duration:ms,easing:'ease-out',fill:'forwards'}); a.onfinish=done; } else done(); }
+function go(i){
+  if(!pv||busy) return false;
+  if(i<0||i>=count) return false;
+  if(i===idx) { A().onSlide(idx); return true; }
+  var dir=i>idx?1:-1, box=document.getElementById('box');
+  var render=function(){ pv.renderSingleSlide(i); idx=i; applyReveal(dir<0); A().onSlide(idx); };
+  if(trans==='none'){ render(); return true; }
+  busy=true;
+  var out,inn;
+  if(trans==='slide'){ out=[{transform:'translateX(0)',opacity:1},{transform:'translateX('+(-dir*35)+'%)',opacity:0}];
+                       inn=[{transform:'translateX('+(dir*35)+'%)',opacity:0},{transform:'translateX(0)',opacity:1}]; }
+  else if(trans==='zoom'){ out=[{transform:'scale(1)',opacity:1},{transform:'scale(0.9)',opacity:0}];
+                           inn=[{transform:'scale(1.08)',opacity:0},{transform:'scale(1)',opacity:1}]; }
+  else { out=[{opacity:1},{opacity:0}]; inn=[{opacity:0},{opacity:1}]; }
+  anim(box,out,170,function(){ render(); anim(box,inn,260,function(){ busy=false; }); });
+  return true;
+}
+var rt=null, keepAll=false;
+window.addEventListener('resize',function(){ if(!buf) return; clearTimeout(rt); rt=setTimeout(function(){ keepAll=(shown>=groups.length); build().then(function(){ A().onResized(); }); },250); });
+load();
+</script>
+</body></html>

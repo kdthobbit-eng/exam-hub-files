@@ -14,6 +14,7 @@
                     <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center"
                         android:text="खोलें" android:textColor="#FFD54F" android:textSize="12sp" android:paddingTop="4dp" />
                     <Button android:id="@+id/btnAddPdf" style="@style/SB" android:text="📄\nPDF" />
+                    <Button android:id="@+id/btnAddPpt" style="@style/SB" android:text="📊\nPPT" />
                     <Button android:id="@+id/btnAddPhoto" style="@style/SB" android:text="🖼️\nफ़ोटो" />
                     <Button android:id="@+id/btnAddNote" style="@style/SB" android:text="⬜\nनोटपैड" />
                     <Button android:id="@+id/btnAddWeb" style="@style/SB" android:text="🌐\nवेब" />
@@ -35,7 +36,7 @@
                 <TextView android:id="@+id/emptyHint" android:layout_width="wrap_content" android:layout_height="wrap_content"
                     android:layout_gravity="center" android:gravity="center" android:textColor="#DDDDDD" android:textSize="20sp"
                     android:lineSpacingExtra="8dp"
-                    android:text="बाईं तरफ़ से खोलें:\n📄 PDF   ·   🖼️ फ़ोटो   ·   ⬜ नोटपैड   ·   🌐 वेब\n\nदो चीज़ें एक साथ आधी-आधी स्क्रीन पर खुलती हैं।" />
+                    android:text="बाईं तरफ़ से खोलें:\n📄 PDF   ·   📊 PPT   ·   🖼️ फ़ोटो   ·   ⬜ नोटपैड   ·   🌐 वेब\n\nदो चीज़ें एक साथ आधी-आधी स्क्रीन पर खुलती हैं।" />
             </FrameLayout>
         </LinearLayout>
 

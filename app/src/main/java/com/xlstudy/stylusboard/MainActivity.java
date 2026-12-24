@@ -63,6 +63,7 @@ import java.util.concurrent.Executors;
 
 public class MainActivity extends Activity implements Pane.Host {
 
+    private static final int REQ_PPT = 18;
     private static final int REQ_PDF = 11, REQ_PHOTO = 12, REQ_NOTES = 13, REQ_EXPORT = 14, REQ_ADDLIB = 15,
             REQ_CAPTURE = 16, REQ_PERM = 17;
     private static final int MAX_OPEN = 8;
@@ -153,6 +154,10 @@ public class MainActivity extends Activity implements Pane.Host {
         fRec.setOnClickListener(v -> onRecPressed());
 
         findViewById(R.id.btnAddPdf).setOnClickListener(v -> pick(REQ_PDF, new String[]{"application/pdf"}, false));
+        findViewById(R.id.btnAddPpt).setOnClickListener(v -> pick(REQ_PPT,
+                new String[]{"application/vnd.openxmlformats-officedocument.presentationml.presentation", "application/octet-stream", "application/zip"}, false));
+        Pane.transition = prefs.getString("transition", "fade");
+        Pane.pptReveal = prefs.getBoolean("pptReveal", true);
         findViewById(R.id.btnAddPhoto).setOnClickListener(v -> pick(REQ_PHOTO, new String[]{"image/*"}, false));
         findViewById(R.id.btnAddNote).setOnClickListener(v -> newNotepad());
         findViewById(R.id.btnAddWeb).setOnClickListener(v ->
@@ -253,6 +258,7 @@ public class MainActivity extends Activity implements Pane.Host {
         if (u == null) return;
         if (req == REQ_PDF) importUri(u, BoardDoc.PDF, true);
         else if (req == REQ_PHOTO) importUri(u, BoardDoc.IMAGE, true);
+        else if (req == REQ_PPT) importUri(u, BoardDoc.PPT, true);
         else if (req == REQ_NOTES) importNotes(u);
         else if (req == REQ_EXPORT) exportPdf(u);
     }
@@ -260,7 +266,8 @@ public class MainActivity extends Activity implements Pane.Host {
     private boolean handleIntent(Intent it) {
         if (it == null || !Intent.ACTION_VIEW.equals(it.getAction()) || it.getData() == null) return false;
         String mt = getContentResolver().getType(it.getData());
-        int type = mt != null && mt.startsWith("image/") ? BoardDoc.IMAGE : BoardDoc.PDF;
+        int type = mt != null && mt.startsWith("image/") ? BoardDoc.IMAGE
+                : mt != null && mt.contains("presentationml") ? BoardDoc.PPT : BoardDoc.PDF;
         importUri(it.getData(), type, true);
         return true;
     }
@@ -281,11 +288,16 @@ public class MainActivity extends Activity implements Pane.Host {
             try {
                 String name = meta[0].replace('/', '_').replace('\\', '_');
                 int t = type;
-                if (t < 0) {
-                    boolean pdf = (mime != null && mime.contains("pdf")) || name.toLowerCase().endsWith(".pdf");
-                    t = pdf ? BoardDoc.PDF : BoardDoc.IMAGE;
+                String low = name.toLowerCase();
+                if (low.endsWith(".ppt") || (mime != null && mime.equals("application/vnd.ms-powerpoint")))
+                    throw new Exception("पुरानी .ppt फ़ाइल नहीं खुलती। PowerPoint या Google Slides में उसे .pptx या PDF में सेव करके खोलें");
+                if (t < 0 || t == BoardDoc.PPT) {
+                    boolean ppt = low.endsWith(".pptx") || (mime != null && mime.contains("presentationml"));
+                    boolean pdf = (mime != null && mime.contains("pdf")) || low.endsWith(".pdf");
+                    if (t < 0) t = ppt ? BoardDoc.PPT : pdf ? BoardDoc.PDF : BoardDoc.IMAGE;
                 }
-                if (t == BoardDoc.PDF && !name.toLowerCase().endsWith(".pdf")) name = name + ".pdf";
+                if (t == BoardDoc.PDF && !low.endsWith(".pdf")) name = name + ".pdf";
+                if (t == BoardDoc.PPT && !low.endsWith(".pptx")) name = name + ".pptx";
                 long size = -1;
                 try { size = Long.parseLong(meta[1]); } catch (Exception ignored) { }
                 File dst = new File(libDir, name);
@@ -317,6 +329,11 @@ public class MainActivity extends Activity implements Pane.Host {
                 ui.post(() -> toast("फ़ाइल नहीं जुड़ी: " + e.getMessage()));
             }
         });
+    }
+
+    private static int typeOfFile(File f) {
+        String n = f.getName().toLowerCase();
+        return n.endsWith(".pdf") ? BoardDoc.PDF : n.endsWith(".pptx") ? BoardDoc.PPT : BoardDoc.IMAGE;
     }
 
     private void openFile(File f, int type) {
@@ -398,6 +415,7 @@ public class MainActivity extends Activity implements Pane.Host {
         d.page = prefs.getInt("page_" + key, 0);
         Pane p = new Pane(this, d, this);
         applyTools(p.ink);
+        if (type == BoardDoc.PPT) preparePpt(p);
         p.setStripVisible(barVisible);
         panes.add(p);
         d.load(() -> {
@@ -410,6 +428,33 @@ public class MainActivity extends Activity implements Pane.Host {
             closePane(p, false);
         });
         return p;
+    }
+
+    /** PPTX को साफ़ करके (कुछ फ़ाइलों में गलत सूची होती है) दिखाना और उसके नोट्स निकालना */
+    private void preparePpt(Pane p) {
+        final BoardDoc d = p.doc;
+        final boolean needNotes = d.notes.isEmpty();
+        io.execute(() -> {
+            try {
+                File src = new File(d.path);
+                File dir = new File(getCacheDir(), "pptclean");
+                dir.mkdirs();
+                File out = new File(dir, d.key + ".pptx");
+                if (!out.exists() || out.lastModified() < src.lastModified()) PptCleaner.clean(src, out);
+                List<String> notes = null;
+                if (needNotes) {
+                    try { notes = NotesParser.parse(NotesParser.readBytes(new FileInputStream(src))); } catch (Exception ignored) { }
+                }
+                final List<String> fn = notes;
+                ui.post(() -> {
+                    if (!panes.contains(p)) return;
+                    if (fn != null && !fn.isEmpty()) { d.notes = fn; saveNotes(d.key, fn); if (p == active) refreshNotes(); }
+                    p.startPpt(out.getAbsolutePath());
+                });
+            } catch (Throwable t) {
+                ui.post(() -> toast("PPT नहीं खुली: " + t.getMessage()));
+            }
+        });
     }
 
     private void openDoc(int type, String path, String key, String title) {
@@ -515,7 +560,8 @@ public class MainActivity extends Activity implements Pane.Host {
         Menu m = pm.getMenu();
         for (int i = 0; i < panes.size(); i++) {
             Pane p = panes.get(i);
-            String kind = p.doc.type == BoardDoc.PDF ? "📄 " : p.doc.type == BoardDoc.IMAGE ? "🖼️ " : p.doc.type == BoardDoc.WEB ? "🌐 " : "⬜ ";
+            String kind = p.doc.type == BoardDoc.PDF ? "📄 " : p.doc.type == BoardDoc.IMAGE ? "🖼️ " : p.doc.type == BoardDoc.WEB ? "🌐 "
+                    : p.doc.type == BoardDoc.PPT ? "📊 " : "⬜ ";
             String st = p.state == Pane.SHOWN ? "👁 " : "▁ ";
             m.add(0, i, i, st + kind + p.doc.title);
         }
@@ -558,6 +604,7 @@ public class MainActivity extends Activity implements Pane.Host {
     @Override public void onPaneClose(Pane p) { closePane(p, false); }
     @Override public void onPaneFingerTap(Pane p) { setBarVisible(!barVisible); }
     @Override public void onPaneAskPage(Pane p) { setActive(p); askGoTo(); }
+    @Override public void onPaneMessage(Pane p, String msg) { toast(msg); }
     @Override public void onPaneDownload(Pane p, String url, String disp, String mime) { downloadToLibrary(url, disp, mime); }
 
     /** वेब से आई PDF/फ़ोटो को 'मेरी फ़ाइलें' में लेकर बगल में खोलता है */
@@ -631,7 +678,7 @@ public class MainActivity extends Activity implements Pane.Host {
                 String path = o.optString("p", "");
                 String key = o.getString("k");
                 if (findPane(key) != null) continue;
-                if ((t == BoardDoc.PDF || t == BoardDoc.IMAGE) && !new File(path).exists()) continue;
+                if ((t == BoardDoc.PDF || t == BoardDoc.IMAGE || t == BoardDoc.PPT) && !new File(path).exists()) continue;
                 Pane p = createPane(t, t == BoardDoc.NOTE ? null : path, key, o.optString("n", "फ़ाइल"));
                 p.state = o.optInt("s", Pane.SHOWN);
             }
@@ -654,7 +701,10 @@ public class MainActivity extends Activity implements Pane.Host {
         Iterator<String> it = np.keys();
         while (it.hasNext()) noteKeys.add(it.next());
         final ArrayList<String> labels = new ArrayList<>();
-        for (File f : files) labels.add((f.getName().toLowerCase().endsWith(".pdf") ? "📄 " : "🖼️ ") + f.getName());
+        for (File f : files) {
+            int ty = typeOfFile(f);
+            labels.add((ty == BoardDoc.PDF ? "📄 " : ty == BoardDoc.PPT ? "📊 " : "🖼️ ") + f.getName());
+        }
         for (String k : noteKeys) labels.add("⬜ " + np.optString(k, "नोटपैड"));
         if (labels.isEmpty()) labels.add("(अभी कोई फ़ाइल नहीं — नीचे 'नई फ़ाइलें जोड़ो' दबाएँ)");
         new AlertDialog.Builder(this)
@@ -662,14 +712,15 @@ public class MainActivity extends Activity implements Pane.Host {
                 .setItems(labels.toArray(new String[0]), (d, which) -> {
                     if (which < files.size()) {
                         File f = files.get(which);
-                        openFile(f, f.getName().toLowerCase().endsWith(".pdf") ? BoardDoc.PDF : BoardDoc.IMAGE);
+                        openFile(f, typeOfFile(f));
                     } else if (which - files.size() < noteKeys.size()) {
                         String k = noteKeys.get(which - files.size());
                         openDoc(BoardDoc.NOTE, null, k, np.optString(k, "नोटपैड"));
                     }
                 })
                 .setPositiveButton("➕ नई फ़ाइलें जोड़ो", (d, w) ->
-                        pick(REQ_ADDLIB, new String[]{"application/pdf", "image/*"}, true))
+                        pick(REQ_ADDLIB, new String[]{"application/pdf", "image/*",
+                                "application/vnd.openxmlformats-officedocument.presentationml.presentation"}, true))
                 .setNeutralButton("🗑️ कोई हटाओ", (d, w) -> askDeleteFromLibrary(files, noteKeys, np))
                 .setNegativeButton("बंद", null)
                 .show();
@@ -997,10 +1048,11 @@ public class MainActivity extends Activity implements Pane.Host {
         m.add(0, 5, 5, "🧹 इस फ़ाइल की सारी लिखावट मिटाओ");
         m.add(0, 6, 6, "❓ इस्तेमाल का तरीका");
         m.add(0, 7, 7, "🎥 रिकॉर्डिंग की क्वालिटी: " + qualityName(prefs.getInt("recMax", 1920)));
+        m.add(0, 8, 8, "✨ स्लाइड बदलने का असर: " + transName(Pane.transition));
         pm.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1:
-                    if (active == null || active.doc.type != BoardDoc.PDF) toast("पहले स्लाइड की PDF खोलें और उसे छूकर चुनें");
+                    if (active == null || (active.doc.type != BoardDoc.PDF && active.doc.type != BoardDoc.PPT)) toast("पहले स्लाइड की PDF खोलें और उसे छूकर चुनें");
                     else pick(REQ_NOTES, new String[]{"application/vnd.openxmlformats-officedocument.presentationml.presentation",
                             "text/plain", "application/octet-stream", "application/zip"}, false);
                     break;
@@ -1015,10 +1067,32 @@ public class MainActivity extends Activity implements Pane.Host {
                 case 5: askClearAll(); break;
                 case 6: showHelp(); break;
                 case 7: askQuality(); break;
+                case 8: askTransition(); break;
             }
             return true;
         });
         pm.show();
+    }
+
+    private static String transName(String t) {
+        switch (t) {
+            case "none": return "कोई नहीं";
+            case "slide": return "सरककर";
+            case "zoom": return "ज़ूम होकर";
+            default: return "धीरे-धीरे (फ़ेड)";
+        }
+    }
+
+    private void askTransition() {
+        final String[] vals = {"fade", "slide", "zoom", "none"};
+        String[] names = {"धीरे-धीरे बदलना (फ़ेड)", "बगल से सरककर आना", "ज़ूम होकर आना", "कोई असर नहीं (सीधा बदलना)"};
+        new AlertDialog.Builder(this).setTitle("स्लाइड बदलने का असर")
+                .setItems(names, (d, w) -> {
+                    Pane.transition = vals[w];
+                    prefs.edit().putString("transition", vals[w]).apply();
+                    for (Pane p : panes) p.setTransition(vals[w]);
+                    toast("अब स्लाइड " + transName(vals[w]) + " बदलेगी");
+                }).show();
     }
 
     private static String qualityName(int v) {
@@ -1051,6 +1125,7 @@ public class MainActivity extends Activity implements Pane.Host {
 
     private void showHelp() {
         String msg = "1. बाईं पट्टी से '📄 PDF', '🖼️ फ़ोटो', '⬜ नोटपैड' या '🌐 वेब' खोलें। दो चीज़ें एक साथ आधी-आधी स्क्रीन पर दिखती हैं। लिखने के औज़ार नीचे की पट्टी में हैं।\n\n"
+                + "📊 PPT: बाईं पट्टी में 'PPT' दबाकर .pptx फ़ाइल सीधे खोलें। उसके नोट्स अपने-आप नीचे आ जाते हैं। '✨ एक-एक करके' चालू हो तो स्टाइलस से छूने पर (या ▶ दबाने पर) स्लाइड की चीज़ें एक-एक करके चमक के साथ खुलती हैं; दिख रही चीज़ को छूने पर वह चमक उठती है। स्लाइड बदलने का असर '⋮ और' में बदलें।\n\n"
                 + "🌐 वेब: ऊपर की जगह में गूगल पर खोजें या पता लिखें। वेब पर कोई PDF दबाएँगे तो वह बगल वाले हिस्से में खुल जाएगी। वेब पर लिखने के लिए उसकी पट्टी में '✏️ लिखना' चालू करें।\n\n"
                 + "2. हर हिस्से के नीचे की छोटी पट्टी में ◀ ▶ से पेज बदलें, '▁ छोटा' से उसे छोटा करें, '⛶ बड़ा' से पूरी जगह में फैलाएँ, '✕ बंद' से बंद करें। छोटी की हुई चीज़ '🗂 खुली' से वापस आती है।\n\n"
                 + "3. '📚 मेरी फ़ाइलें' में एक बार जोड़ी गई PDF और फ़ोटो रहती हैं; क्लास में वहीं से तुरंत खोलें। 'नई फ़ाइलें जोड़ो' से कई फ़ाइलें पहले से रख लें।\n\n"
@@ -1128,7 +1203,7 @@ public class MainActivity extends Activity implements Pane.Host {
             return;
         }
         notesTitle.setText("📝 नोट्स: " + p.doc.title + "  (पेज " + (p.doc.page + 1) + ")");
-        if (p.doc.type != BoardDoc.PDF) {
+        if (p.doc.type != BoardDoc.PDF && p.doc.type != BoardDoc.PPT) {
             notesText.setText(p.doc.type == BoardDoc.NOTE ? "नोटपैड के साथ नोट्स नहीं होते।"
                     : p.doc.type == BoardDoc.WEB ? "वेब पेज के साथ नोट्स नहीं होते। वेब पर लिखने के लिए उसकी पट्टी में '✏️ लिखना' चालू करें।"
                     : "फ़ोटो के साथ नोट्स नहीं होते।");
@@ -1167,6 +1242,7 @@ public class MainActivity extends Activity implements Pane.Host {
     private void pickExport() {
         if (active == null || !active.doc.ready) { toast("पहले कोई फ़ाइल खोलकर उसे छूकर चुनें"); return; }
         if (active.isWeb()) { toast("वेब पेज की PDF नहीं बनती। PDF, फ़ोटो या नोटपैड चुनकर सेव करें।"); return; }
+        if (active.doc.type == BoardDoc.PPT) { toast("PPT की लिखावट वाली PDF अभी नहीं बनती। उसी की PDF खोलकर लिखेंगे तो PDF सेव हो जाएगी।"); return; }
         saveAll();
         exportPane = active;
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -1249,6 +1325,7 @@ public class MainActivity extends Activity implements Pane.Host {
         saveAll();
         SharedPreferences.Editor e = prefs.edit();
         for (Pane p : panes) e.putInt("page_" + p.doc.key, p.doc.page);
+        e.putBoolean("pptReveal", Pane.pptReveal);
         e.apply();
         saveSession();
     }

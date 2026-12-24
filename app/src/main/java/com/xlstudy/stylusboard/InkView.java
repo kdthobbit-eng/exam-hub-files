@@ -20,6 +20,8 @@ public class InkView extends View {
         void onFingerTap();
         void onViewResized();
         void onTouched();
+        /** छोटा सा टैप (सिर्फ़ जब setTapMode चालू हो), 0..1 पेज के हिसाब से */
+        void onInkTap(float nx, float ny);
     }
 
     public static final int TOOL_PEN = 0;
@@ -82,6 +84,12 @@ public class InkView extends View {
 
     /** पारदर्शी परत (वेब पेज के ऊपर लिखने के लिए) */
     private boolean transparent = false;
+    private boolean fit = false;
+    private boolean tapMode = false;
+    private long strokeStart = 0;
+    public void setTapMode(boolean b) { tapMode = b; }
+    /** पारदर्शी, पर पेज का आयत अनुपात के हिसाब से (PPT के ऊपर) */
+    public void setOverlayFit(float aspect) { transparent = true; fit = true; this.aspect = aspect > 0 ? aspect : 16f / 9f; computeRect(); inkDirty = true; invalidate(); }
     public void setTransparent(boolean t) { transparent = t; computeRect(); inkDirty = true; invalidate(); }
 
     // ---------- सेटिंग ----------
@@ -133,7 +141,7 @@ public class InkView extends View {
     private void computeRect() {
         float vw = getWidth(), vh = getHeight();
         if (vw <= 0 || vh <= 0) { pageRect.set(0, 0, 0, 0); return; }
-        if (transparent) { pageRect.set(0, 0, vw, vh); return; }
+        if (transparent && !fit) { pageRect.set(0, 0, vw, vh); return; }
         float w, h;
         if (vw / vh > aspect) { h = vh; w = h * aspect; } else { w = vw; h = w / aspect; }
         float l = (vw - w) / 2f, t = (vh - h) / 2f;
@@ -246,7 +254,7 @@ public class InkView extends View {
         int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN && listener != null) listener.onTouched();
         // वेब पर 'सिर्फ़ स्टाइलस' में उँगली नीचे के पेज को सरकाती है
-        if (transparent && stylusOnly && action == MotionEvent.ACTION_DOWN && !isStylus(e.getToolType(0))) return false;
+        if (transparent && !fit && stylusOnly && action == MotionEvent.ACTION_DOWN && !isStylus(e.getToolType(0))) return false;
         if (state == null) return true;
         int idx = e.getActionIndex();
         switch (action) {
@@ -330,6 +338,7 @@ public class InkView extends View {
             boolean hl = tool == TOOL_HL;
             float px = hl ? hlPx : penPx;
             current = new Stroke(hl ? Stroke.HIGHLIGHTER : Stroke.PEN, hl ? hlColor : penColor, px / pageRect.width());
+            strokeStart = e.getEventTime();
             addPoint(x, y, e.getPressure(idx), true);
         }
         invalidate();
@@ -367,6 +376,14 @@ public class InkView extends View {
             erasing = false;
             if (erasedAny && listener != null) listener.onInkChanged();
         } else if (current != null) {
+            if (commit && tapMode && listener != null && isTap(current)) {
+                float tx = current.x(0), ty = current.y(0);
+                current = null;
+                activeId = -1;
+                invalidate();
+                listener.onInkTap(tx, ty);
+                return;
+            }
             if (commit && state != null) {
                 current.finish();
                 state.checkpoint();
@@ -383,6 +400,17 @@ public class InkView extends View {
         }
         activeId = -1;
         invalidate();
+    }
+
+    private boolean isTap(Stroke s) {
+        if (android.os.SystemClock.uptimeMillis() - strokeStart > 350) return false;
+        float w = pageRect.width(), h = pageRect.height(), lim = 12 * density;
+        float minx = 1e9f, maxx = -1e9f, miny = 1e9f, maxy = -1e9f;
+        for (int i = 0; i < s.n; i++) {
+            minx = Math.min(minx, s.x(i)); maxx = Math.max(maxx, s.x(i));
+            miny = Math.min(miny, s.y(i)); maxy = Math.max(maxy, s.y(i));
+        }
+        return (maxx - minx) * w < lim && (maxy - miny) * h < lim;
     }
 
     private void cancelCurrent() {
