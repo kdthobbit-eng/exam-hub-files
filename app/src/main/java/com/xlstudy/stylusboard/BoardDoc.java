@@ -21,7 +21,7 @@ import java.util.concurrent.Executors;
 
 /** खुली हुई एक चीज़: PDF, फ़ोटो या नोटपैड */
 public class BoardDoc {
-    public static final int PDF = 0, IMAGE = 1, NOTE = 2;
+    public static final int PDF = 0, IMAGE = 1, NOTE = 2, WEB = 3;
 
     public interface BitmapCb { void done(Bitmap b); }
 
@@ -34,6 +34,8 @@ public class BoardDoc {
     public AnnotationStore store;
     public List<String> notes = new ArrayList<>();
     public boolean ready = false;
+    /** वेब के लिए अभी खुला पता */
+    public String url;
 
     private final ExecutorService exec = Executors.newSingleThreadExecutor();
     private final Handler ui = new Handler(Looper.getMainLooper());
@@ -48,10 +50,18 @@ public class BoardDoc {
         this.key = key;
         this.title = title;
         this.path = path;
+        if (type == WEB) url = path;
     }
 
     /** फ़ाइल खोलता है; onReady या onError UI थ्रेड पर */
     public void load(Runnable onReady, BitmapCbErr onError) {
+        if (type == WEB) {
+            pageCount = 1;
+            page = 0;
+            ready = true;
+            ui.post(onReady);
+            return;
+        }
         if (type == NOTE) {
             pageCount = Math.max(1, store.boardPages);
             ready = true;
@@ -97,7 +107,7 @@ public class BoardDoc {
 
     /** स्क्रीन के लिए पेज की तस्वीर */
     public void render(int idx, int w, int h, BitmapCb cb) {
-        if (type == NOTE || closed) { ui.post(() -> cb.done(null)); return; }
+        if (type == NOTE || type == WEB || closed) { ui.post(() -> cb.done(null)); return; }
         if (type == IMAGE) { ui.post(() -> cb.done(image)); return; }
         exec.execute(() -> {
             Bitmap b = null;

@@ -1,6 +1,19 @@
 package com.xlstudy.stylusboard;
 
+import android.annotation.SuppressLint;
 import android.content.Context;
+import android.view.KeyEvent;
+import android.view.inputmethod.EditorInfo;
+import android.view.inputmethod.InputMethodManager;
+import android.webkit.CookieManager;
+import android.webkit.WebChromeClient;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import java.net.URLEncoder;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.text.TextUtils;
@@ -27,6 +40,7 @@ public class Pane implements InkView.Listener {
         void onPaneClose(Pane p);
         void onPaneFingerTap(Pane p);
         void onPaneAskPage(Pane p);
+        void onPaneDownload(Pane p, String url, String disposition, String mime);
     }
 
     public static final int SHOWN = 0, MINIMIZED = 1;
@@ -37,6 +51,10 @@ public class Pane implements InkView.Listener {
     public final LinearLayout strip;
     private final TextView titleView, pageView;
     private final Button maxBtn;
+    public WebView web;
+    private EditText urlBox;
+    private Button writeBtn;
+    private boolean writeOn = false;
     private final Host host;
     private final Context ctx;
     public int state = SHOWN;
@@ -55,7 +73,11 @@ public class Pane implements InkView.Listener {
 
         ink = new InkView(c, null);
         ink.setListener(this);
-        root.addView(ink, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        if (d.type == BoardDoc.WEB) {
+            buildWeb(c);
+        } else {
+            root.addView(ink, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        }
 
         strip = new LinearLayout(c);
         strip.setOrientation(LinearLayout.HORIZONTAL);
@@ -71,19 +93,141 @@ public class Pane implements InkView.Listener {
         titleView.setEllipsize(TextUtils.TruncateAt.END);
         strip.addView(titleView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
-        strip.addView(btn("◀", v -> prev()));
+        if (d.type == BoardDoc.WEB) {
+            writeBtn = btn("✏️ लिखना: चालू", v -> setWrite(!writeOn));
+            strip.addView(writeBtn);
+        }
+        Button pb = btn("◀", v -> prev());
+        strip.addView(pb);
         pageView = new TextView(c);
         pageView.setTextColor(0xFFFFD54F);
         pageView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
         pageView.setPadding(dp(6), 0, dp(6), 0);
         pageView.setOnClickListener(v -> host.onPaneAskPage(this));
         strip.addView(pageView);
-        strip.addView(btn("▶", v -> next()));
+        Button nb = btn("▶", v -> next());
+        strip.addView(nb);
+        if (d.type == BoardDoc.WEB) { pb.setVisibility(View.GONE); pageView.setVisibility(View.GONE); nb.setVisibility(View.GONE); }
         strip.addView(btn("▁ छोटा", v -> host.onPaneMinimize(this)));
         maxBtn = btn("⛶ बड़ा", v -> host.onPaneMaximize(this));
         strip.addView(maxBtn);
         strip.addView(btn("✕ बंद", v -> host.onPaneClose(this)));
+        if (d.type == BoardDoc.WEB) setWrite(false);
         updateLabels();
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void buildWeb(Context c) {
+        LinearLayout bar = new LinearLayout(c);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(0xFF263238);
+        bar.setPadding(dp(4), 0, dp(4), 0);
+        bar.addView(btn("◀", v -> { if (web.canGoBack()) web.goBack(); }));
+        bar.addView(btn("▶", v -> { if (web.canGoForward()) web.goForward(); }));
+        bar.addView(btn("⟳", v -> web.reload()));
+        bar.addView(btn("🏠", v -> load("https://www.google.com")));
+        urlBox = new EditText(c);
+        urlBox.setSingleLine(true);
+        urlBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        urlBox.setTextColor(0xFF212121);
+        urlBox.setHint("गूगल में खोजें या पता लिखें");
+        urlBox.setBackgroundColor(Color.WHITE);
+        urlBox.setPadding(dp(10), 0, dp(10), 0);
+        urlBox.setImeOptions(EditorInfo.IME_ACTION_GO);
+        urlBox.setSelectAllOnFocus(true);
+        urlBox.setOnEditorActionListener((v, id, ev) -> {
+            if (id == EditorInfo.IME_ACTION_GO || (ev != null && ev.getKeyCode() == KeyEvent.KEYCODE_ENTER)) { go(); return true; }
+            return false;
+        });
+        LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(0, dp(36), 1f);
+        ulp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        bar.addView(urlBox, ulp);
+        bar.addView(btn("जाओ", v -> go()));
+        root.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
+
+        FrameLayout frame = new FrameLayout(c);
+        web = new WebView(c);
+        WebSettings ws = web.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setDomStorageEnabled(true);
+        ws.setBuiltInZoomControls(true);
+        ws.setDisplayZoomControls(false);
+        ws.setLoadWithOverviewMode(true);
+        ws.setUseWideViewPort(true);
+        ws.setSupportMultipleWindows(false);
+        ws.setMediaPlaybackRequiresUserGesture(false);
+        CookieManager.getInstance().setAcceptCookie(true);
+        CookieManager.getInstance().setAcceptThirdPartyCookies(web, true);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                String sch = r.getUrl().getScheme();
+                return !("http".equals(sch) || "https".equals(sch));
+            }
+            @Override
+            public void onPageFinished(WebView v, String url) {
+                doc.url = url;
+                if (urlBox != null && !urlBox.hasFocus()) urlBox.setText(url);
+                host.onPanePageChanged(Pane.this);
+            }
+        });
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onReceivedTitle(WebView v, String t) {
+                if (t != null && t.trim().length() > 0) { doc.title = t.trim(); updateLabels(); }
+            }
+        });
+        web.setDownloadListener((url, ua, disp, mime, len) -> host.onPaneDownload(this, url, disp, mime));
+        frame.addView(web, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        ink.setTransparent(true);
+        frame.addView(ink, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
+        root.addView(frame, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        String start = doc.url == null || doc.url.isEmpty() ? "https://www.google.com" : doc.url;
+        urlBox.setText(start);
+        web.loadUrl(start);
+    }
+
+    private void go() {
+        String q = urlBox.getText().toString().trim();
+        if (q.isEmpty()) return;
+        String u;
+        if (q.startsWith("http://") || q.startsWith("https://")) u = q;
+        else if (!q.contains(" ") && q.contains(".")) u = "https://" + q;
+        else {
+            try { u = "https://www.google.com/search?q=" + URLEncoder.encode(q, "UTF-8"); }
+            catch (Exception e) { u = "https://www.google.com"; }
+        }
+        load(u);
+        urlBox.clearFocus();
+        InputMethodManager im = (InputMethodManager) ctx.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (im != null) im.hideSoftInputFromWindow(urlBox.getWindowToken(), 0);
+    }
+
+    public void load(String u) {
+        if (web == null) return;
+        urlBox.setText(u);
+        web.loadUrl(u);
+    }
+
+    public boolean isWeb() { return doc.type == BoardDoc.WEB; }
+
+    public boolean webBack() {
+        if (web != null && web.canGoBack()) { web.goBack(); return true; }
+        return false;
+    }
+
+    private void setWrite(boolean on) {
+        writeOn = on;
+        ink.setVisibility(on ? View.VISIBLE : View.GONE);
+        if (writeBtn != null) writeBtn.setText(on ? "✏️ लिखना: चालू" : "✏️ लिखना: बंद");
+    }
+
+    public void destroy() {
+        if (web != null) {
+            try { web.stopLoading(); web.destroy(); } catch (Exception ignored) { }
+            web = null;
+        }
     }
 
     private Button btn(String t, View.OnClickListener l) {
@@ -113,7 +257,7 @@ public class Pane implements InkView.Listener {
     public void setStripVisible(boolean v) { strip.setVisibility(v ? View.VISIBLE : View.GONE); }
 
     public void updateLabels() {
-        String kind = doc.type == BoardDoc.PDF ? "📄 " : doc.type == BoardDoc.IMAGE ? "🖼️ " : "⬜ ";
+        String kind = doc.type == BoardDoc.PDF ? "📄 " : doc.type == BoardDoc.IMAGE ? "🖼️ " : doc.type == BoardDoc.WEB ? "🌐 " : "⬜ ";
         titleView.setText(kind + doc.title);
         pageView.setText(doc.ready ? (doc.page + 1) + "/" + doc.pageCount : "…");
     }
@@ -124,7 +268,7 @@ public class Pane implements InkView.Listener {
         PageState st = doc.store.get(doc.page);
         ink.setPage(cache.get(doc.page), doc.aspect(doc.page), st);
         updateLabels();
-        if (doc.type != BoardDoc.NOTE) {
+        if (doc.type != BoardDoc.NOTE && doc.type != BoardDoc.WEB) {
             request(doc.page);
             if (doc.type == BoardDoc.PDF) {
                 if (doc.page + 1 < doc.pageCount) request(doc.page + 1);
@@ -154,6 +298,7 @@ public class Pane implements InkView.Listener {
     }
 
     public boolean next() {
+        if (web != null) { if (web.canGoForward()) { web.goForward(); return true; } return false; }
         if (!doc.ready) return false;
         if (doc.page < doc.pageCount - 1) {
             doc.page++;
@@ -170,6 +315,7 @@ public class Pane implements InkView.Listener {
     }
 
     public boolean prev() {
+        if (web != null) return webBack();
         if (!doc.ready || doc.page <= 0) return false;
         doc.page--;
         show();

@@ -80,6 +80,10 @@ public class InkView extends View {
     public void setEmptyText(String t) { emptyText = t; invalidate(); }
     public boolean isDrawing() { return activeId != -1; }
 
+    /** पारदर्शी परत (वेब पेज के ऊपर लिखने के लिए) */
+    private boolean transparent = false;
+    public void setTransparent(boolean t) { transparent = t; computeRect(); inkDirty = true; invalidate(); }
+
     // ---------- सेटिंग ----------
     public void setTool(int t) { tool = t; }
     public int getTool() { return tool; }
@@ -129,6 +133,7 @@ public class InkView extends View {
     private void computeRect() {
         float vw = getWidth(), vh = getHeight();
         if (vw <= 0 || vh <= 0) { pageRect.set(0, 0, 0, 0); return; }
+        if (transparent) { pageRect.set(0, 0, vw, vh); return; }
         float w, h;
         if (vw / vh > aspect) { h = vh; w = h * aspect; } else { w = vw; h = w / aspect; }
         float l = (vw - w) / 2f, t = (vh - h) / 2f;
@@ -210,12 +215,13 @@ public class InkView extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        canvas.drawColor(0xFF2B2B2B);
+        if (!transparent) canvas.drawColor(0xFF2B2B2B);
         if (state == null) {
+            if (transparent) return;
             if (emptyText != null) canvas.drawText(emptyText, getWidth() / 2f, getHeight() / 2f, textPaint);
             return;
         }
-        canvas.drawRect(pageRect, whitePaint);
+        if (!transparent) canvas.drawRect(pageRect, whitePaint);
         if (pageBitmap != null && !pageBitmap.isRecycled()) canvas.drawBitmap(pageBitmap, null, pageRect, bmpPaint);
         if (inkDirty) rebuildInk();
         if (inkLayer != null) canvas.drawBitmap(inkLayer, 0, 0, null);
@@ -239,6 +245,8 @@ public class InkView extends View {
     public boolean onTouchEvent(MotionEvent e) {
         int action = e.getActionMasked();
         if (action == MotionEvent.ACTION_DOWN && listener != null) listener.onTouched();
+        // वेब पर 'सिर्फ़ स्टाइलस' में उँगली नीचे के पेज को सरकाती है
+        if (transparent && stylusOnly && action == MotionEvent.ACTION_DOWN && !isStylus(e.getToolType(0))) return false;
         if (state == null) return true;
         int idx = e.getActionIndex();
         switch (action) {

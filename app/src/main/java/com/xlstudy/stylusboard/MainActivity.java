@@ -70,7 +70,7 @@ public class MainActivity extends Activity implements Pane.Host {
     private static final int[] QUICK = {0xFF000000, 0xFFFFFFFF, 0xFFE53935, 0xFF1E5EFF, 0xFF2E9E44, 0xFFFFEB3B, 0xFFFF8F00};
 
     private LinearLayout paneHost, colorRow, floatBar;
-    private View notesPanel, bottomBar, emptyHint;
+    private View notesPanel, bottomBar, emptyHint, sideBar;
     private TextView notesText, notesTitle, widthLabel;
     private ScrollView notesScroll;
     private Button btnPen, btnHl, btnEraser, btnBold, btnStylus, btnNotes, btnFull, btnRec, btnOpenList, fRec;
@@ -115,6 +115,7 @@ public class MainActivity extends Activity implements Pane.Host {
         notesTitle = findViewById(R.id.notesTitle);
         notesScroll = findViewById(R.id.notesScroll);
         bottomBar = findViewById(R.id.bottomBar);
+        sideBar = findViewById(R.id.sideBar);
         floatBar = findViewById(R.id.floatBar);
         colorRow = findViewById(R.id.colorRow);
         widthLabel = findViewById(R.id.widthLabel);
@@ -154,6 +155,8 @@ public class MainActivity extends Activity implements Pane.Host {
         findViewById(R.id.btnAddPdf).setOnClickListener(v -> pick(REQ_PDF, new String[]{"application/pdf"}, false));
         findViewById(R.id.btnAddPhoto).setOnClickListener(v -> pick(REQ_PHOTO, new String[]{"image/*"}, false));
         findViewById(R.id.btnAddNote).setOnClickListener(v -> newNotepad());
+        findViewById(R.id.btnAddWeb).setOnClickListener(v ->
+                openDoc(BoardDoc.WEB, "https://www.google.com", "web_" + System.currentTimeMillis(), "वेब"));
         findViewById(R.id.btnLibrary).setOnClickListener(v -> showLibrary());
         btnOpenList.setOnClickListener(this::showOpenList);
 
@@ -478,7 +481,7 @@ public class MainActivity extends Activity implements Pane.Host {
         emptyHint.setVisibility(vis.isEmpty() ? View.VISIBLE : View.GONE);
         int min = 0;
         for (Pane p : panes) if (p.state == Pane.MINIMIZED) min++;
-        btnOpenList.setText(min > 0 ? "🗂 खुली " + panes.size() + " (" + min + " छोटी)" : "🗂 खुली " + panes.size());
+        btnOpenList.setText(min > 0 ? "🗂\nखुली " + panes.size() + "\n(" + min + " छोटी)" : "🗂\nखुली " + panes.size());
     }
 
     private void setActive(Pane p) {
@@ -497,6 +500,7 @@ public class MainActivity extends Activity implements Pane.Host {
         if (p.doc.store != null) p.doc.store.save();
         prefs.edit().putInt("page_" + p.doc.key, p.doc.page).apply();
         p.doc.close();
+        p.destroy();
         panes.remove(p);
         if (maximized == p) maximized = null;
         if (active == p) active = null;
@@ -511,7 +515,7 @@ public class MainActivity extends Activity implements Pane.Host {
         Menu m = pm.getMenu();
         for (int i = 0; i < panes.size(); i++) {
             Pane p = panes.get(i);
-            String kind = p.doc.type == BoardDoc.PDF ? "📄 " : p.doc.type == BoardDoc.IMAGE ? "🖼️ " : "⬜ ";
+            String kind = p.doc.type == BoardDoc.PDF ? "📄 " : p.doc.type == BoardDoc.IMAGE ? "🖼️ " : p.doc.type == BoardDoc.WEB ? "🌐 " : "⬜ ";
             String st = p.state == Pane.SHOWN ? "👁 " : "▁ ";
             m.add(0, i, i, st + kind + p.doc.title);
         }
@@ -554,6 +558,48 @@ public class MainActivity extends Activity implements Pane.Host {
     @Override public void onPaneClose(Pane p) { closePane(p, false); }
     @Override public void onPaneFingerTap(Pane p) { setBarVisible(!barVisible); }
     @Override public void onPaneAskPage(Pane p) { setActive(p); askGoTo(); }
+    @Override public void onPaneDownload(Pane p, String url, String disp, String mime) { downloadToLibrary(url, disp, mime); }
+
+    /** वेब से आई PDF/फ़ोटो को 'मेरी फ़ाइलें' में लेकर बगल में खोलता है */
+    private void downloadToLibrary(String url, String disp, String mime) {
+        String name = android.webkit.URLUtil.guessFileName(url, disp, mime);
+        boolean pdf = (mime != null && mime.contains("pdf")) || name.toLowerCase().endsWith(".pdf");
+        boolean img = mime != null && mime.startsWith("image/");
+        if (!pdf && !img) { toast("यह फ़ाइल यहाँ नहीं खुलती (सिर्फ़ PDF और फ़ोटो खुलती हैं)"); return; }
+        if (pdf && !name.toLowerCase().endsWith(".pdf")) name = name + ".pdf";
+        final String fname = name.replace('/', '_');
+        final String cookie = android.webkit.CookieManager.getInstance().getCookie(url);
+        toast("⬇️ " + fname + " ले रहा हूँ…");
+        io.execute(() -> {
+            try {
+                java.net.HttpURLConnection c = (java.net.HttpURLConnection) new java.net.URL(url).openConnection();
+                c.setInstanceFollowRedirects(true);
+                c.setConnectTimeout(20000);
+                c.setReadTimeout(60000);
+                if (cookie != null) c.setRequestProperty("Cookie", cookie);
+                c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) XLStylusBoard");
+                InputStream in = c.getInputStream();
+                File dst = new File(libDir, fname);
+                int k = 2;
+                while (dst.exists()) {
+                    int dot = fname.lastIndexOf('.');
+                    dst = new File(libDir, (dot > 0 ? fname.substring(0, dot) : fname) + " (" + k++ + ")" + (dot > 0 ? fname.substring(dot) : ""));
+                }
+                File tmp = new File(dst.getPath() + ".part");
+                FileOutputStream fo = new FileOutputStream(tmp);
+                byte[] buf = new byte[65536];
+                int r;
+                while ((r = in.read(buf)) > 0) fo.write(buf, 0, r);
+                fo.close();
+                in.close();
+                if (!tmp.renameTo(dst)) throw new Exception("सेव नहीं हुई");
+                final File f = dst;
+                ui.post(() -> openFile(f, pdf ? BoardDoc.PDF : BoardDoc.IMAGE));
+            } catch (Throwable t) {
+                ui.post(() -> toast("डाउनलोड नहीं हुई: " + t.getMessage()));
+            }
+        });
+    }
 
     // ================= सत्र (अगली बार वही खुले) =================
     private void saveSession() {
@@ -562,7 +608,7 @@ public class MainActivity extends Activity implements Pane.Host {
             for (Pane p : panes) {
                 JSONObject o = new JSONObject();
                 o.put("t", p.doc.type);
-                o.put("p", p.doc.path == null ? "" : p.doc.path);
+                o.put("p", p.doc.type == BoardDoc.WEB ? (p.doc.url == null ? "" : p.doc.url) : (p.doc.path == null ? "" : p.doc.path));
                 o.put("k", p.doc.key);
                 o.put("n", p.doc.title);
                 o.put("s", p.state);
@@ -585,7 +631,7 @@ public class MainActivity extends Activity implements Pane.Host {
                 String path = o.optString("p", "");
                 String key = o.getString("k");
                 if (findPane(key) != null) continue;
-                if (t != BoardDoc.NOTE && !new File(path).exists()) continue;
+                if ((t == BoardDoc.PDF || t == BoardDoc.IMAGE) && !new File(path).exists()) continue;
                 Pane p = createPane(t, t == BoardDoc.NOTE ? null : path, key, o.optString("n", "फ़ाइल"));
                 p.state = o.optInt("s", Pane.SHOWN);
             }
@@ -731,9 +777,12 @@ public class MainActivity extends Activity implements Pane.Host {
 
     private void refreshButtons() {
         int sel = 0xFFFFB300, none = Color.TRANSPARENT;
-        btnPen.setBackgroundColor(tool == InkView.TOOL_PEN ? sel : none);
-        btnHl.setBackgroundColor(tool == InkView.TOOL_HL ? sel : none);
-        btnEraser.setBackgroundColor(tool == InkView.TOOL_ERASER ? sel : none);
+        chip(btnPen, tool == InkView.TOOL_PEN ? R.drawable.chip_on : R.drawable.chip_bg);
+        chip(btnHl, tool == InkView.TOOL_HL ? R.drawable.chip_on : R.drawable.chip_bg);
+        chip(btnEraser, tool == InkView.TOOL_ERASER ? R.drawable.chip_on : R.drawable.chip_bg);
+        btnPen.setTextColor(tool == InkView.TOOL_PEN ? Color.BLACK : Color.WHITE);
+        btnHl.setTextColor(tool == InkView.TOOL_HL ? Color.BLACK : Color.WHITE);
+        btnEraser.setTextColor(tool == InkView.TOOL_ERASER ? Color.BLACK : Color.WHITE);
         int cur = tool == InkView.TOOL_HL ? hlColor : (tool == InkView.TOOL_PEN ? penColor : 0x00000001);
         for (View v : swatches) {
             int tag = (Integer) v.getTag();
@@ -748,13 +797,16 @@ public class MainActivity extends Activity implements Pane.Host {
         int w = tool == InkView.TOOL_HL ? hlWidth : penWidth;
         widthLabel.setText(" मोटाई " + w + " ");
         btnBold.setText(bold ? "𝐁 बोल्ड: चालू" : "𝐁 बोल्ड: बंद");
-        btnBold.setBackgroundColor(bold ? 0xFF2E7D32 : none);
-        btnStylus.setText(stylusOnly ? "✋ सिर्फ़ स्टाइलस: चालू" : "✋ सिर्फ़ स्टाइलस: बंद");
-        btnStylus.setBackgroundColor(stylusOnly ? 0xFF2E7D32 : none);
-        btnNotes.setBackgroundColor(notesVisible ? 0xFF5D4037 : none);
-        btnFull.setText(fullscreen ? "⛶ फ़ुल स्क्रीन से बाहर" : "⛶ फ़ुल स्क्रीन");
+        chip(btnBold, bold ? R.drawable.chip_green : R.drawable.chip_bg);
+        btnStylus.setText(stylusOnly ? "✋\nसिर्फ़ स्टाइलस\nचालू" : "✋\nसिर्फ़ स्टाइलस\nबंद");
+        chip(btnStylus, stylusOnly ? R.drawable.chip_green : R.drawable.chip_bg);
+        chip(btnNotes, notesVisible ? R.drawable.chip_brown : R.drawable.chip_bg);
+        btnFull.setText(fullscreen ? "⛶\nफ़ुल स्क्रीन\nसे बाहर" : "⛶\nफ़ुल स्क्रीन");
+        chip(btnFull, fullscreen ? R.drawable.chip_green : R.drawable.chip_bg);
         refreshRec();
     }
+
+    private void chip(View v, int res) { v.setBackgroundResource(res); }
 
     private void doUndo() {
         if (active == null || !active.ink.undo()) toast("वापस लेने को कुछ नहीं है");
@@ -797,6 +849,7 @@ public class MainActivity extends Activity implements Pane.Host {
     private void setBarVisible(boolean v) {
         barVisible = v;
         bottomBar.setVisibility(v ? View.VISIBLE : View.GONE);
+        sideBar.setVisibility(v ? View.VISIBLE : View.GONE);
         notesPanel.setVisibility(v && notesVisible ? View.VISIBLE : View.GONE);
         floatBar.setVisibility(v ? View.GONE : View.VISIBLE);
         for (Pane p : panes) p.setStripVisible(v);
@@ -823,6 +876,7 @@ public class MainActivity extends Activity implements Pane.Host {
     @Override
     public void onBackPressed() {
         if (!barVisible) { setBarVisible(true); return; }
+        if (active != null && active.isWeb() && active.webBack()) return;
         if (fullscreen) { setFullscreen(false); return; }
         super.onBackPressed();
     }
@@ -883,7 +937,8 @@ public class MainActivity extends Activity implements Pane.Host {
 
     private void startRecordService(int code, Intent data) {
         boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
-        Intent s = new Intent(this, RecordService.class).putExtra("code", code).putExtra("data", data).putExtra("mic", mic);
+        Intent s = new Intent(this, RecordService.class).putExtra("code", code).putExtra("data", data).putExtra("mic", mic)
+                .putExtra("maxSide", prefs.getInt("recMax", 1920));
         try {
             startForegroundService(s);
             toast("🔴 रिकॉर्डिंग शुरू। रोकने के लिए ⏹ दबाएँ।");
@@ -898,12 +953,12 @@ public class MainActivity extends Activity implements Pane.Host {
             long s = (SystemClock.elapsedRealtime() - RecordService.startedAt) / 1000;
             String t = String.format(java.util.Locale.US, "%02d:%02d", s / 60, s % 60);
             btnRec.setText("⏹ रोकें " + t);
-            btnRec.setBackgroundColor(0xFFC62828);
+            chip(btnRec, R.drawable.chip_red);
             fRec.setText("⏹ " + t);
             fRec.setVisibility(View.VISIBLE);
         } else {
             btnRec.setText("🔴 रिकॉर्ड");
-            btnRec.setBackgroundColor(Color.TRANSPARENT);
+            chip(btnRec, R.drawable.chip_bg);
             fRec.setVisibility(View.GONE);
         }
     }
@@ -941,6 +996,7 @@ public class MainActivity extends Activity implements Pane.Host {
         m.add(0, 4, 4, pressureOn ? "दबाव से मोटाई: चालू (बंद करें)" : "दबाव से मोटाई: बंद (चालू करें)");
         m.add(0, 5, 5, "🧹 इस फ़ाइल की सारी लिखावट मिटाओ");
         m.add(0, 6, 6, "❓ इस्तेमाल का तरीका");
+        m.add(0, 7, 7, "🎥 रिकॉर्डिंग की क्वालिटी: " + qualityName(prefs.getInt("recMax", 1920)));
         pm.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1:
@@ -958,10 +1014,25 @@ public class MainActivity extends Activity implements Pane.Host {
                     break;
                 case 5: askClearAll(); break;
                 case 6: showHelp(); break;
+                case 7: askQuality(); break;
             }
             return true;
         });
         pm.show();
+    }
+
+    private static String qualityName(int v) {
+        return v >= 2560 ? "2K (सबसे साफ़)" : v >= 1920 ? "फ़ुल HD 1080p" : "HD 720p";
+    }
+
+    private void askQuality() {
+        final int[] vals = {1920, 2560, 1280};
+        String[] names = {"फ़ुल HD 1080p (सुझाया गया, साफ़ और ठीक आकार)", "2K (टैबलेट की पूरी क्वालिटी, फ़ाइल बड़ी)", "HD 720p (फ़ाइल छोटी)"};
+        new AlertDialog.Builder(this).setTitle("रिकॉर्डिंग की क्वालिटी")
+                .setItems(names, (d, w) -> {
+                    prefs.edit().putInt("recMax", vals[w]).apply();
+                    toast("अब रिकॉर्डिंग " + qualityName(vals[w]) + " में होगी");
+                }).show();
     }
 
     private void askClearAll() {
@@ -979,7 +1050,8 @@ public class MainActivity extends Activity implements Pane.Host {
     }
 
     private void showHelp() {
-        String msg = "1. नीचे '📄 PDF', '🖼️ फ़ोटो' या '⬜ नोटपैड' दबाकर खोलें। दो चीज़ें एक साथ आधी-आधी स्क्रीन पर दिखती हैं।\n\n"
+        String msg = "1. बाईं पट्टी से '📄 PDF', '🖼️ फ़ोटो', '⬜ नोटपैड' या '🌐 वेब' खोलें। दो चीज़ें एक साथ आधी-आधी स्क्रीन पर दिखती हैं। लिखने के औज़ार नीचे की पट्टी में हैं।\n\n"
+                + "🌐 वेब: ऊपर की जगह में गूगल पर खोजें या पता लिखें। वेब पर कोई PDF दबाएँगे तो वह बगल वाले हिस्से में खुल जाएगी। वेब पर लिखने के लिए उसकी पट्टी में '✏️ लिखना' चालू करें।\n\n"
                 + "2. हर हिस्से के नीचे की छोटी पट्टी में ◀ ▶ से पेज बदलें, '▁ छोटा' से उसे छोटा करें, '⛶ बड़ा' से पूरी जगह में फैलाएँ, '✕ बंद' से बंद करें। छोटी की हुई चीज़ '🗂 खुली' से वापस आती है।\n\n"
                 + "3. '📚 मेरी फ़ाइलें' में एक बार जोड़ी गई PDF और फ़ोटो रहती हैं; क्लास में वहीं से तुरंत खोलें। 'नई फ़ाइलें जोड़ो' से कई फ़ाइलें पहले से रख लें।\n\n"
                 + "4. ✏️ पेन, 🖍️ हाइलाइटर, 🧽 रबर। रंग के गोले, '🎨 सारे रंग' में पूरा रंग-डिब्बा। − / + से मोटाई, '𝐁 बोल्ड' से पेन दुगना मोटा।\n\n"
@@ -992,7 +1064,10 @@ public class MainActivity extends Activity implements Pane.Host {
     }
 
     // ================= नोट्स =================
-    private File inkFile(String key) { return new File(new File(getFilesDir(), "ink"), key + ".json"); }
+    private File inkFile(String key) {
+        if (key.startsWith("web_")) return new File(new File(getCacheDir(), "webink"), key + ".json");
+        return new File(new File(getFilesDir(), "ink"), key + ".json");
+    }
     private File notesFile(String key) { return new File(new File(getFilesDir(), "notes"), key + ".json"); }
 
     private List<String> loadNotes(String key) {
@@ -1054,7 +1129,9 @@ public class MainActivity extends Activity implements Pane.Host {
         }
         notesTitle.setText("📝 नोट्स: " + p.doc.title + "  (पेज " + (p.doc.page + 1) + ")");
         if (p.doc.type != BoardDoc.PDF) {
-            notesText.setText(p.doc.type == BoardDoc.NOTE ? "नोटपैड के साथ नोट्स नहीं होते।" : "फ़ोटो के साथ नोट्स नहीं होते।");
+            notesText.setText(p.doc.type == BoardDoc.NOTE ? "नोटपैड के साथ नोट्स नहीं होते।"
+                    : p.doc.type == BoardDoc.WEB ? "वेब पेज के साथ नोट्स नहीं होते। वेब पर लिखने के लिए उसकी पट्टी में '✏️ लिखना' चालू करें।"
+                    : "फ़ोटो के साथ नोट्स नहीं होते।");
         } else {
             String t = p.doc.page < p.doc.notes.size() ? p.doc.notes.get(p.doc.page) : null;
             if (t != null && !t.trim().isEmpty()) notesText.setText(t.trim());
@@ -1089,6 +1166,7 @@ public class MainActivity extends Activity implements Pane.Host {
     // ================= PDF सेव =================
     private void pickExport() {
         if (active == null || !active.doc.ready) { toast("पहले कोई फ़ाइल खोलकर उसे छूकर चुनें"); return; }
+        if (active.isWeb()) { toast("वेब पेज की PDF नहीं बनती। PDF, फ़ोटो या नोटपैड चुनकर सेव करें।"); return; }
         saveAll();
         exportPane = active;
         Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
@@ -1153,7 +1231,7 @@ public class MainActivity extends Activity implements Pane.Host {
     }
 
     private void saveAll() {
-        for (Pane p : panes) if (p.doc.store != null) p.doc.store.save();
+        for (Pane p : panes) if (p.doc.store != null && p.doc.type != BoardDoc.WEB) p.doc.store.save();
     }
 
     @Override
@@ -1178,7 +1256,7 @@ public class MainActivity extends Activity implements Pane.Host {
     @Override
     protected void onDestroy() {
         if (RecordService.listener != null) RecordService.listener = null;
-        for (Pane p : panes) p.doc.close();
+        for (Pane p : panes) { p.doc.close(); p.destroy(); }
         io.shutdown();
         super.onDestroy();
     }

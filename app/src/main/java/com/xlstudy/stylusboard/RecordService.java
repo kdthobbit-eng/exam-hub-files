@@ -50,6 +50,8 @@ public class RecordService extends Service {
     private File outFile;
     private String outName;
     private boolean stopping = false;
+    private int lastMax = 1920;
+    public static volatile String recSize = "";
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -68,6 +70,7 @@ public class RecordService extends Service {
         }
         try {
             int code = i.getIntExtra("code", 0);
+            lastMax = i.getIntExtra("maxSide", 1920);
             Intent data = i.getParcelableExtra("data");
             begin(code, data, mic);
         } catch (Throwable t) {
@@ -119,43 +122,57 @@ public class RecordService extends Service {
         wm.getDefaultDisplay().getRealMetrics(dm);
         int sw = dm.widthPixels, sh = dm.heightPixels;
 
-        openOutput();
-        int[] limits = {1920, 1280};
+        int maxSide = Math.max(1280, lastMax);
+        java.util.ArrayList<Integer> tries = new java.util.ArrayList<>();
+        for (int lim : new int[]{maxSide, 1920, 1280}) if (lim <= maxSide && !tries.contains(lim)) tries.add(lim);
         Exception last = null;
-        int vw = 0, vh = 0;
-        for (int attempt = 0; attempt < 4 && rec == null; attempt++) {
-            int lim = limits[attempt % 2];
-            boolean useMic = mic && attempt < 2;
+        boolean started = false;
+        for (int attempt = 0; attempt < tries.size() * 2 && !started; attempt++) {
+            int lim = tries.get(attempt / 2);
+            boolean useMic = mic && attempt % 2 == 0;
             float k = Math.min(1f, (float) lim / Math.max(sw, sh));
-            vw = Math.max(16, (Math.round(sw * k) / 16) * 16);
-            vh = Math.max(16, (Math.round(sh * k) / 16) * 16);
+            int vw = Math.max(16, (Math.round(sw * k) / 16) * 16);
+            int vh = Math.max(16, (Math.round(sh * k) / 16) * 16);
             MediaRecorder r = Build.VERSION.SDK_INT >= 31 ? new MediaRecorder(this) : new MediaRecorder();
             try {
+                openOutput();
                 if (useMic) r.setAudioSource(MediaRecorder.AudioSource.MIC);
                 r.setVideoSource(MediaRecorder.VideoSource.SURFACE);
                 r.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4);
                 r.setVideoEncoder(MediaRecorder.VideoEncoder.H264);
                 if (useMic) {
                     r.setAudioEncoder(MediaRecorder.AudioEncoder.AAC);
-                    r.setAudioEncodingBitRate(128000);
-                    r.setAudioSamplingRate(44100);
+                    r.setAudioChannels(1);
+                    r.setAudioEncodingBitRate(160000);
+                    r.setAudioSamplingRate(48000);
                 }
                 r.setVideoSize(vw, vh);
                 r.setVideoFrameRate(30);
-                r.setVideoEncodingBitRate(Math.max(2_000_000, vw * vh * 3));
+                // साफ़ लिखावट के लिए ऊँचा बिटरेट: 1080p ≈ 12 Mbps, 2K ≈ 20 Mbps
+                r.setVideoEncodingBitRate(Math.min(24_000_000, Math.max(4_000_000, vw * vh * 6)));
                 if (outPfd != null) r.setOutputFile(outPfd.getFileDescriptor());
                 else r.setOutputFile(outFile.getAbsolutePath());
                 r.prepare();
+                // Android 14 पर एक अनुमति से एक ही वर्चुअल डिस्प्ले बनता है, इसलिए दोबारा कोशिश में वही इस्तेमाल होता है
+                if (vd == null) {
+                    vd = projection.createVirtualDisplay("XLBoardRec", vw, vh, dm.densityDpi,
+                            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, r.getSurface(), null, null);
+                } else {
+                    vd.resize(vw, vh, dm.densityDpi);
+                    vd.setSurface(r.getSurface());
+                }
+                r.start();
                 rec = r;
+                started = true;
+                recSize = vw + "×" + vh + (useMic ? "" : " (बिना आवाज़)");
             } catch (Exception e) {
                 last = e;
+                try { if (vd != null) vd.setSurface(null); } catch (Exception ignored) { }
                 try { r.release(); } catch (Exception ignored) { }
+                discardOutput();
             }
         }
-        if (rec == null) throw last != null ? last : new Exception("रिकॉर्डर तैयार नहीं हुआ");
-        vd = projection.createVirtualDisplay("XLBoardRec", vw, vh, dm.densityDpi,
-                DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR, rec.getSurface(), null, null);
-        rec.start();
+        if (!started) throw last != null ? last : new Exception("रिकॉर्डर तैयार नहीं हुआ");
         recording = true;
         startedAt = SystemClock.elapsedRealtime();
         lastMessage = null;
@@ -181,6 +198,14 @@ public class RecordService extends Service {
         }
     }
 
+    private void discardOutput() {
+        try { if (outPfd != null) outPfd.close(); } catch (Exception ignored) { }
+        outPfd = null;
+        try { if (outUri != null) getContentResolver().delete(outUri, null, null); } catch (Exception ignored) { }
+        outUri = null;
+        if (outFile != null) { outFile.delete(); outFile = null; }
+    }
+
     private void stopRecording() {
         if (stopping) return;
         stopping = true;
@@ -191,7 +216,7 @@ public class RecordService extends Service {
         cleanup(!ok);
         if (ok && outName != null) {
             finishWith(Build.VERSION.SDK_INT >= 29
-                    ? "✅ वीडियो सेव हुआ: गैलरी में Movies/XL Board/" + outName
+                    ? "✅ वीडियो सेव हुआ (" + recSize + "): गैलरी में Movies/XL Board/" + outName
                     : "✅ वीडियो सेव हुआ: " + (outFile != null ? outFile.getAbsolutePath() : outName));
         } else {
             finishWith("रिकॉर्डिंग बहुत छोटी थी, सेव नहीं हुई");
