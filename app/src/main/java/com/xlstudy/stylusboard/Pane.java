@@ -68,6 +68,34 @@ public class Pane implements InkView.Listener {
     private Button writeBtn;
     private boolean writeOn = false;
     private Button revealBtn;
+    private ZoomFrame zoomFrame;
+    private float renderScale = 1f;
+    private final Runnable rerender = () -> { dropCache(); show(); };
+
+    /** बटन से ज़ूम: f > 1 बड़ा, f < 1 छोटा */
+    public void zoomBy(float f) {
+        if (web != null && doc.type == BoardDoc.WEB) { if (f > 1) web.zoomIn(); else web.zoomOut(); return; }
+        if (zoomFrame != null) zoomFrame.zoomBy(f);
+    }
+
+    public void zoomReset() {
+        if (zoomFrame != null) zoomFrame.reset();
+    }
+
+    public float getZoom() { return zoomFrame == null ? 1f : zoomFrame.getZoom(); }
+
+    private void onZoom(float z) {
+        ink.setDirectDraw(z > 1.05f);
+        if (doc.type != BoardDoc.PDF) return;
+        float bw = ink.getWidth(), bh = ink.getHeight();
+        float cap = (float) Math.sqrt(12_000_000.0 / Math.max(1f, bw * bh));
+        float want = Math.max(1f, Math.min(z, Math.min(3f, cap)));
+        if (Math.abs(want - renderScale) > 0.25f) {
+            renderScale = want;
+            ink.removeCallbacks(rerender);
+            ink.postDelayed(rerender, 250);
+        }
+    }
     private boolean pptReady = false;
     private final Host host;
     private final Context ctx;
@@ -92,7 +120,10 @@ public class Pane implements InkView.Listener {
         } else if (d.type == BoardDoc.PPT) {
             buildPpt(c);
         } else {
-            root.addView(ink, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+            zoomFrame = new ZoomFrame(c);
+            zoomFrame.setContent(ink);
+            zoomFrame.setListener(z -> onZoom(z));
+            root.addView(zoomFrame, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
         }
 
         strip = new LinearLayout(c);
@@ -110,13 +141,13 @@ public class Pane implements InkView.Listener {
         strip.addView(titleView, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         if (d.type == BoardDoc.WEB) {
-            writeBtn = btn("✏️ लिखना: चालू", v -> setWrite(!writeOn));
+            writeBtn = btn("✏️ Write: ON", v -> setWrite(!writeOn));
             strip.addView(writeBtn);
         }
         if (d.type == BoardDoc.PPT) {
-            revealBtn = btn(pptReveal ? "✨ एक-एक करके: चालू" : "✨ एक-एक करके: बंद", v -> {
+            revealBtn = btn(pptReveal ? "✨ Step-by-Step: ON" : "✨ Step-by-Step: OFF", v -> {
                 pptReveal = !pptReveal;
-                revealBtn.setText(pptReveal ? "✨ एक-एक करके: चालू" : "✨ एक-एक करके: बंद");
+                revealBtn.setText(pptReveal ? "✨ Step-by-Step: ON" : "✨ Step-by-Step: OFF");
                 js("setReveal(" + pptReveal + ")");
                 host.onPaneMessage(this, pptReveal ? "अब स्टाइलस से छूने पर स्लाइड की चीज़ें एक-एक करके खुलेंगी" : "अब पूरी स्लाइड एक साथ दिखेगी");
             });
@@ -133,10 +164,10 @@ public class Pane implements InkView.Listener {
         Button nb = btn("▶", v -> next());
         strip.addView(nb);
         if (d.type == BoardDoc.WEB) { pb.setVisibility(View.GONE); pageView.setVisibility(View.GONE); nb.setVisibility(View.GONE); }
-        strip.addView(btn("▁ छोटा", v -> host.onPaneMinimize(this)));
-        maxBtn = btn("⛶ बड़ा", v -> host.onPaneMaximize(this));
+        strip.addView(btn("▁ Minimise", v -> host.onPaneMinimize(this)));
+        maxBtn = btn("⛶ Maximise", v -> host.onPaneMaximize(this));
         strip.addView(maxBtn);
-        strip.addView(btn("✕ बंद", v -> host.onPaneClose(this)));
+        strip.addView(btn("✕ Close", v -> host.onPaneClose(this)));
         if (d.type == BoardDoc.WEB) setWrite(false);
         updateLabels();
     }
@@ -156,7 +187,7 @@ public class Pane implements InkView.Listener {
         urlBox.setSingleLine(true);
         urlBox.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
         urlBox.setTextColor(0xFF212121);
-        urlBox.setHint("गूगल में खोजें या पता लिखें");
+        urlBox.setHint("Search Google or type a web address");
         urlBox.setBackgroundColor(Color.WHITE);
         urlBox.setPadding(dp(10), 0, dp(10), 0);
         urlBox.setImeOptions(EditorInfo.IME_ACTION_GO);
@@ -168,7 +199,7 @@ public class Pane implements InkView.Listener {
         LinearLayout.LayoutParams ulp = new LinearLayout.LayoutParams(0, dp(36), 1f);
         ulp.setMargins(dp(4), dp(4), dp(4), dp(4));
         bar.addView(urlBox, ulp);
-        bar.addView(btn("जाओ", v -> go()));
+        bar.addView(btn("Go", v -> go()));
         root.addView(bar, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(44)));
 
         FrameLayout frame = new FrameLayout(c);
@@ -231,7 +262,10 @@ public class Pane implements InkView.Listener {
         ink.setOverlayFit(doc.pptAspect);
         ink.setTapMode(true);
         frame.addView(ink, new FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
-        root.addView(frame, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        zoomFrame = new ZoomFrame(c);
+        zoomFrame.setContent(frame);
+        zoomFrame.setListener(z -> onZoom(z));
+        root.addView(zoomFrame, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
     }
 
     /** PPT खोलना शुरू करो (साफ़ की हुई फ़ाइल तैयार होने के बाद) */
@@ -323,7 +357,7 @@ public class Pane implements InkView.Listener {
     private void setWrite(boolean on) {
         writeOn = on;
         ink.setVisibility(on ? View.VISIBLE : View.GONE);
-        if (writeBtn != null) writeBtn.setText(on ? "✏️ लिखना: चालू" : "✏️ लिखना: बंद");
+        if (writeBtn != null) writeBtn.setText(on ? "✏️ Write: ON" : "✏️ Write: OFF");
     }
 
     public void destroy() {
@@ -355,7 +389,7 @@ public class Pane implements InkView.Listener {
         root.setBackgroundColor(a ? 0xFFFFB300 : 0xFF2B2B2B);
     }
 
-    public void setMaximized(boolean m) { maxBtn.setText(m ? "❐ आधा" : "⛶ बड़ा"); }
+    public void setMaximized(boolean m) { maxBtn.setText(m ? "❐ Split View" : "⛶ Maximise"); }
 
     public void setStripVisible(boolean v) { strip.setVisibility(v ? View.VISIBLE : View.GONE); }
 
@@ -390,6 +424,7 @@ public class Pane implements InkView.Listener {
         float a = doc.aspect(idx);
         int bw, bh;
         if ((float) vw / vh > a) { bh = vh; bw = Math.round(vh * a); } else { bw = vw; bh = Math.round(vw / a); }
+        if (idx == doc.page && renderScale > 1f) { bw = Math.round(bw * renderScale); bh = Math.round(bh * renderScale); }
         final int myGen = gen;
         cache.put(idx, null);
         doc.render(idx, Math.max(1, bw), Math.max(1, bh), b -> {
@@ -445,6 +480,7 @@ public class Pane implements InkView.Listener {
 
     /** पेज बदलते समय असर के साथ */
     private void changePage(int to, int dir) {
+        if (zoomFrame != null && zoomFrame.getZoom() > 1f) zoomFrame.reset();
         String t = transition;
         if ("none".equals(t) || ink.getWidth() == 0) {
             doc.page = to;

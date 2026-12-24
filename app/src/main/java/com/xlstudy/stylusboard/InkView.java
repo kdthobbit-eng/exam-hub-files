@@ -88,6 +88,9 @@ public class InkView extends View {
     private boolean tapMode = false;
     private long strokeStart = 0;
     public void setTapMode(boolean b) { tapMode = b; }
+    private boolean directDraw = false;
+    /** ज़ूम होने पर लकीरें सीधे बनें ताकि धुँधली न दिखें */
+    public void setDirectDraw(boolean b) { if (b != directDraw) { directDraw = b; if (!b) inkDirty = true; invalidate(); } }
     /** पारदर्शी, पर पेज का आयत अनुपात के हिसाब से (PPT के ऊपर) */
     public void setOverlayFit(float aspect) { transparent = true; fit = true; this.aspect = aspect > 0 ? aspect : 16f / 9f; computeRect(); inkDirty = true; invalidate(); }
     public void setTransparent(boolean t) { transparent = t; computeRect(); inkDirty = true; invalidate(); }
@@ -231,8 +234,15 @@ public class InkView extends View {
         }
         if (!transparent) canvas.drawRect(pageRect, whitePaint);
         if (pageBitmap != null && !pageBitmap.isRecycled()) canvas.drawBitmap(pageBitmap, null, pageRect, bmpPaint);
-        if (inkDirty) rebuildInk();
-        if (inkLayer != null) canvas.drawBitmap(inkLayer, 0, 0, null);
+        if (directDraw) {
+            canvas.save();
+            canvas.clipRect(pageRect);
+            for (Stroke st : state.strokes) drawOne(canvas, st);
+            canvas.restore();
+        } else {
+            if (inkDirty) rebuildInk();
+            if (inkLayer != null) canvas.drawBitmap(inkLayer, 0, 0, null);
+        }
         if (current != null) {
             canvas.save();
             canvas.clipRect(pageRect);

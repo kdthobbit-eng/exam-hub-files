@@ -152,6 +152,13 @@ public class MainActivity extends Activity implements Pane.Host {
         findViewById(R.id.fNext).setOnClickListener(v -> navNext());
         findViewById(R.id.fUndo).setOnClickListener(v -> doUndo());
         fRec.setOnClickListener(v -> onRecPressed());
+        findViewById(R.id.fFull).setOnClickListener(v -> setFullscreen(!fullscreen));
+        View.OnClickListener zin = v -> zoomActive(1.25f), zout = v -> zoomActive(0.8f);
+        findViewById(R.id.fZoomIn).setOnClickListener(zin);
+        findViewById(R.id.fZoomOut).setOnClickListener(zout);
+        findViewById(R.id.btnZoomIn).setOnClickListener(zin);
+        findViewById(R.id.btnZoomOut).setOnClickListener(zout);
+        findViewById(R.id.fZoomFit).setOnClickListener(v -> { Pane p = navPane(); if (p != null) p.zoomReset(); });
 
         findViewById(R.id.btnAddPdf).setOnClickListener(v -> pick(REQ_PDF, new String[]{"application/pdf"}, false));
         findViewById(R.id.btnAddPpt).setOnClickListener(v -> pick(REQ_PPT,
@@ -526,7 +533,7 @@ public class MainActivity extends Activity implements Pane.Host {
         emptyHint.setVisibility(vis.isEmpty() ? View.VISIBLE : View.GONE);
         int min = 0;
         for (Pane p : panes) if (p.state == Pane.MINIMIZED) min++;
-        btnOpenList.setText(min > 0 ? "🗂\nखुली " + panes.size() + "\n(" + min + " छोटी)" : "🗂\nखुली " + panes.size());
+        btnOpenList.setText(min > 0 ? "🗂\nOpen Tabs " + panes.size() + "\n(" + min + " minimised)" : "🗂\nOpen Tabs " + panes.size());
     }
 
     private void setActive(Pane p) {
@@ -565,7 +572,7 @@ public class MainActivity extends Activity implements Pane.Host {
             String st = p.state == Pane.SHOWN ? "👁 " : "▁ ";
             m.add(0, i, i, st + kind + p.doc.title);
         }
-        m.add(0, 1000, 1000, "✕ सब बंद करो");
+        m.add(0, 1000, 1000, "✕ Close All");
         pm.setOnMenuItemClickListener(item -> {
             int id = item.getItemId();
             if (id == 1000) {
@@ -708,7 +715,7 @@ public class MainActivity extends Activity implements Pane.Host {
         for (String k : noteKeys) labels.add("⬜ " + np.optString(k, "नोटपैड"));
         if (labels.isEmpty()) labels.add("(अभी कोई फ़ाइल नहीं — नीचे 'नई फ़ाइलें जोड़ो' दबाएँ)");
         new AlertDialog.Builder(this)
-                .setTitle("📚 मेरी फ़ाइलें (छूकर खोलें)")
+                .setTitle("📚 My Files (tap to open)")
                 .setItems(labels.toArray(new String[0]), (d, which) -> {
                     if (which < files.size()) {
                         File f = files.get(which);
@@ -718,11 +725,11 @@ public class MainActivity extends Activity implements Pane.Host {
                         openDoc(BoardDoc.NOTE, null, k, np.optString(k, "नोटपैड"));
                     }
                 })
-                .setPositiveButton("➕ नई फ़ाइलें जोड़ो", (d, w) ->
+                .setPositiveButton("➕ Add Files", (d, w) ->
                         pick(REQ_ADDLIB, new String[]{"application/pdf", "image/*",
                                 "application/vnd.openxmlformats-officedocument.presentationml.presentation"}, true))
-                .setNeutralButton("🗑️ कोई हटाओ", (d, w) -> askDeleteFromLibrary(files, noteKeys, np))
-                .setNegativeButton("बंद", null)
+                .setNeutralButton("🗑️ Remove", (d, w) -> askDeleteFromLibrary(files, noteKeys, np))
+                .setNegativeButton("Close", null)
                 .show();
     }
 
@@ -731,12 +738,12 @@ public class MainActivity extends Activity implements Pane.Host {
         for (File f : files) labels.add(f.getName());
         for (String k : noteKeys) labels.add(np.optString(k, "नोटपैड"));
         if (labels.isEmpty()) return;
-        new AlertDialog.Builder(this).setTitle("कौन-सी हटानी है?")
+        new AlertDialog.Builder(this).setTitle("Remove which file?")
                 .setItems(labels.toArray(new String[0]), (d, which) -> {
                     String name = labels.get(which);
-                    new AlertDialog.Builder(this).setTitle("'" + name + "' हटाएँ?")
+                    new AlertDialog.Builder(this).setTitle("Remove '" + name + "'?")
                             .setMessage("यह 'मेरी फ़ाइलें' से हट जाएगी और उस पर की गई लिखावट भी मिट जाएगी। आपके फ़ोन की असली फ़ाइल वैसी ही रहेगी।")
-                            .setPositiveButton("हाँ, हटाओ", (d2, w2) -> {
+                            .setPositiveButton("Yes, Remove", (d2, w2) -> {
                                 String key;
                                 if (which < files.size()) {
                                     File f = files.get(which);
@@ -756,9 +763,9 @@ public class MainActivity extends Activity implements Pane.Host {
                                 notesFile(key).delete();
                                 toast("हटा दी गई");
                             })
-                            .setNegativeButton("नहीं", null).show();
+                            .setNegativeButton("No", null).show();
                 })
-                .setNegativeButton("रहने दो", null).show();
+                .setNegativeButton("Cancel", null).show();
     }
 
     // ================= औज़ार =================
@@ -770,6 +777,7 @@ public class MainActivity extends Activity implements Pane.Host {
         ink.setPenPx(penWidth * d * 0.9f * (bold ? 2f : 1f));
         ink.setHlPx(hlWidth * d * 3.0f);
         ink.setStylusOnly(stylusOnly);
+        ZoomFrame.stylusOnly = stylusOnly;
         ink.setPressureOn(pressureOn);
     }
 
@@ -798,9 +806,9 @@ public class MainActivity extends Activity implements Pane.Host {
     private void askWidth() {
         EditText et = new EditText(this);
         et.setInputType(InputType.TYPE_CLASS_NUMBER);
-        et.setHint("1 से 40");
-        new AlertDialog.Builder(this).setTitle("मोटाई कितनी रखें? (1 से 40)").setView(et)
-                .setPositiveButton("ठीक", (d, w) -> {
+        et.setHint("1 - 40");
+        new AlertDialog.Builder(this).setTitle("Pen Size (1 - 40)").setView(et)
+                .setPositiveButton("OK", (d, w) -> {
                     try {
                         int v = Math.max(1, Math.min(40, Integer.parseInt(et.getText().toString().trim())));
                         if (tool == InkView.TOOL_HL) hlWidth = v; else penWidth = v;
@@ -808,7 +816,7 @@ public class MainActivity extends Activity implements Pane.Host {
                         applyAll();
                     } catch (Exception ignored) { }
                 })
-                .setNegativeButton("रहने दो", null).show();
+                .setNegativeButton("Cancel", null).show();
     }
 
     private void buildSwatches() {
@@ -846,18 +854,25 @@ public class MainActivity extends Activity implements Pane.Host {
             v.setBackground(g);
         }
         int w = tool == InkView.TOOL_HL ? hlWidth : penWidth;
-        widthLabel.setText(" मोटाई " + w + " ");
-        btnBold.setText(bold ? "𝐁 बोल्ड: चालू" : "𝐁 बोल्ड: बंद");
+        widthLabel.setText("Size\n" + w);
+        btnBold.setText(bold ? "𝐁\nBold On" : "𝐁\nBold Off");
         chip(btnBold, bold ? R.drawable.chip_green : R.drawable.chip_bg);
-        btnStylus.setText(stylusOnly ? "✋\nसिर्फ़ स्टाइलस\nचालू" : "✋\nसिर्फ़ स्टाइलस\nबंद");
+        btnStylus.setText(stylusOnly ? "✋\nStylus Only\nON" : "✋\nStylus Only\nOFF");
         chip(btnStylus, stylusOnly ? R.drawable.chip_green : R.drawable.chip_bg);
         chip(btnNotes, notesVisible ? R.drawable.chip_brown : R.drawable.chip_bg);
-        btnFull.setText(fullscreen ? "⛶\nफ़ुल स्क्रीन\nसे बाहर" : "⛶\nफ़ुल स्क्रीन");
+        btnFull.setText(fullscreen ? "⛶\nExit Full\nScreen" : "⛶\nFull Screen");
         chip(btnFull, fullscreen ? R.drawable.chip_green : R.drawable.chip_bg);
         refreshRec();
     }
 
     private void chip(View v, int res) { v.setBackgroundResource(res); }
+
+    private void zoomActive(float f) {
+        Pane p = navPane();
+        if (p == null) { toast("पहले कोई फ़ाइल खोलें"); return; }
+        p.zoomBy(f);
+        if (!p.isWeb()) toast("ज़ूम " + Math.round(p.getZoom() * 100) + "% · दो उँगली से सरकाएँ या पिंच करें");
+    }
 
     private void doUndo() {
         if (active == null || !active.ink.undo()) toast("वापस लेने को कुछ नहीं है");
@@ -884,16 +899,16 @@ public class MainActivity extends Activity implements Pane.Host {
         if (p == null || !p.doc.ready) return;
         EditText et = new EditText(this);
         et.setInputType(InputType.TYPE_CLASS_NUMBER);
-        et.setHint("1 से " + p.doc.pageCount);
-        new AlertDialog.Builder(this).setTitle("किस पेज पर जाएँ?").setView(et)
-                .setPositiveButton("जाओ", (d, w) -> {
+        et.setHint("1 - " + p.doc.pageCount);
+        new AlertDialog.Builder(this).setTitle("Go to Page").setView(et)
+                .setPositiveButton("Go", (d, w) -> {
                     try {
                         int n = Integer.parseInt(et.getText().toString().trim()) - 1;
                         if (n < 0 || n >= p.doc.pageCount) toast("1 से " + p.doc.pageCount + " के बीच लिखें");
                         else p.goTo(n);
                     } catch (Exception ignored) { }
                 })
-                .setNegativeButton("रहने दो", null).show();
+                .setNegativeButton("Cancel", null).show();
     }
 
     // ================= बटन छुपाना / फ़ुल स्क्रीन =================
@@ -909,19 +924,35 @@ public class MainActivity extends Activity implements Pane.Host {
 
     private void setFullscreen(boolean on) {
         fullscreen = on;
+        applySystemBars();
+        refreshButtons();
+        Button ff = findViewById(R.id.fFull);
+        ff.setText(on ? "⛶\nExit Full" : "⛶\nFull Screen");
+        chip(ff, on ? R.drawable.chip_green : R.drawable.chip_bg);
+    }
+
+    /** ऊपर की बैटरी वाली पट्टी हमेशा छुपी; फ़ुल स्क्रीन (या ऐप वाली रिकॉर्डिंग) में नीचे की पट्टी भी */
+    private void applySystemBars() {
+        boolean hideNav = fullscreen || (RecordService.recording && prefs.getBoolean("recAppOnly", true));
         if (Build.VERSION.SDK_INT >= 30) {
             WindowInsetsController c = getWindow().getInsetsController();
             if (c != null) {
-                if (on) {
-                    c.hide(WindowInsets.Type.systemBars());
-                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                } else c.show(WindowInsets.Type.systemBars());
+                c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(WindowInsets.Type.statusBars());
+                if (hideNav) c.hide(WindowInsets.Type.navigationBars());
+                else c.show(WindowInsets.Type.navigationBars());
             }
         } else {
-            getWindow().getDecorView().setSystemUiVisibility(on ? (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-                    | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE) : 0);
+            int f = View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_LAYOUT_STABLE;
+            if (hideNav) f |= View.SYSTEM_UI_FLAG_HIDE_NAVIGATION;
+            getWindow().getDecorView().setSystemUiVisibility(f);
         }
-        refreshButtons();
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) applySystemBars();
     }
 
     @Override
@@ -1003,25 +1034,27 @@ public class MainActivity extends Activity implements Pane.Host {
         if (r) {
             long s = (SystemClock.elapsedRealtime() - RecordService.startedAt) / 1000;
             String t = String.format(java.util.Locale.US, "%02d:%02d", s / 60, s % 60);
-            btnRec.setText("⏹ रोकें " + t);
+            btnRec.setText("⏹\nStop " + t);
             chip(btnRec, R.drawable.chip_red);
-            fRec.setText("⏹ " + t);
-            fRec.setVisibility(View.VISIBLE);
+            fRec.setText("⏹\nStop " + t);
+            chip(fRec, R.drawable.chip_red);
         } else {
-            btnRec.setText("🔴 रिकॉर्ड");
+            btnRec.setText("⏺\nRecord");
             chip(btnRec, R.drawable.chip_bg);
-            fRec.setVisibility(View.GONE);
+            fRec.setText("⏺\nRecord");
+            chip(fRec, R.drawable.chip_bg);
         }
     }
 
     private void onRecordState() {
         refreshRec();
+        applySystemBars();
         ui.removeCallbacks(recTick);
         if (RecordService.recording) ui.post(recTick);
         String m = RecordService.lastMessage;
         if (m != null) {
             RecordService.lastMessage = null;
-            new AlertDialog.Builder(this).setMessage(m).setPositiveButton("ठीक है", null).show();
+            new AlertDialog.Builder(this).setMessage(m).setPositiveButton("OK", null).show();
         }
     }
 
@@ -1041,14 +1074,15 @@ public class MainActivity extends Activity implements Pane.Host {
     private void showMore(View anchor) {
         PopupMenu pm = new PopupMenu(this, anchor);
         Menu m = pm.getMenu();
-        m.add(0, 1, 1, "📝 स्लाइड के नोट्स लाओ (PPTX / TXT)");
-        m.add(0, 2, 2, "🔢 पेज नंबर पर जाओ");
-        m.add(0, 3, 3, "⬇️ लिखावट के साथ PDF सेव करो");
-        m.add(0, 4, 4, pressureOn ? "दबाव से मोटाई: चालू (बंद करें)" : "दबाव से मोटाई: बंद (चालू करें)");
-        m.add(0, 5, 5, "🧹 इस फ़ाइल की सारी लिखावट मिटाओ");
-        m.add(0, 6, 6, "❓ इस्तेमाल का तरीका");
-        m.add(0, 7, 7, "🎥 रिकॉर्डिंग की क्वालिटी: " + qualityName(prefs.getInt("recMax", 1920)));
-        m.add(0, 8, 8, "✨ स्लाइड बदलने का असर: " + transName(Pane.transition));
+        m.add(0, 1, 1, "📝 Import Slide Notes (PPTX / TXT)");
+        m.add(0, 2, 2, "🔢 Go to Page");
+        m.add(0, 3, 3, "⬇️ Save as PDF (with writing)");
+        m.add(0, 4, 4, pressureOn ? "✍️ Pressure Sensitivity: ON" : "✍️ Pressure Sensitivity: OFF");
+        m.add(0, 5, 5, "🧹 Erase All Writing in This File");
+        m.add(0, 6, 6, "❓ How to Use");
+        m.add(0, 7, 7, "🎥 Recording Quality: " + qualityName(prefs.getInt("recMax", 1920)));
+        m.add(0, 8, 8, "✨ Slide Transition: " + transName(Pane.transition));
+        m.add(0, 9, 9, prefs.getBoolean("recAppOnly", true) ? "🖥️ Recording Area: App Only (bars hidden)" : "🖥️ Recording Area: Full Screen");
         pm.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1:
@@ -1068,6 +1102,12 @@ public class MainActivity extends Activity implements Pane.Host {
                 case 6: showHelp(); break;
                 case 7: askQuality(); break;
                 case 8: askTransition(); break;
+                case 9: {
+                    boolean v = !prefs.getBoolean("recAppOnly", true);
+                    prefs.edit().putBoolean("recAppOnly", v).apply();
+                    toast(v ? "रिकॉर्डिंग में ऊपर-नीचे की फ़ोन वाली पट्टियाँ नहीं आएँगी, सिर्फ़ ऐप दिखेगा" : "रिकॉर्डिंग में पूरी स्क्रीन आएगी");
+                    break;
+                }
             }
             return true;
         });
@@ -1076,17 +1116,17 @@ public class MainActivity extends Activity implements Pane.Host {
 
     private static String transName(String t) {
         switch (t) {
-            case "none": return "कोई नहीं";
-            case "slide": return "सरककर";
-            case "zoom": return "ज़ूम होकर";
-            default: return "धीरे-धीरे (फ़ेड)";
+            case "none": return "None";
+            case "slide": return "Slide In";
+            case "zoom": return "Zoom In";
+            default: return "Fade";
         }
     }
 
     private void askTransition() {
         final String[] vals = {"fade", "slide", "zoom", "none"};
-        String[] names = {"धीरे-धीरे बदलना (फ़ेड)", "बगल से सरककर आना", "ज़ूम होकर आना", "कोई असर नहीं (सीधा बदलना)"};
-        new AlertDialog.Builder(this).setTitle("स्लाइड बदलने का असर")
+        String[] names = {"Fade", "Slide In", "Zoom In", "None"};
+        new AlertDialog.Builder(this).setTitle("Slide Transition")
                 .setItems(names, (d, w) -> {
                     Pane.transition = vals[w];
                     prefs.edit().putString("transition", vals[w]).apply();
@@ -1096,13 +1136,13 @@ public class MainActivity extends Activity implements Pane.Host {
     }
 
     private static String qualityName(int v) {
-        return v >= 2560 ? "2K (सबसे साफ़)" : v >= 1920 ? "फ़ुल HD 1080p" : "HD 720p";
+        return v >= 2560 ? "2K" : v >= 1920 ? "Full HD 1080p" : "HD 720p";
     }
 
     private void askQuality() {
         final int[] vals = {1920, 2560, 1280};
-        String[] names = {"फ़ुल HD 1080p (सुझाया गया, साफ़ और ठीक आकार)", "2K (टैबलेट की पूरी क्वालिटी, फ़ाइल बड़ी)", "HD 720p (फ़ाइल छोटी)"};
-        new AlertDialog.Builder(this).setTitle("रिकॉर्डिंग की क्वालिटी")
+        String[] names = {"Full HD 1080p (recommended)", "2K (best, bigger file)", "HD 720p (smaller file)"};
+        new AlertDialog.Builder(this).setTitle("Recording Quality")
                 .setItems(names, (d, w) -> {
                     prefs.edit().putInt("recMax", vals[w]).apply();
                     toast("अब रिकॉर्डिंग " + qualityName(vals[w]) + " में होगी");
@@ -1112,19 +1152,20 @@ public class MainActivity extends Activity implements Pane.Host {
     private void askClearAll() {
         if (active == null || !active.doc.ready) { toast("पहले कोई फ़ाइल चुनें"); return; }
         Pane p = active;
-        new AlertDialog.Builder(this).setTitle("सारी लिखावट मिटाएँ?")
+        new AlertDialog.Builder(this).setTitle("Erase all writing?")
                 .setMessage("'" + p.doc.title + "' के सभी पेज की लिखावट हट जाएगी।")
-                .setPositiveButton("हाँ, मिटाओ", (d, w) -> {
+                .setPositiveButton("Yes, Erase", (d, w) -> {
                     for (int i = 0; i < p.doc.pageCount; i++) p.doc.store.get(i).clear();
                     p.ink.refreshInk();
                     p.doc.store.save();
                     toast("सारी लिखावट मिट गई");
                 })
-                .setNegativeButton("नहीं", null).show();
+                .setNegativeButton("No", null).show();
     }
 
     private void showHelp() {
         String msg = "1. बाईं पट्टी से '📄 PDF', '🖼️ फ़ोटो', '⬜ नोटपैड' या '🌐 वेब' खोलें। दो चीज़ें एक साथ आधी-आधी स्क्रीन पर दिखती हैं। लिखने के औज़ार नीचे की पट्टी में हैं।\n\n"
+                + "🔍 ज़ूम: नीचे 'Zoom In / Zoom Out' दबाएँ या दो उँगलियों से पिंच करें। ज़ूम होने पर दो उँगलियों से (या 'Stylus Only' चालू हो तो एक उँगली से) पेज सरकाएँ। 'Fit' से वापस पूरा पेज।\n\n"
                 + "📊 PPT: बाईं पट्टी में 'PPT' दबाकर .pptx फ़ाइल सीधे खोलें। उसके नोट्स अपने-आप नीचे आ जाते हैं। '✨ एक-एक करके' चालू हो तो स्टाइलस से छूने पर (या ▶ दबाने पर) स्लाइड की चीज़ें एक-एक करके चमक के साथ खुलती हैं; दिख रही चीज़ को छूने पर वह चमक उठती है। स्लाइड बदलने का असर '⋮ और' में बदलें।\n\n"
                 + "🌐 वेब: ऊपर की जगह में गूगल पर खोजें या पता लिखें। वेब पर कोई PDF दबाएँगे तो वह बगल वाले हिस्से में खुल जाएगी। वेब पर लिखने के लिए उसकी पट्टी में '✏️ लिखना' चालू करें।\n\n"
                 + "2. हर हिस्से के नीचे की छोटी पट्टी में ◀ ▶ से पेज बदलें, '▁ छोटा' से उसे छोटा करें, '⛶ बड़ा' से पूरी जगह में फैलाएँ, '✕ बंद' से बंद करें। छोटी की हुई चीज़ '🗂 खुली' से वापस आती है।\n\n"
@@ -1135,7 +1176,7 @@ public class MainActivity extends Activity implements Pane.Host {
                 + "7. '🔴 रिकॉर्ड' से स्क्रीन और आपकी आवाज़ की वीडियो बनती है, जो गैलरी में Movies/XL Board में सेव होती है। '📺 कास्ट' से टीवी पर दिखाएँ।\n\n"
                 + "8. स्लाइड के नोट्स: ⋮ और → 'स्लाइड के नोट्स लाओ' में उसी की PPTX चुनें।\n\n"
                 + "9. लिखावट अपने-आप सेव होती है। ⋮ और → 'लिखावट के साथ PDF सेव करो' से बच्चों को भेजने लायक PDF बनती है।";
-        new AlertDialog.Builder(this).setTitle("इस्तेमाल का तरीका").setMessage(msg).setPositiveButton("ठीक है", null).show();
+        new AlertDialog.Builder(this).setTitle("How to Use").setMessage(msg).setPositiveButton("OK", null).show();
     }
 
     // ================= नोट्स =================
@@ -1198,11 +1239,11 @@ public class MainActivity extends Activity implements Pane.Host {
     private void refreshNotes() {
         Pane p = active;
         if (p == null) {
-            notesTitle.setText("📝 स्लाइड के नोट्स");
+            notesTitle.setText("📝 Slide Notes");
             notesText.setText("कोई फ़ाइल चुनी नहीं है।");
             return;
         }
-        notesTitle.setText("📝 नोट्स: " + p.doc.title + "  (पेज " + (p.doc.page + 1) + ")");
+        notesTitle.setText("📝 Notes: " + p.doc.title + "  (Page " + (p.doc.page + 1) + ")");
         if (p.doc.type != BoardDoc.PDF && p.doc.type != BoardDoc.PPT) {
             notesText.setText(p.doc.type == BoardDoc.NOTE ? "नोटपैड के साथ नोट्स नहीं होते।"
                     : p.doc.type == BoardDoc.WEB ? "वेब पेज के साथ नोट्स नहीं होते। वेब पर लिखने के लिए उसकी पट्टी में '✏️ लिखना' चालू करें।"
@@ -1260,7 +1301,7 @@ public class MainActivity extends Activity implements Pane.Host {
         final HashMap<Integer, ArrayList<Stroke>> snap = doc.store.snapshot();
         final int n = doc.pageCount;
         final ContentResolver cr = getContentResolver();
-        final AlertDialog dlg = new AlertDialog.Builder(this).setTitle("PDF बन रही है").setMessage("शुरू हो रहा है…")
+        final AlertDialog dlg = new AlertDialog.Builder(this).setTitle("Saving PDF").setMessage("शुरू हो रहा है…")
                 .setCancelable(false).create();
         dlg.show();
         doc.runOnDocThread(() -> {
@@ -1315,7 +1356,7 @@ public class MainActivity extends Activity implements Pane.Host {
         super.onResume();
         RecordService.listener = this::onRecordState;
         onRecordState();
-        if (fullscreen) setFullscreen(true);
+        applySystemBars();
     }
 
     @Override

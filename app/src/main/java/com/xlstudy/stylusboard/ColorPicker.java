@@ -54,7 +54,7 @@ public class ColorPicker {
         box.addView(grid);
 
         TextView t = new TextView(c);
-        t.setText("अपना रंग बनाएँ (रंग, गहराई, चमक):");
+        t.setText("Custom colour (Hue, Saturation, Brightness):");
         t.setTextSize(16);
         t.setPadding(0, dp(c, 14), 0, dp(c, 4));
         box.addView(t);
@@ -87,10 +87,10 @@ public class ColorPicker {
         ScrollView sv = new ScrollView(c);
         sv.addView(box);
         holder[0] = new AlertDialog.Builder(c)
-                .setTitle("🎨 रंग चुनें")
+                .setTitle("🎨 Choose Colour")
                 .setView(sv)
-                .setPositiveButton("यह अपना रंग लो", (d, w) -> cb.picked(custom[0]))
-                .setNegativeButton("रहने दो", null)
+                .setPositiveButton("Use Custom Colour", (d, w) -> cb.picked(custom[0]))
+                .setNegativeButton("Cancel", null)
                 .create();
         holder[0].show();
     }
