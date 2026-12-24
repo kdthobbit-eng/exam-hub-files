@@ -87,6 +87,7 @@
                 <Button android:id="@+id/btnZoomIn" style="@style/TB" android:text="🔍+\nZoom In" />
                 <View android:layout_width="1dp" android:layout_height="30dp" android:background="#55FFFFFF" android:layout_marginLeft="6dp" android:layout_marginRight="6dp" />
                 <Button android:id="@+id/btnRec" style="@style/TB" android:text="⏺\nRecord" />
+                <Button android:id="@+id/btnRecPause" style="@style/TB" android:text="⏸\nPause" android:visibility="gone" />
             </LinearLayout>
         </HorizontalScrollView>
     </LinearLayout>
@@ -95,7 +96,7 @@
         android:layout_gravity="bottom|center_horizontal" android:layout_margin="12dp" android:orientation="horizontal"
         android:gravity="center_vertical" android:background="@drawable/mini_bg" android:paddingLeft="8dp"
         android:paddingRight="8dp" android:paddingTop="6dp" android:paddingBottom="6dp" android:visibility="gone" android:elevation="8dp" android:alpha="0.9">
-        <Button android:id="@+id/fShow" style="@style/FB" android:text="☰\nShow" />
+        <Button android:id="@+id/fShow" style="@style/FB" android:text="☰\nShow All" />
         <Button android:id="@+id/fPrev" style="@style/FB" android:text="◀\nPrev" android:textSize="15sp" android:minWidth="84dp" />
         <Button android:id="@+id/fNext" style="@style/FB" android:text="▶\nNext" android:textSize="15sp" android:minWidth="84dp" />
         <Button android:id="@+id/fZoomOut" style="@style/FB" android:text="🔍−\nZoom Out" />
@@ -103,6 +104,10 @@
         <Button android:id="@+id/fZoomFit" style="@style/FB" android:text="⤢\nFit" />
         <Button android:id="@+id/fUndo" style="@style/FB" android:text="↶\nUndo" />
         <Button android:id="@+id/fRec" style="@style/FB" android:text="⏺\nRecord" />
+        <Button android:id="@+id/fPause" style="@style/FB" android:text="⏸\nPause" android:visibility="gone" />
         <Button android:id="@+id/fFull" style="@style/FB" android:text="⛶\nFull Screen" />
     </LinearLayout>
+    <Button android:id="@+id/floatMini" style="@style/FB" android:layout_width="wrap_content" android:layout_height="56dp"
+        android:minWidth="56dp" android:layout_gravity="bottom|end" android:layout_margin="14dp" android:alpha="0.75"
+        android:elevation="10dp" android:background="@drawable/mini_bg" android:text="☰" android:textSize="22sp" android:visibility="gone" />
 </FrameLayout>

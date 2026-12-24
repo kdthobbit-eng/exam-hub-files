@@ -75,6 +75,7 @@ public class MainActivity extends Activity implements Pane.Host {
     private TextView notesText, notesTitle, widthLabel;
     private ScrollView notesScroll;
     private Button btnPen, btnHl, btnEraser, btnBold, btnStylus, btnNotes, btnFull, btnRec, btnOpenList, fRec;
+    private Button btnRecPause, fPause, floatMini;
     private final ArrayList<View> swatches = new ArrayList<>();
 
     private final ArrayList<Pane> panes = new ArrayList<>();
@@ -130,6 +131,12 @@ public class MainActivity extends Activity implements Pane.Host {
         btnRec = findViewById(R.id.btnRec);
         btnOpenList = findViewById(R.id.btnOpenList);
         fRec = findViewById(R.id.fRec);
+        btnRecPause = findViewById(R.id.btnRecPause);
+        fPause = findViewById(R.id.fPause);
+        floatMini = findViewById(R.id.floatMini);
+        floatMini.setOnClickListener(v -> openPanel());
+        btnRecPause.setOnClickListener(v -> onPausePressed());
+        fPause.setOnClickListener(v -> onPausePressed());
 
         tool = prefs.getInt("tool", InkView.TOOL_PEN);
         penColor = prefs.getInt("penColor", 0xFF000000);
@@ -159,6 +166,9 @@ public class MainActivity extends Activity implements Pane.Host {
         findViewById(R.id.btnZoomIn).setOnClickListener(zin);
         findViewById(R.id.btnZoomOut).setOnClickListener(zout);
         findViewById(R.id.fZoomFit).setOnClickListener(v -> { Pane p = navPane(); if (p != null) p.zoomReset(); });
+        for (int i = 0; i < floatBar.getChildCount(); i++) {
+            floatBar.getChildAt(i).setOnTouchListener((v, e) -> { kickPanel(); return false; });
+        }
 
         findViewById(R.id.btnAddPdf).setOnClickListener(v -> pick(REQ_PDF, new String[]{"application/pdf"}, false));
         findViewById(R.id.btnAddPpt).setOnClickListener(v -> pick(REQ_PPT,
@@ -609,7 +619,11 @@ public class MainActivity extends Activity implements Pane.Host {
         saveSession();
     }
     @Override public void onPaneClose(Pane p) { closePane(p, false); }
-    @Override public void onPaneFingerTap(Pane p) { setBarVisible(!barVisible); }
+    @Override public void onPaneFingerTap(Pane p) {
+        if (barVisible) setBarVisible(false);
+        else if (floatBar.getVisibility() == View.VISIBLE) collapsePanel.run();
+        else openPanel();
+    }
     @Override public void onPaneAskPage(Pane p) { setActive(p); askGoTo(); }
     @Override public void onPaneMessage(Pane p, String msg) { toast(msg); }
     @Override public void onPaneDownload(Pane p, String url, String disp, String mime) { downloadToLibrary(url, disp, mime); }
@@ -917,9 +931,36 @@ public class MainActivity extends Activity implements Pane.Host {
         bottomBar.setVisibility(v ? View.VISIBLE : View.GONE);
         sideBar.setVisibility(v ? View.VISIBLE : View.GONE);
         notesPanel.setVisibility(v && notesVisible ? View.VISIBLE : View.GONE);
-        floatBar.setVisibility(v ? View.GONE : View.VISIBLE);
+        ui.removeCallbacks(collapsePanel);
+        floatBar.setVisibility(View.GONE);
+        floatMini.setVisibility(v ? View.GONE : View.VISIBLE);
         for (Pane p : panes) p.setStripVisible(v);
         refreshRec();
+    }
+
+    /** छुपी हालत में: छोटे बटन को छूने पर तैरती पट्टी आती है और थोड़ी देर बाद अपने-आप छुप जाती है */
+    private final Runnable collapsePanel = () -> {
+        if (barVisible) return;
+        floatBar.animate().alpha(0f).setDuration(250).withEndAction(() -> {
+            floatBar.setVisibility(View.GONE);
+            floatBar.setAlpha(0.92f);
+            if (!barVisible) floatMini.setVisibility(View.VISIBLE);
+            refreshRec();
+        }).start();
+    };
+
+    private void openPanel() {
+        if (barVisible) return;
+        floatMini.setVisibility(View.GONE);
+        floatBar.setAlpha(0f);
+        floatBar.setVisibility(View.VISIBLE);
+        floatBar.animate().alpha(0.92f).setDuration(180).start();
+        kickPanel();
+    }
+
+    private void kickPanel() {
+        ui.removeCallbacks(collapsePanel);
+        ui.postDelayed(collapsePanel, 4000);
     }
 
     private void setFullscreen(boolean on) {
@@ -984,6 +1025,13 @@ public class MainActivity extends Activity implements Pane.Host {
     }
 
     // ================= रिकॉर्डिंग / कास्ट =================
+    private void onPausePressed() {
+        if (!RecordService.recording) return;
+        startService(new Intent(this, RecordService.class)
+                .setAction(RecordService.paused ? RecordService.ACTION_RESUME : RecordService.ACTION_PAUSE));
+        toast(RecordService.paused ? "▶ रिकॉर्डिंग फिर से चालू" : "⏸ रिकॉर्डिंग रुकी है। Resume दबाकर आगे बढ़ाएँ");
+    }
+
     private void onRecPressed() {
         if (RecordService.recording) {
             startService(new Intent(this, RecordService.class).setAction(RecordService.ACTION_STOP));
@@ -1020,7 +1068,9 @@ public class MainActivity extends Activity implements Pane.Host {
     private void startRecordService(int code, Intent data) {
         boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
         Intent s = new Intent(this, RecordService.class).putExtra("code", code).putExtra("data", data).putExtra("mic", mic)
-                .putExtra("maxSide", prefs.getInt("recMax", 1920));
+                .putExtra("maxSide", prefs.getInt("recMax", 1920))
+                .putExtra("bpp", sizeBpp(prefs.getString("recSize", "normal")))
+                .putExtra("fps", sizeFps(prefs.getString("recSize", "normal")));
         try {
             startForegroundService(s);
             toast("🔴 रिकॉर्डिंग शुरू। रोकने के लिए ⏹ दबाएँ।");
@@ -1031,13 +1081,22 @@ public class MainActivity extends Activity implements Pane.Host {
 
     private void refreshRec() {
         boolean r = RecordService.recording;
+        boolean pz = r && RecordService.paused;
+        btnRecPause.setVisibility(r ? View.VISIBLE : View.GONE);
+        fPause.setVisibility(r ? View.VISIBLE : View.GONE);
+        btnRecPause.setText(pz ? "▶\nResume" : "⏸\nPause");
+        fPause.setText(pz ? "▶\nResume" : "⏸\nPause");
+        chip(btnRecPause, pz ? R.drawable.chip_green : R.drawable.chip_bg);
+        chip(fPause, pz ? R.drawable.chip_green : R.drawable.chip_bg);
+        floatMini.setText(r ? (pz ? "☰  ⏸" : "☰  ⏺") : "☰");
         if (r) {
-            long s = (SystemClock.elapsedRealtime() - RecordService.startedAt) / 1000;
+            long s = RecordService.elapsedSec();
             String t = String.format(java.util.Locale.US, "%02d:%02d", s / 60, s % 60);
             btnRec.setText("⏹\nStop " + t);
             chip(btnRec, R.drawable.chip_red);
             fRec.setText("⏹\nStop " + t);
             chip(fRec, R.drawable.chip_red);
+            if (!barVisible && floatBar.getVisibility() != View.VISIBLE) floatMini.setText((pz ? "⏸ " : "⏺ ") + t);
         } else {
             btnRec.setText("⏺\nRecord");
             chip(btnRec, R.drawable.chip_bg);
@@ -1080,7 +1139,9 @@ public class MainActivity extends Activity implements Pane.Host {
         m.add(0, 4, 4, pressureOn ? "✍️ Pressure Sensitivity: ON" : "✍️ Pressure Sensitivity: OFF");
         m.add(0, 5, 5, "🧹 Erase All Writing in This File");
         m.add(0, 6, 6, "❓ How to Use");
-        m.add(0, 7, 7, "🎥 Recording Quality: " + qualityName(prefs.getInt("recMax", 1920)));
+        m.add(0, 7, 7, "🎥 Recording Resolution: " + qualityName(prefs.getInt("recMax", 1920)));
+        m.add(0, 10, 10, "💾 Recording File Size: " + sizeName(prefs.getString("recSize", "normal"))
+                + " (≈ " + mbPerMin(prefs.getInt("recMax", 1920), prefs.getString("recSize", "normal")) + " MB/min)");
         m.add(0, 8, 8, "✨ Slide Transition: " + transName(Pane.transition));
         m.add(0, 9, 9, prefs.getBoolean("recAppOnly", true) ? "🖥️ Recording Area: App Only (bars hidden)" : "🖥️ Recording Area: Full Screen");
         pm.setOnMenuItemClickListener(item -> {
@@ -1101,6 +1162,7 @@ public class MainActivity extends Activity implements Pane.Host {
                 case 5: askClearAll(); break;
                 case 6: showHelp(); break;
                 case 7: askQuality(); break;
+                case 10: askFileSize(); break;
                 case 8: askTransition(); break;
                 case 9: {
                     boolean v = !prefs.getBoolean("recAppOnly", true);
@@ -1136,16 +1198,51 @@ public class MainActivity extends Activity implements Pane.Host {
     }
 
     private static String qualityName(int v) {
-        return v >= 2560 ? "2K" : v >= 1920 ? "Full HD 1080p" : "HD 720p";
+        return v >= 2560 ? "2K" : v >= 1920 ? "Full HD 1080p" : v >= 1280 ? "HD 720p" : "SD 480p";
+    }
+
+    private static final String[] SIZE_KEYS = {"small", "normal", "high"};
+    private static final String[] SIZE_NAMES = {"Small File", "Normal", "High Quality"};
+
+    private float sizeBpp(String k) { return "small".equals(k) ? 1.2f : "high".equals(k) ? 5f : 2.5f; }
+    private int sizeFps(String k) { return "small".equals(k) ? 24 : 30; }
+    private String sizeName(String k) {
+        for (int i = 0; i < SIZE_KEYS.length; i++) if (SIZE_KEYS[i].equals(k)) return SIZE_NAMES[i];
+        return "Normal";
+    }
+
+    /** लगभग कितने MB प्रति मिनट बनेगा */
+    private int mbPerMin(int maxSide, String sizeKey) {
+        android.util.DisplayMetrics dm = new android.util.DisplayMetrics();
+        getWindowManager().getDefaultDisplay().getRealMetrics(dm);
+        int sw = dm.widthPixels, sh = dm.heightPixels;
+        float k = Math.min(1f, (float) maxSide / Math.max(sw, sh));
+        int vw = Math.max(16, (Math.round(sw * k) / 16) * 16), vh = Math.max(16, (Math.round(sh * k) / 16) * 16);
+        int fps = sizeFps(sizeKey);
+        long br = Math.min(24_000_000, Math.max(800_000, Math.round(vw * vh * sizeBpp(sizeKey) * fps / 30f)));
+        return Math.max(1, Math.round(br * 60f / 8f / 1_000_000f + 1.2f));
     }
 
     private void askQuality() {
-        final int[] vals = {1920, 2560, 1280};
-        String[] names = {"Full HD 1080p (recommended)", "2K (best, bigger file)", "HD 720p (smaller file)"};
-        new AlertDialog.Builder(this).setTitle("Recording Quality")
+        final int[] vals = {854, 1280, 1920, 2560};
+        String sk = prefs.getString("recSize", "normal");
+        String[] names = new String[vals.length];
+        for (int i = 0; i < vals.length; i++) names[i] = qualityName(vals[i]) + "  (≈ " + mbPerMin(vals[i], sk) + " MB/min)";
+        new AlertDialog.Builder(this).setTitle("Recording Resolution")
                 .setItems(names, (d, w) -> {
                     prefs.edit().putInt("recMax", vals[w]).apply();
-                    toast("अब रिकॉर्डिंग " + qualityName(vals[w]) + " में होगी");
+                    toast("अब रिकॉर्डिंग " + qualityName(vals[w]) + " में होगी, लगभग " + mbPerMin(vals[w], sk) + " MB प्रति मिनट");
+                }).show();
+    }
+
+    private void askFileSize() {
+        int mx = prefs.getInt("recMax", 1920);
+        String[] names = new String[SIZE_KEYS.length];
+        for (int i = 0; i < SIZE_KEYS.length; i++) names[i] = SIZE_NAMES[i] + "  (≈ " + mbPerMin(mx, SIZE_KEYS[i]) + " MB/min)";
+        new AlertDialog.Builder(this).setTitle("Recording File Size")
+                .setItems(names, (d, w) -> {
+                    prefs.edit().putString("recSize", SIZE_KEYS[w]).apply();
+                    toast("फ़ाइल का आकार: " + SIZE_NAMES[w] + ", लगभग " + mbPerMin(mx, SIZE_KEYS[w]) + " MB प्रति मिनट");
                 }).show();
     }
 
@@ -1165,6 +1262,8 @@ public class MainActivity extends Activity implements Pane.Host {
 
     private void showHelp() {
         String msg = "1. बाईं पट्टी से '📄 PDF', '🖼️ फ़ोटो', '⬜ नोटपैड' या '🌐 वेब' खोलें। दो चीज़ें एक साथ आधी-आधी स्क्रीन पर दिखती हैं। लिखने के औज़ार नीचे की पट्टी में हैं।\n\n"
+                + "☰ बटन छुपाने पर कोने में बस एक छोटा ☰ बटन रहता है। उसे दबाएँ (या 'Stylus Only' में उँगली से एक बार छूएँ) तो Prev, Next, Zoom, Undo, Record, Pause और Full Screen वाली पट्टी आती है, जो 4 सेकंड बाद अपने-आप छुप जाती है। 'Show All' से सारे बटन वापस।\n\n"
+                + "⏸ रिकॉर्डिंग के बीच Pause दबाकर रोकें और Resume से आगे बढ़ाएँ; सब एक ही वीडियो में जुड़ता है। More में Recording Resolution (480p से 2K) और File Size (Small / Normal / High) चुनें।\n\n"
                 + "🔍 ज़ूम: नीचे 'Zoom In / Zoom Out' दबाएँ या दो उँगलियों से पिंच करें। ज़ूम होने पर दो उँगलियों से (या 'Stylus Only' चालू हो तो एक उँगली से) पेज सरकाएँ। 'Fit' से वापस पूरा पेज।\n\n"
                 + "📊 PPT: बाईं पट्टी में 'PPT' दबाकर .pptx फ़ाइल सीधे खोलें। उसके नोट्स अपने-आप नीचे आ जाते हैं। '✨ एक-एक करके' चालू हो तो स्टाइलस से छूने पर (या ▶ दबाने पर) स्लाइड की चीज़ें एक-एक करके चमक के साथ खुलती हैं; दिख रही चीज़ को छूने पर वह चमक उठती है। स्लाइड बदलने का असर '⋮ और' में बदलें।\n\n"
                 + "🌐 वेब: ऊपर की जगह में गूगल पर खोजें या पता लिखें। वेब पर कोई PDF दबाएँगे तो वह बगल वाले हिस्से में खुल जाएगी। वेब पर लिखने के लिए उसकी पट्टी में '✏️ लिखना' चालू करें।\n\n"

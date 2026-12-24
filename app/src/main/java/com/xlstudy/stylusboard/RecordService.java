@@ -38,6 +38,17 @@ public class RecordService extends Service {
 
     public static volatile boolean recording = false;
     public static volatile long startedAt = 0;
+    public static final String ACTION_PAUSE = "com.xlstudy.stylusboard.PAUSE_REC";
+    public static final String ACTION_RESUME = "com.xlstudy.stylusboard.RESUME_REC";
+    public static volatile boolean paused = false;
+    private static volatile long pausedTotal = 0, pauseStart = 0;
+
+    /** रिकॉर्डिंग कितने सेकंड की हुई (रुका हुआ समय छोड़कर) */
+    public static long elapsedSec() {
+        long now = SystemClock.elapsedRealtime();
+        long p = pausedTotal + (paused ? now - pauseStart : 0);
+        return Math.max(0, (now - startedAt - p) / 1000);
+    }
     public static volatile String lastMessage = null;
     public static volatile Runnable listener = null;
 
@@ -51,6 +62,9 @@ public class RecordService extends Service {
     private String outName;
     private boolean stopping = false;
     private int lastMax = 1920;
+    private float bpp = 2.5f;
+    private int fps = 30;
+    private boolean micOn = false;
     public static volatile String recSize = "";
 
     @Override public IBinder onBind(Intent i) { return null; }
@@ -59,6 +73,8 @@ public class RecordService extends Service {
     public int onStartCommand(Intent i, int flags, int id) {
         if (i == null) { stopSelf(); return START_NOT_STICKY; }
         if (ACTION_STOP.equals(i.getAction())) { stopRecording(); return START_NOT_STICKY; }
+        if (ACTION_PAUSE.equals(i.getAction())) { pauseRec(true); return START_NOT_STICKY; }
+        if (ACTION_RESUME.equals(i.getAction())) { pauseRec(false); return START_NOT_STICKY; }
         boolean mic = i.getBooleanExtra("mic", false);
         try {
             goForeground(mic);
@@ -71,6 +87,8 @@ public class RecordService extends Service {
         try {
             int code = i.getIntExtra("code", 0);
             lastMax = i.getIntExtra("maxSide", 1920);
+            bpp = i.getFloatExtra("bpp", 2.5f);
+            fps = i.getIntExtra("fps", 30);
             Intent data = i.getParcelableExtra("data");
             begin(code, data, mic);
         } catch (Throwable t) {
@@ -85,19 +103,8 @@ public class RecordService extends Service {
         if (nm != null && nm.getNotificationChannel(CH) == null) {
             nm.createNotificationChannel(new NotificationChannel(CH, "स्क्रीन रिकॉर्डिंग", NotificationManager.IMPORTANCE_LOW));
         }
-        Intent stop = new Intent(this, RecordService.class).setAction(ACTION_STOP);
-        PendingIntent stopPi = PendingIntent.getService(this, 1, stop, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        PendingIntent openPi = PendingIntent.getActivity(this, 2, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-        Notification n = new Notification.Builder(this, CH)
-                .setContentTitle("XL बोर्ड रिकॉर्डिंग कर रहा है")
-                .setContentText("रोकने के लिए 'रोकें' दबाएँ")
-                .setSmallIcon(android.R.drawable.presence_video_online)
-                .setContentIntent(openPi)
-                .setOngoing(true)
-                .addAction(new Notification.Action.Builder(
-                        Icon.createWithResource(this, android.R.drawable.ic_media_pause), "रोकें", stopPi).build())
-                .build();
+        Notification n = buildNotif();
+        micOn = mic;
         if (Build.VERSION.SDK_INT >= 29) {
             int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION;
             if (mic && Build.VERSION.SDK_INT >= 30) type |= ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE;
@@ -105,6 +112,40 @@ public class RecordService extends Service {
         } else {
             startForeground(7, n);
         }
+    }
+
+    private Notification buildNotif() {
+        Intent stop = new Intent(this, RecordService.class).setAction(ACTION_STOP);
+        PendingIntent stopPi = PendingIntent.getService(this, 1, stop, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Intent pr = new Intent(this, RecordService.class).setAction(paused ? ACTION_RESUME : ACTION_PAUSE);
+        PendingIntent prPi = PendingIntent.getService(this, 3, pr, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        PendingIntent openPi = PendingIntent.getActivity(this, 2, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+        return new Notification.Builder(this, CH)
+                .setContentTitle(paused ? "XL Board: Recording paused" : "XL Board: Recording")
+                .setContentText(paused ? "Resume दबाकर आगे रिकॉर्ड करें" : "Pause से बीच में रोकें, Stop से वीडियो सेव करें")
+                .setSmallIcon(android.R.drawable.presence_video_online)
+                .setContentIntent(openPi)
+                .setOngoing(true)
+                .addAction(new Notification.Action.Builder(Icon.createWithResource(this,
+                        paused ? android.R.drawable.ic_media_play : android.R.drawable.ic_media_pause),
+                        paused ? "Resume" : "Pause", prPi).build())
+                .addAction(new Notification.Action.Builder(
+                        Icon.createWithResource(this, android.R.drawable.ic_delete), "Stop", stopPi).build())
+                .build();
+    }
+
+    private void pauseRec(boolean pause) {
+        if (rec == null || !recording || pause == paused) return;
+        try {
+            if (pause) { rec.pause(); pauseStart = SystemClock.elapsedRealtime(); paused = true; }
+            else { rec.resume(); pausedTotal += SystemClock.elapsedRealtime() - pauseStart; paused = false; }
+            NotificationManager nm = getSystemService(NotificationManager.class);
+            if (nm != null) nm.notify(7, buildNotif());
+        } catch (Exception e) {
+            lastMessage = "रिकॉर्डिंग " + (pause ? "रुक" : "चालू हो") + " नहीं पाई: " + e.getMessage();
+        }
+        notifyUi();
     }
 
     private void begin(int code, Intent data, boolean mic) throws Exception {
@@ -122,9 +163,9 @@ public class RecordService extends Service {
         wm.getDefaultDisplay().getRealMetrics(dm);
         int sw = dm.widthPixels, sh = dm.heightPixels;
 
-        int maxSide = Math.max(1280, lastMax);
+        int maxSide = Math.max(854, lastMax);
         java.util.ArrayList<Integer> tries = new java.util.ArrayList<>();
-        for (int lim : new int[]{maxSide, 1920, 1280}) if (lim <= maxSide && !tries.contains(lim)) tries.add(lim);
+        for (int lim : new int[]{maxSide, 1920, 1280, 854}) if (lim <= maxSide && !tries.contains(lim)) tries.add(lim);
         Exception last = null;
         boolean started = false;
         for (int attempt = 0; attempt < tries.size() * 2 && !started; attempt++) {
@@ -147,9 +188,9 @@ public class RecordService extends Service {
                     r.setAudioSamplingRate(48000);
                 }
                 r.setVideoSize(vw, vh);
-                r.setVideoFrameRate(30);
+                r.setVideoFrameRate(fps);
                 // साफ़ लिखावट के लिए ऊँचा बिटरेट: 1080p ≈ 12 Mbps, 2K ≈ 20 Mbps
-                r.setVideoEncodingBitRate(Math.min(24_000_000, Math.max(4_000_000, vw * vh * 6)));
+                r.setVideoEncodingBitRate(Math.min(24_000_000, Math.max(800_000, Math.round(vw * vh * bpp * fps / 30f))));
                 if (outPfd != null) r.setOutputFile(outPfd.getFileDescriptor());
                 else r.setOutputFile(outFile.getAbsolutePath());
                 r.prepare();
@@ -174,6 +215,8 @@ public class RecordService extends Service {
         }
         if (!started) throw last != null ? last : new Exception("रिकॉर्डर तैयार नहीं हुआ");
         recording = true;
+        paused = false;
+        pausedTotal = 0;
         startedAt = SystemClock.elapsedRealtime();
         lastMessage = null;
         notifyUi();
@@ -250,6 +293,7 @@ public class RecordService extends Service {
 
     private void finishWith(String msg) {
         recording = false;
+        paused = false;
         lastMessage = msg;
         try { stopForeground(true); } catch (Exception ignored) { }
         stopSelf();
