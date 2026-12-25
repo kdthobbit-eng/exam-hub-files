@@ -52,7 +52,7 @@ public class CameraOverlay extends FrameLayout {
     private final Activity act;
     private final Host host;
     private final CamView cam;
-    private final LinearLayout controls;
+    private LinearLayout controls;
     private final Button bgBtn;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final ExecutorService work = Executors.newSingleThreadExecutor();
