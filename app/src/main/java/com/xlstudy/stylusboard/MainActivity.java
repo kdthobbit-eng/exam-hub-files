@@ -61,11 +61,11 @@ import java.util.List;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-public class MainActivity extends Activity implements Pane.Host {
+public class MainActivity extends Activity implements Pane.Host, CameraOverlay.Host {
 
     private static final int REQ_PPT = 18;
     private static final int REQ_PDF = 11, REQ_PHOTO = 12, REQ_NOTES = 13, REQ_EXPORT = 14, REQ_ADDLIB = 15,
-            REQ_CAPTURE = 16, REQ_PERM = 17;
+            REQ_CAPTURE = 16, REQ_PERM = 17, REQ_CAM = 19;
     private static final int MAX_OPEN = 8;
 
     private static final int[] QUICK = {0xFF000000, 0xFFFFFFFF, 0xFFE53935, 0xFF1E5EFF, 0xFF2E9E44, 0xFFFFEB3B, 0xFFFF8F00};
@@ -136,6 +136,8 @@ public class MainActivity extends Activity implements Pane.Host {
         floatMini = findViewById(R.id.floatMini);
         floatMini.setOnClickListener(v -> openPanel());
         btnRecPause.setOnClickListener(v -> onPausePressed());
+        findViewById(R.id.btnCam).setOnClickListener(v -> toggleCamera());
+        findViewById(R.id.fCam).setOnClickListener(v -> toggleCamera());
         fPause.setOnClickListener(v -> onPausePressed());
 
         tool = prefs.getInt("tool", InkView.TOOL_PEN);
@@ -742,7 +744,7 @@ public class MainActivity extends Activity implements Pane.Host {
                 .setPositiveButton("➕ Add Files", (d, w) ->
                         pick(REQ_ADDLIB, new String[]{"application/pdf", "image/*",
                                 "application/vnd.openxmlformats-officedocument.presentationml.presentation"}, true))
-                .setNeutralButton("🗑️ Remove", (d, w) -> askDeleteFromLibrary(files, noteKeys, np))
+                .setNeutralButton("🗑️ Remove Files", (d, w) -> askDeleteFromLibrary(files, noteKeys, np))
                 .setNegativeButton("Close", null)
                 .show();
     }
@@ -750,36 +752,56 @@ public class MainActivity extends Activity implements Pane.Host {
     private void askDeleteFromLibrary(ArrayList<File> files, ArrayList<String> noteKeys, JSONObject np) {
         ArrayList<String> labels = new ArrayList<>();
         for (File f : files) labels.add(f.getName());
-        for (String k : noteKeys) labels.add(np.optString(k, "नोटपैड"));
+        for (String k : noteKeys) labels.add(np.optString(k, "Notepad"));
         if (labels.isEmpty()) return;
-        new AlertDialog.Builder(this).setTitle("Remove which file?")
-                .setItems(labels.toArray(new String[0]), (d, which) -> {
-                    String name = labels.get(which);
-                    new AlertDialog.Builder(this).setTitle("Remove '" + name + "'?")
-                            .setMessage("यह 'मेरी फ़ाइलें' से हट जाएगी और उस पर की गई लिखावट भी मिट जाएगी। आपके फ़ोन की असली फ़ाइल वैसी ही रहेगी।")
+        final boolean[] checked = new boolean[labels.size()];
+        final AlertDialog dlg = new AlertDialog.Builder(this).setTitle("Tick the files to remove")
+                .setMultiChoiceItems(labels.toArray(new String[0]), checked, (d, which, on) -> checked[which] = on)
+                .setPositiveButton("🗑️ Remove Selected", (d, w) -> {
+                    int n = 0;
+                    for (boolean c : checked) if (c) n++;
+                    if (n == 0) { toast("कोई फ़ाइल नहीं चुनी"); return; }
+                    final int count = n;
+                    new AlertDialog.Builder(this).setTitle("Remove " + count + " file(s)?")
+                            .setMessage(count + " फ़ाइलें 'मेरी फ़ाइलें' से हट जाएँगी और उन पर की गई लिखावट भी मिट जाएगी। आपके फ़ोन की असली फ़ाइलें वैसी ही रहेंगी।")
                             .setPositiveButton("Yes, Remove", (d2, w2) -> {
-                                String key;
-                                if (which < files.size()) {
-                                    File f = files.get(which);
-                                    key = makeKey(f.getName(), String.valueOf(f.length()));
-                                    Pane p = findPane(key);
-                                    if (p != null) closePane(p, false);
-                                    f.delete();
-                                } else {
-                                    key = noteKeys.get(which - files.size());
-                                    Pane p = findPane(key);
-                                    if (p != null) closePane(p, false);
-                                    JSONObject n2 = notepads();
-                                    n2.remove(key);
-                                    prefs.edit().putString("notepads", n2.toString()).apply();
+                                JSONObject n2 = notepads();
+                                for (int i2 = 0; i2 < checked.length; i2++) {
+                                    if (!checked[i2]) continue;
+                                    String key;
+                                    if (i2 < files.size()) {
+                                        File f = files.get(i2);
+                                        key = makeKey(f.getName(), String.valueOf(f.length()));
+                                        Pane p = findPane(key);
+                                        if (p != null) closePane(p, false);
+                                        f.delete();
+                                    } else {
+                                        key = noteKeys.get(i2 - files.size());
+                                        Pane p = findPane(key);
+                                        if (p != null) closePane(p, false);
+                                        n2.remove(key);
+                                    }
+                                    inkFile(key).delete();
+                                    notesFile(key).delete();
                                 }
-                                inkFile(key).delete();
-                                notesFile(key).delete();
-                                toast("हटा दी गई");
+                                prefs.edit().putString("notepads", n2.toString()).apply();
+                                toast(count + " फ़ाइलें हटा दी गईं");
                             })
                             .setNegativeButton("No", null).show();
                 })
-                .setNegativeButton("Cancel", null).show();
+                .setNeutralButton("Select All", null)
+                .setNegativeButton("Cancel", null)
+                .create();
+        dlg.setOnShowListener(x -> dlg.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> {
+            boolean all = false;
+            for (boolean c : checked) if (!c) { all = true; break; }
+            for (int i = 0; i < checked.length; i++) {
+                checked[i] = all;
+                dlg.getListView().setItemChecked(i, all);
+            }
+            dlg.getButton(AlertDialog.BUTTON_NEUTRAL).setText(all ? "Clear All" : "Select All");
+        }));
+        dlg.show();
     }
 
     // ================= औज़ार =================
@@ -1025,6 +1047,59 @@ public class MainActivity extends Activity implements Pane.Host {
     }
 
     // ================= रिकॉर्डिंग / कास्ट =================
+    // ================= कैमरा =================
+    private CameraOverlay camOverlay;
+
+    private void toggleCamera() {
+        if (camOverlay != null) { onCameraClosed(); return; }
+        if (checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, REQ_CAM);
+            return;
+        }
+        openCamera();
+    }
+
+    private void openCamera() {
+        camOverlay = new CameraOverlay(this, this);
+        camOverlay.removeBg = prefs.getBoolean("camRemoveBg", true);
+        ViewGroup root = findViewById(R.id.root);
+        int w = prefs.getInt("camW", dp(300)), h = prefs.getInt("camH", dp(400));
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(w, h);
+        root.addView(camOverlay, 1, lp);
+        camOverlay.post(() -> {
+            View ws = findViewById(R.id.workspace);
+            float dx = prefs.getFloat("camX", -1), dy = prefs.getFloat("camY", -1);
+            if (dx < 0 || dy < 0) { dx = root.getWidth() - camOverlay.getWidth() - dp(24); dy = root.getHeight() - camOverlay.getHeight() - dp(90); }
+            camOverlay.setX(Math.max(0, Math.min(root.getWidth() - camOverlay.getWidth(), dx)));
+            camOverlay.setY(Math.max(0, Math.min(root.getHeight() - camOverlay.getHeight(), dy)));
+        });
+        camOverlay.start();
+        refreshCamButtons();
+        toast("📷 कैमरा चालू। उँगली से खिसकाएँ, दो उँगली से छोटा-बड़ा करें, एक बार छूकर बटन देखें। स्टाइलस से उसके नीचे की स्लाइड पर लिख सकते हैं।");
+    }
+
+    @Override public void onCameraClosed() {
+        if (camOverlay == null) return;
+        prefs.edit().putFloat("camX", camOverlay.getX()).putFloat("camY", camOverlay.getY())
+                .putInt("camW", camOverlay.getWidth()).putInt("camH", camOverlay.getHeight())
+                .putBoolean("camRemoveBg", camOverlay.removeBg).apply();
+        camOverlay.release();
+        ((ViewGroup) camOverlay.getParent()).removeView(camOverlay);
+        camOverlay = null;
+        refreshCamButtons();
+    }
+
+    @Override public void onCameraMessage(String m) { toast(m); }
+
+    private void refreshCamButtons() {
+        boolean on = camOverlay != null;
+        Button a = findViewById(R.id.btnCam), b = findViewById(R.id.fCam);
+        a.setText(on ? "📷\nCamera ON" : "📷\nCamera");
+        b.setText(on ? "📷\nCamera ON" : "📷\nCamera");
+        chip(a, on ? R.drawable.chip_green : R.drawable.chip_bg);
+        chip(b, on ? R.drawable.chip_green : R.drawable.chip_bg);
+    }
+
     private void onPausePressed() {
         if (!RecordService.recording) return;
         startService(new Intent(this, RecordService.class)
@@ -1054,6 +1129,10 @@ public class MainActivity extends Activity implements Pane.Host {
     public void onRequestPermissionsResult(int req, String[] perms, int[] res) {
         super.onRequestPermissionsResult(req, perms, res);
         if (req == REQ_PERM) launchCapture();
+        if (req == REQ_CAM) {
+            if (res.length > 0 && res[0] == PackageManager.PERMISSION_GRANTED) openCamera();
+            else toast("कैमरे की अनुमति नहीं मिली");
+        }
     }
 
     private void launchCapture() {
@@ -1264,6 +1343,8 @@ public class MainActivity extends Activity implements Pane.Host {
         String msg = "1. बाईं पट्टी से '📄 PDF', '🖼️ फ़ोटो', '⬜ नोटपैड' या '🌐 वेब' खोलें। दो चीज़ें एक साथ आधी-आधी स्क्रीन पर दिखती हैं। लिखने के औज़ार नीचे की पट्टी में हैं।\n\n"
                 + "☰ बटन छुपाने पर कोने में बस एक छोटा ☰ बटन रहता है। उसे दबाएँ (या 'Stylus Only' में उँगली से एक बार छूएँ) तो Prev, Next, Zoom, Undo, Record, Pause और Full Screen वाली पट्टी आती है, जो 4 सेकंड बाद अपने-आप छुप जाती है। 'Show All' से सारे बटन वापस।\n\n"
                 + "⏸ रिकॉर्डिंग के बीच Pause दबाकर रोकें और Resume से आगे बढ़ाएँ; सब एक ही वीडियो में जुड़ता है। More में Recording Resolution (480p से 2K) और File Size (Small / Normal / High) चुनें।\n\n"
+                + "📷 Camera: बाईं पट्टी में 'Camera' दबाएँ। सामने वाला कैमरा स्लाइड के ऊपर दिखता है, पीछे का दृश्य हटाकर। उँगली से खिसकाएँ, दो उँगली से छोटा-बड़ा करें, एक बार छूकर BG / − / + / Flip / Off बटन पाएँ। स्टाइलस से उसके नीचे वाली स्लाइड पर लिखते रहें। रिकॉर्डिंग में कैमरा भी साथ आता है।\n\n"
+                + "🗑️ 'मेरी फ़ाइलें' → 'Remove Files' में कई फ़ाइलों पर निशान लगाकर एक साथ हटाएँ।\n\n"
                 + "🔍 ज़ूम: नीचे 'Zoom In / Zoom Out' दबाएँ या दो उँगलियों से पिंच करें। ज़ूम होने पर दो उँगलियों से (या 'Stylus Only' चालू हो तो एक उँगली से) पेज सरकाएँ। 'Fit' से वापस पूरा पेज।\n\n"
                 + "📊 PPT: बाईं पट्टी में 'PPT' दबाकर .pptx फ़ाइल सीधे खोलें। उसके नोट्स अपने-आप नीचे आ जाते हैं। '✨ एक-एक करके' चालू हो तो स्टाइलस से छूने पर (या ▶ दबाने पर) स्लाइड की चीज़ें एक-एक करके चमक के साथ खुलती हैं; दिख रही चीज़ को छूने पर वह चमक उठती है। स्लाइड बदलने का असर '⋮ और' में बदलें।\n\n"
                 + "🌐 वेब: ऊपर की जगह में गूगल पर खोजें या पता लिखें। वेब पर कोई PDF दबाएँगे तो वह बगल वाले हिस्से में खुल जाएगी। वेब पर लिखने के लिए उसकी पट्टी में '✏️ लिखना' चालू करें।\n\n"
@@ -1456,11 +1537,13 @@ public class MainActivity extends Activity implements Pane.Host {
         RecordService.listener = this::onRecordState;
         onRecordState();
         applySystemBars();
+        if (camOverlay != null) camOverlay.start();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        if (camOverlay != null) camOverlay.stop();
         ui.removeCallbacks(saveRunnable);
         saveAll();
         SharedPreferences.Editor e = prefs.edit();
@@ -1473,6 +1556,7 @@ public class MainActivity extends Activity implements Pane.Host {
     @Override
     protected void onDestroy() {
         if (RecordService.listener != null) RecordService.listener = null;
+        if (camOverlay != null) camOverlay.release();
         for (Pane p : panes) { p.doc.close(); p.destroy(); }
         io.shutdown();
         super.onDestroy();

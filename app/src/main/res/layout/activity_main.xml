@@ -22,6 +22,7 @@
                     <Button android:id="@+id/btnOpenList" style="@style/SB" android:text="🗂\nOpen Tabs" />
                     <View android:layout_width="match_parent" android:layout_height="1dp" android:background="#55FFFFFF"
                         android:layout_marginTop="6dp" android:layout_marginBottom="6dp" />
+                    <Button android:id="@+id/btnCam" style="@style/SB" android:text="📷\nCamera" />
                     <Button android:id="@+id/btnStylus" style="@style/SB" android:text="✋\nStylus Only" />
                     <Button android:id="@+id/btnNotes" style="@style/SB" android:text="📝\nNotes" />
                     <Button android:id="@+id/btnFull" style="@style/SB" android:text="⛶\nFull Screen" />
@@ -105,6 +106,7 @@
         <Button android:id="@+id/fUndo" style="@style/FB" android:text="↶\nUndo" />
         <Button android:id="@+id/fRec" style="@style/FB" android:text="⏺\nRecord" />
         <Button android:id="@+id/fPause" style="@style/FB" android:text="⏸\nPause" android:visibility="gone" />
+        <Button android:id="@+id/fCam" style="@style/FB" android:text="📷\nCamera" />
         <Button android:id="@+id/fFull" style="@style/FB" android:text="⛶\nFull Screen" />
     </LinearLayout>
     <Button android:id="@+id/floatMini" style="@style/FB" android:layout_width="wrap_content" android:layout_height="56dp"
